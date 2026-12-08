@@ -1,0 +1,18 @@
+# Prototipo antiguo basado en material no publicado: se queda solo en local
+/diseno.md
+/arte.md
+/juego/galpon.html
+/juego/estilo.css
+/juego/motor.js
+/juego/interfaz.js
+/juego/tutorial.js
+/pruebas/motor.test.js
+/juego/img/santiago.*
+/juego/img/rodrigo.*
+/juego/img/ines.*
+/juego/img/varela.*
+/juego/img/fondo.*
+
+# Imágenes sin usar y temporales
+/juego/img/Gemini_*
+__pycache__/

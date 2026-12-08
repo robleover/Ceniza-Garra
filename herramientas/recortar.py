@@ -1,0 +1,61 @@
+"""Quita el fondo blanco de héroes, enemigos y objetos, y el marco de los fondos.
+Uso, desde la carpeta del proyecto:  python herramientas/recortar.py
+Lee los .jpeg de juego/img/ y escribe los .png / .jpg que usa el juego."""
+from pathlib import Path
+from PIL import Image, ImageDraw, ImageFilter
+
+IMG = Path(__file__).resolve().parent.parent / 'juego' / 'img'
+MARCA = 128
+
+def recortar(origen, destino):
+    original = Image.open(origen).convert('RGB')
+    # 255 = casi blanco, 0 = dibujo
+    claro = original.convert('L').point(lambda v: 255 if v >= 244 else 0)
+    ancho, alto = claro.size
+    # Fondo exterior: lo blanco conectado con los bordes.
+    for x, y in [(0, 0), (ancho - 1, 0), (0, alto - 1), (ancho - 1, alto - 1)]:
+        if claro.getpixel((x, y)) == 255:
+            ImageDraw.floodfill(claro, (x, y), MARCA)
+    # Huecos encerrados (entre brazos y piernas): zonas grandes de blanco puro.
+    gris = original.convert('L')
+    for y in range(0, alto, 6):
+        for x in range(0, ancho, 6):
+            if claro.getpixel((x, y)) == 255:
+                prueba = claro.copy()
+                ImageDraw.floodfill(prueba, (x, y), 64)
+                zona = prueba.point(lambda v: 255 if v == 64 else 0)
+                h = gris.histogram(zona)
+                area = sum(h)
+                es_hueco = area > 300 and sum(h[253:]) / area > 0.9
+                ImageDraw.floodfill(claro, (x, y), MARCA if es_hueco else 200)
+    alfa = claro.point(lambda v: 0 if v == MARCA else 255)
+    alfa = alfa.filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(0.7))
+    salida = original.convert('RGBA')
+    salida.putalpha(alfa)
+    salida = salida.crop(alfa.point(lambda v: 255 if v > 20 else 0).getbbox())
+    salida.thumbnail((600, 700))
+    salida.save(destino, optimize=True)
+    print(destino.name, salida.size)
+
+
+# Héroes del selector: <Nombre>-<clase>.jpeg -> img/heroes/<nombre>.png
+HEROES = ['wilsiton-Paladin', 'suazini-Ladron', 'zukoht-nigromante', 'david-clerigo', 'Roble-trampero', 'Sunred-Guerrero']
+(IMG / 'heroes').mkdir(exist_ok=True)
+for archivo in HEROES:
+    recortar(IMG / f'{archivo}.jpeg', IMG / 'heroes' / f"{archivo.split('-')[0].lower()}.png")
+
+
+# Laberinto. Acepta nombres con espacios, mayúsculas o "ñ"; los originales no se tocan.
+# Fondos -> <nombre>.jpg (sin marco). Lo demás -> <nombre>.png (sin fondo blanco).
+LABERINTO = IMG / 'minotauro'
+for origen in sorted(LABERINTO.glob('*.jpeg')):
+    nombre = origen.stem.lower().replace('ñ', 'n').replace(' ', '-').replace('fondo-puerta', 'fondo-puertas')
+    nombre = nombre.replace('fondo-puertass', 'fondo-puertas')
+    imagen = Image.open(origen)
+    if imagen.width > imagen.height:
+        w, h = imagen.size
+        # Recorta un poco los bordes por si Gemini dibujó un marco.
+        imagen.convert('RGB').crop((int(w * .018), int(h * .028), int(w * .982), int(h * .972))).save(LABERINTO / f'{nombre}.jpg', quality=88)
+        print(nombre + '.jpg')
+    else:
+        recortar(origen, LABERINTO / f'{nombre}.png')

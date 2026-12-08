@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ceniza &amp; Garra</title>
+  <link rel="stylesheet" href="inicio.css">
+  <link rel="stylesheet" href="mazmorra.css">
+</head>
+<body>
+  <section id="pantalla-nombre">
+    <h1>Ceniza &amp; Garra</h1>
+    <p>Antes de reunir a tus héroes, dinos quién los guiará.</p>
+    <form id="form-nombre">
+      <label for="nombre">¿Cuál es tu nombre?</label>
+      <input id="nombre" maxlength="20" autocomplete="off" required autofocus>
+      <button>Comenzar</button>
+    </form>
+  </section>
+
+  <section id="pantalla-heroes" hidden>
+    <header>
+      <h2 id="saludo"></h2>
+      <p>Pasa sobre un héroe para conocerlo. Haz clic para sumarlo: máximo 4.</p>
+    </header>
+    <div id="lista"></div>
+    <aside id="ficha" aria-live="polite"></aside>
+    <footer>
+      <div id="grupo"></div>
+      <button id="confirmar">Formar grupo</button>
+    </footer>
+  </section>
+
+  <section id="pantalla-listo" hidden>
+    <h2 id="listo-titulo"></h2>
+    <div id="listo-grupo"></div>
+    <button id="entrar-minotauro" class="entrada">
+      <span class="arte"><img src="img/minotauro/entrada.jpg" alt="" onerror="this.replaceWith('🐂')"></span>
+      <strong>I. La mazmorra del Minotauro</strong>
+      <small>Un laberinto que cambia. Siete encuentros y, al final, la bestia.</small>
+    </button>
+    <button id="volver">Cambiar héroes</button>
+  </section>
+
+  <section id="pantalla-mazmorra" hidden>
+    <div id="barra-mazmorra"><h2>El laberinto del Minotauro</h2><div id="progreso"></div></div>
+    <div id="linea"></div>
+    <div id="escena-mazmorra"></div>
+    <div id="panel-mazmorra"></div>
+    <div id="registro-mazmorra" aria-live="polite"></div>
+  </section>
+
+  <script src="heroes.js"></script>
+  <script src="inicio.js"></script>
+  <script src="mazmorra-motor.js"></script>
+  <script src="mazmorra.js"></script>
+</body>
+</html>

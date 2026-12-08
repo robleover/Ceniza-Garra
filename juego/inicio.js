@@ -1,0 +1,130 @@
+// Pantalla de nombre y selector de héroes.
+const MAXIMO = 4;
+const elegidos = [];
+let jugador = '';
+let enVista = HEROES[0];
+
+const $ = (id) => document.getElementById(id);
+
+function crear(etiqueta, clase, texto) {
+  const el = document.createElement(etiqueta);
+  if (clase) el.className = clase;
+  if (texto !== undefined) el.textContent = texto;
+  return el;
+}
+
+function retrato(h) {
+  const img = new Image();
+  img.src = `img/heroes/${h.id}.png`;
+  img.alt = `${h.nombre}, ${h.clase}`;
+  return img;
+}
+
+function mostrar(pantalla) {
+  ['pantalla-nombre', 'pantalla-heroes', 'pantalla-listo', 'pantalla-mazmorra'].forEach((id) => { $(id).hidden = id !== pantalla; });
+}
+
+function describir(h) {
+  enVista = h;
+  const ficha = $('ficha');
+  ficha.style.setProperty('--color', h.color);
+
+  const stats = crear('dl', 'stats');
+  Object.entries(h.stats).forEach(([nombre, valor]) => {
+    const barra = crear('div', 'barra');
+    const relleno = crear('div');
+    relleno.style.width = `${nombre === 'vida' ? (valor / 40) * 100 : valor * 10}%`;
+    barra.append(relleno);
+    stats.append(crear('dt', '', nombre), barra, crear('dd', '', valor));
+  });
+
+  const ataques = crear('ul', 'ataques');
+  h.ataques.forEach((a) => {
+    const li = crear('li');
+    li.append(crear('strong', '', a.nombre), crear('em', '', a.dato), crear('span', '', a.texto));
+    ataques.append(li);
+  });
+
+  ficha.replaceChildren(
+    crear('h3', '', h.nombre),
+    crear('p', 'clase', `${h.clase} · ${h.rol}`),
+    crear('p', 'epica', h.epica),
+    stats,
+    crear('h4', '', 'Ataques'),
+    ataques,
+  );
+  ficha.scrollTop = 0;
+}
+
+function alternar(h) {
+  const i = elegidos.indexOf(h);
+  if (i >= 0) elegidos.splice(i, 1);
+  else if (elegidos.length < MAXIMO) elegidos.push(h);
+  actualizar();
+}
+
+// No se vuelven a crear las cartas, para no perder el foco ni el efecto al pasar el mouse.
+function actualizar() {
+  const lleno = elegidos.length >= MAXIMO;
+  document.querySelectorAll('.carta').forEach((carta) => {
+    const h = HEROES.find((x) => x.id === carta.dataset.id);
+    const esta = elegidos.includes(h);
+    carta.classList.toggle('elegida', esta);
+    carta.classList.toggle('bloqueada', lleno && !esta);
+    carta.setAttribute('aria-pressed', esta);
+  });
+
+  const huecos = [];
+  for (let i = 0; i < MAXIMO; i++) {
+    const h = elegidos[i];
+    const hueco = crear('button', 'hueco', h ? undefined : String(i + 1));
+    hueco.disabled = !h;
+    if (h) {
+      hueco.title = `Quitar a ${h.nombre}`;
+      hueco.append(retrato(h), crear('span', '', h.nombre));
+      hueco.onclick = () => alternar(h);
+    }
+    huecos.push(hueco);
+  }
+  $('grupo').replaceChildren(...huecos);
+  $('confirmar').disabled = elegidos.length === 0;
+  $('confirmar').textContent = `Formar grupo (${elegidos.length}/${MAXIMO})`;
+}
+
+function crearCartas() {
+  $('lista').replaceChildren(...HEROES.map((h) => {
+    const carta = crear('button', 'carta');
+    carta.dataset.id = h.id;
+    carta.style.setProperty('--color', h.color);
+    carta.append(retrato(h), crear('strong', '', h.nombre), crear('small', '', h.clase));
+    carta.onmouseenter = () => describir(h);
+    carta.onfocus = () => describir(h);
+    carta.onclick = () => { describir(h); alternar(h); };
+    return carta;
+  }));
+}
+
+$('form-nombre').onsubmit = (evento) => {
+  evento.preventDefault();
+  jugador = $('nombre').value.trim();
+  if (!jugador) return;
+  $('saludo').textContent = `${jugador}, elige a tus héroes`;
+  mostrar('pantalla-heroes');
+  describir(enVista);
+};
+
+$('confirmar').onclick = () => {
+  $('listo-titulo').textContent = `${jugador}, elige una mazmorra`;
+  $('listo-grupo').replaceChildren(...elegidos.map((h) => {
+    const figura = crear('figure');
+    figura.append(retrato(h), crear('figcaption', '', h.nombre));
+    return figura;
+  }));
+  mostrar('pantalla-listo');
+};
+
+$('volver').onclick = () => mostrar('pantalla-heroes');
+$('entrar-minotauro').onclick = () => iniciarMazmorra(elegidos);
+
+crearCartas();
+actualizar();

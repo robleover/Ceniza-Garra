@@ -1,0 +1,86 @@
+// Ejecutar: node --test pruebas/mazmorra.test.js
+const test = require('node:test');
+const assert = require('node:assert');
+const M = require('../juego/mazmorra-motor.js');
+const HEROES = require('../juego/heroes.js');
+
+function azarFijo(semilla) {
+  let s = semilla % 2147483646 || 1;
+  return () => (s = (s * 16807) % 2147483647) / 2147483647;
+}
+
+// Juega solo. Con "listo" cura a los heridos y ataca al enemigo más débil.
+function jugar(grupo, azar, listo) {
+  const e = M.crearPartida(grupo, azar);
+  const uno = (l) => l[Math.floor(azar() * l.length)];
+  let llegoAlJefe = false;
+  for (let paso = 0; paso < 1000 && !['victoria', 'derrota'].includes(e.fase); paso++) {
+    if (e.fase === 'puertas') {
+      assert.ok(e.puertas.length >= 2 && e.puertas.length <= 4);
+      M.entrar(e, 0);
+    } else if (e.fase === 'hallazgo') M.continuar(e);
+    else {
+      llegoAlJefe = llegoAlJefe || e.enemigos.some((x) => x.jefe);
+      const actor = M.unidad(e, e.turno);
+      const opciones = actor.ataques.map((a, i) => ({ a, i })).filter(({ a }) => !M.bloqueo(e, a));
+      // Sin ataque posible (o solo apoyo), cambia de puesto.
+      if (!opciones.some(({ a }) => a.fx.dmg) && azar() < 0.7) {
+        const alFrente = actor.ataques.some((a) => a.fx.dmg && a.desde.includes(1));
+        if (M.mover(e, actor.id, alFrente ? -1 : 1)) continue;
+      }
+      if (!opciones.length) { M.pasar(e); continue; }
+      let objetivo;
+      let elegida;
+      if (listo) {
+        const herido = e.heroes.filter((h) => h.vida > 0 && h.vida < h.max * 0.5)[0];
+        const cura = herido && opciones.find(({ a }) => a.fx.cura && a.fx.t === 'aliado');
+        if (cura) { elegida = cura; objetivo = herido.id; }
+        else {
+          const danan = opciones.filter(({ a }) => a.fx.dmg).sort((x, y) => y.a.fx.dmg[1] - x.a.fx.dmg[1]);
+          elegida = danan[0] || uno(opciones);
+          objetivo = uno(M.objetivos(e, elegida.a));
+        }
+      } else {
+        elegida = uno(opciones);
+        objetivo = uno(M.objetivos(e, elegida.a));
+      }
+      assert.ok(M.usar(e, elegida.i, objetivo), `${actor.nombre} no pudo usar ${elegida.a.nombre}`);
+    }
+  }
+  assert.ok(['victoria', 'derrota'].includes(e.fase), `partida atascada en ${e.fase}`);
+  return { gano: e.fase === 'victoria', llegoAlJefe, evento: e.evento };
+}
+
+test('las partidas terminan y el jefe aparece tras 7 eventos', () => {
+  for (const listo of [false, true]) {
+    for (const tam of [1, 2, 3, 4]) {
+      let gano = 0;
+      let jefe = 0;
+      const N = 600;
+      for (let n = 1; n <= N; n++) {
+        const azar = azarFijo(n * 7919 + tam);
+        const grupo = HEROES.slice().sort(() => azar() - 0.5).slice(0, tam);
+        const r = jugar(grupo, azar, listo);
+        if (r.llegoAlJefe) { jefe++; assert.strictEqual(r.evento, M.EVENTOS); }
+        if (r.gano) gano++;
+      }
+      console.log(`${listo ? 'con estrategia' : 'al azar'}, ${tam} héroes: llega al jefe ${Math.round(100 * jefe / N)}%, gana ${Math.round(100 * gano / N)}%`);
+    }
+  }
+});
+
+test('los alcances y los puestos se respetan', () => {
+  const e = M.crearPartida(HEROES.filter((h) => ['wilsiton', 'sunred', 'david', 'zukoht'].includes(h.id)), () => 0.01);
+  assert.deepStrictEqual(e.heroes.map((h) => h.id), ['wilsiton', 'sunred', 'david', 'zukoht']);
+  assert.ok(M.mover(e, 'zukoht', -1)); // gratis frente a las puertas
+  assert.strictEqual(M.puesto(e, M.unidad(e, 'zukoht')), 3);
+  M.entrar(e, 0);
+  const actor = M.unidad(e, e.turno);
+  for (const a of actor.ataques) {
+    if (!a.desde.includes(M.puesto(e, actor))) assert.ok(M.bloqueo(e, a));
+    for (const id of M.objetivos(e, a)) {
+      if (a.fx.t === 'enemigo') assert.ok(a.alcanza.includes(M.puesto(e, M.unidad(e, id))));
+    }
+  }
+  assert.ok(M.linea(e).ahora.length > 0 && M.linea(e).ahora[0].id === e.turno);
+});

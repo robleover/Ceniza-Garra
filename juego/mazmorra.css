@@ -1,0 +1,111 @@
+/* Selección de mazmorra */
+#pantalla-listo .entrada { width: min(560px, 90vw); padding: 0; background: var(--papel); color: var(--tinta); border: 4px solid var(--oro); overflow: hidden; }
+.entrada:hover { box-shadow: 0 0 28px var(--oro); }
+.entrada .arte { height: min(40vh, 320px); background: #2a221c; }
+.entrada .arte img { width: 100%; height: 100%; object-fit: cover; }
+.entrada strong, .entrada small { display: block; padding: 4px 12px; }
+.entrada strong { font-size: 1.5rem; }
+
+.arte { display: flex; align-items: flex-end; justify-content: center; min-height: 0; position: relative; }
+.arte img { max-width: 100%; max-height: 100%; }
+.icono { font-size: 4.5rem; line-height: 1.2; }
+
+#pantalla-mazmorra { height: 100vh; height: 100dvh; display: grid; gap: 8px; padding: 8px 14px;
+  grid-template-columns: minmax(0, 1fr) clamp(240px, 22vw, 400px);
+  grid-template-rows: auto auto minmax(0, 1fr) auto; }
+#barra-mazmorra { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; }
+#barra-mazmorra h2 { color: var(--oro); font-size: 1.2rem; }
+#progreso { display: flex; gap: 6px; }
+.punto { width: 28px; height: 28px; display: grid; place-items: center; border: 2px solid #665; border-radius: 50%; color: #998; font-size: .85rem; }
+.punto.hecho { background: var(--oro); border-color: var(--oro); color: var(--tinta); }
+.punto.actual { border-color: var(--papel); color: var(--papel); box-shadow: 0 0 10px var(--papel); }
+
+#escena-mazmorra { grid-row: 3; grid-column: 1 / -1; min-height: 0; border: 4px solid var(--tinta); box-shadow: 0 0 0 2px var(--papel); background-size: cover; background-position: center; display: flex; align-items: flex-end; justify-content: center; gap: 2vw; padding: 12px; }
+#escena-mazmorra.combate, #escena-mazmorra.victoria, #escena-mazmorra.derrota { justify-content: space-between; }
+#escena-mazmorra.hallazgo { align-items: center; }
+
+.puerta { height: 92%; flex: 1; max-width: 280px; display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; background: rgba(0,0,0,.35); color: var(--papel); border: 3px solid transparent; transition: .15s; }
+.puerta .arte { flex: 1; }
+.puerta .arte img, .luchador .arte img { position: absolute; bottom: 0; width: 100%; height: 100%; object-fit: contain; object-position: bottom; }
+.puerta .icono { align-self: center; }
+.puerta:hover, .puerta:focus-visible { border-color: var(--oro); transform: translateY(-6px); box-shadow: 0 0 24px var(--oro); }
+
+.bando { display: flex; gap: .6vw; height: 100%; align-items: flex-end; min-width: 0; }
+.luchador { height: 100%; width: clamp(90px, 9.5vw, 190px); display: flex; flex-direction: column; justify-content: flex-end; padding: 0; background: none; border: 0; color: var(--tinta); }
+.luchador.jefe { width: clamp(220px, 28vw, 520px); }
+.luchador .arte { flex: 1; width: 100%; }
+.luchador .arte img { filter: drop-shadow(0 0 4px #000); }
+.luchador .icono { color: var(--papel); }
+.placa, .mini { background: var(--papel); color: var(--tinta); border: 3px solid var(--tinta); padding: 3px; display: flex; flex-direction: column; gap: 2px; text-align: center; font-size: .85rem; }
+.estados { min-height: 1.2em; color: #5b3f8c; }
+.vida { height: 8px; background: #fff; border: 2px solid var(--tinta); }
+.vida > div { height: 100%; background: #a3231f; }
+.en-turno .arte img { filter: drop-shadow(0 0 5px #ffe08a) drop-shadow(0 0 12px #e8a93a); }
+.en-turno .placa { box-shadow: 0 0 0 3px var(--oro); }
+.objetivo { cursor: pointer; animation: salto .7s infinite alternate; }
+.objetivo .placa { border: 3px dashed #d0231f; }
+.objetivo .arte img { filter: drop-shadow(0 0 8px #ff4a3d); }
+@keyframes salto { to { transform: translateY(-6px); } }
+.caido { filter: grayscale(1); opacity: .35; }
+
+.hallazgo { background: var(--papel); color: var(--tinta); border: 5px solid var(--oro); padding: 16px 24px; text-align: center; max-width: 520px; max-height: 100%; display: flex; flex-direction: column; gap: 8px; }
+.hallazgo.maldicion { border-color: #a3231f; }
+.hallazgo .arte img { max-height: 24vh; }
+
+#panel-mazmorra, #registro-mazmorra { background: var(--papel); color: var(--tinta); border: 4px solid var(--tinta); padding: 8px 10px; }
+#panel-mazmorra { display: flex; flex-direction: column; gap: 8px; max-height: 40vh; overflow-y: auto; }
+#panel-mazmorra > * { flex-shrink: 0; }
+.botones { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.ataque { text-align: left; display: flex; flex-direction: column; background: #fff; color: var(--tinta); border: 3px solid var(--tinta); padding: 5px 8px; }
+.ataque small, .ataque em { font-size: .8rem; }
+.ataque.elegido { background: var(--tinta); color: var(--papel); }
+.ataque:disabled { opacity: .45; }
+.principal { align-self: flex-start; background: var(--oro); border: 4px solid var(--tinta); padding: 6px 18px; font-weight: bold; }
+.resumen { display: flex; gap: 8px; flex-wrap: wrap; }
+.mini { min-width: 150px; }
+#registro-mazmorra { height: 0; min-height: 100%; overflow-y: auto; font-size: .82rem; }
+#registro-mazmorra p { margin: 1px 0; }
+
+@media (max-width: 900px) {
+  #pantalla-mazmorra { height: auto; display: flex; flex-direction: column; }
+  #escena-mazmorra { height: 55vh; overflow-x: auto; }
+  .botones { grid-template-columns: repeat(2, 1fr); }
+  #registro-mazmorra { height: 150px; min-height: 0; }
+}
+
+/* Línea de turnos */
+#linea { grid-row: 2; grid-column: 1 / -1; display: flex; align-items: center; gap: 5px; overflow-x: auto; min-height: 58px; }
+.rotulo { font-size: .8rem; color: #bbb; white-space: nowrap; }
+.turno { flex: 0 0 56px; height: 58px; display: flex; flex-direction: column; align-items: center; background: var(--papel); color: var(--tinta); border: 3px solid var(--tinta); border-bottom: 6px solid #3b7f5a; overflow: hidden; }
+.turno.rival { border-bottom-color: #b52a24; background: #e3c9bd; }
+.turno .arte { width: 100%; height: 36px; overflow: hidden; align-items: flex-start; }
+.turno .arte img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.turno .icono { font-size: 1.5rem; }
+.turno small { font-size: .65rem; white-space: nowrap; }
+.turno.actual { box-shadow: 0 0 0 3px var(--oro), 0 0 12px var(--oro); }
+#panel-mazmorra, #registro-mazmorra { grid-row: 4; }
+.cabecera { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cabecera h3 { margin-right: auto; }
+.accion { background: #fff; color: var(--tinta); border: 3px solid var(--tinta); padding: 2px 10px; }
+.accion:disabled { opacity: .4; }
+.alcance { font-size: .75rem; letter-spacing: .03em; color: #5b3f8c; }
+.ataque.elegido .alcance { color: #d6c4ff; }
+.amenaza { color: #a3231f; }
+.flechas { display: flex; justify-content: center; gap: 6px; }
+
+/* Frente al jefe, los héroes se ven pequeños. */
+#escena-mazmorra:has(.jefe) .luchador:not(.jefe) .arte { flex: 0 0 62%; }
+/* La selección de mazmorra cabe en pantallas bajas. */
+#pantalla-listo { gap: 12px; }
+#pantalla-listo .entrada .arte { height: min(32vh, 320px); }
+#pantalla-listo figure img { height: min(19vh, 220px); }
+
+/* Puestos libres: un círculo de luz en el suelo con un orbe encima. */
+.vacio { width: clamp(90px, 9.5vw, 190px); display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 8px; padding-bottom: 10px; --brillo: 120, 210, 255; }
+.vacio.con-caido { --brillo: 255, 90, 80; }
+.orbe { position: relative; width: 44px; height: 44px; margin-bottom: 14px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: bold; text-shadow: 0 0 4px #000;
+  background: radial-gradient(circle at 35% 30%, #fff, rgba(var(--brillo), .85) 35%, rgba(var(--brillo), .25) 75%);
+  box-shadow: 0 0 18px 4px rgba(var(--brillo), .7); animation: flotar 1.6s ease-in-out infinite alternate; }
+.vacio::after { content: ""; order: 1; width: 90%; height: 26px; margin-top: -4px; border-radius: 50%; border: 3px solid rgba(var(--brillo), .9); box-shadow: 0 0 14px rgba(var(--brillo), .8), inset 0 0 14px rgba(var(--brillo), .6); }
+.vacio small { order: 2; background: rgba(0,0,0,.65); color: var(--papel); padding: 1px 8px; font-size: .75rem; }
+@keyframes flotar { to { transform: translateY(-7px); } }

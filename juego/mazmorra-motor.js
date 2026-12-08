@@ -1,0 +1,430 @@
+// Reglas del laberinto del Minotauro. No toca la pantalla, así se prueba con Node.
+(function (global) {
+  const EVENTOS = 7; // eventos antes del jefe
+
+  // desde: puestos desde los que ataca. alcanza: puestos del grupo que puede golpear.
+  // frente: cuanto menor, más adelante se coloca al empezar.
+  const ENEMIGOS = {
+    esqueleto: { nombre: 'Esqueleto perdido', icono: '💀', vida: 20, defensa: 1, vel: 4, muerto: true, frente: 2,
+      ataques: [{ nombre: 'Tajo oxidado', desde: [1, 2], alcanza: [1, 2], dmg: [6, 10] }] },
+    arana: { nombre: 'Araña de las sombras', icono: '🕷', vida: 16, defensa: 0, vel: 8, frente: 3,
+      ataques: [{ nombre: 'Salto venenoso', desde: [1, 2, 3, 4], alcanza: [3, 4], dmg: [4, 7], veneno: [2, 2] }] },
+    sectario: { nombre: 'Sectario del toro', icono: '🜏', vida: 18, defensa: 0, vel: 5, cura: 6, frente: 4,
+      ataques: [
+        { nombre: 'Llama ritual', desde: [2, 3, 4], alcanza: [2, 3, 4], dmg: [5, 8] },
+        { nombre: 'Daga ritual', desde: [1], alcanza: [1], dmg: [2, 5] }] },
+    golem: { nombre: 'Gólem del muro', icono: '🗿', vida: 32, defensa: 3, vel: 2, frente: 1,
+      ataques: [{ nombre: 'Puño de piedra', desde: [1, 2], alcanza: [1, 2], dmg: [7, 11] }] },
+    minotauro: { nombre: 'El Minotauro', icono: '🐂', vida: 190, defensa: 2, vel: 5, jefe: true, frente: 1,
+      ataques: [
+        { nombre: 'Hachazo', desde: [1], alcanza: [1, 2], dmg: [12, 18] },
+        { nombre: 'Cornada', desde: [1], alcanza: [3, 4], dmg: [10, 14] }] },
+  };
+
+  const PUERTAS = [
+    { arte: 'puerta-piedra', nombre: 'Arco de piedra' },
+    { arte: 'puerta-hierro', nombre: 'Reja de hierro' },
+    { arte: 'puerta-hueso', nombre: 'Puerta de huesos' },
+    { arte: 'puerta-pasillo', nombre: 'Pasillo oscuro' },
+  ];
+  const SUSURROS = ['Huele a óxido.', 'Se oye un goteo.', 'Corre aire frío.', 'Algo raspa la piedra.', 'Un resplandor tenue.', 'Silencio absoluto.', 'Un murmullo lejano.'];
+
+  // Probabilidad de cada tipo de evento (suman 100).
+  const PESOS = [['combate', 52], ['tesoro', 14], ['bendicion', 12], ['maldicion', 12], ['fuente', 10]];
+
+  const BENDICIONES = [
+    { texto: 'El altar de Ariadna les da fuerza: +2 de daño a todos.', cambio: { daño: 2 } },
+    { texto: 'La piedra antigua endurece sus armaduras: +2 de defensa a todos.', cambio: { defensa: 2 } },
+    { texto: 'Un viento favorable: +2 de velocidad a todos.', cambio: { velocidad: 2 } },
+  ];
+  const MALDICIONES = [
+    { texto: 'Una niebla roja entumece los brazos: −1 de daño a todos.', cambio: { daño: -1 } },
+    { texto: 'El ácido corroe las armaduras: −1 de defensa a todos.', cambio: { defensa: -1 } },
+    { texto: 'El suelo se abre en pinchos: todos pierden 6 de vida.', herida: 6 },
+  ];
+  const TESOROS = [
+    { texto: 'Un hilo de oro de Ariadna: todos ganan 5 de vida máxima.', vidaMax: 5 },
+    { texto: 'Armas de héroes caídos: +1 de daño a todos.', cambio: { daño: 1 } },
+    { texto: 'Un escudo de bronce para cada uno: +1 de defensa.', cambio: { defensa: 1 } },
+    { texto: 'Frascos de ambrosía: todos recuperan 12 de vida.', cura: 12 },
+  ];
+
+  const entre = (azar, [a, b]) => a + Math.floor(azar() * (b - a + 1));
+  const elegir = (azar, lista) => lista[Math.floor(azar() * lista.length)];
+  const vivos = (lista) => lista.filter((u) => u.vida > 0);
+  const anotar = (e, t) => e.registro.push(t);
+
+  function crearPartida(heroes, azar = Math.random) {
+    const e = {
+      azar,
+      evento: 0, // eventos ya superados
+      fase: 'puertas', // puertas | combate | hallazgo | victoria | derrota
+      puertas: [],
+      hallazgo: null,
+      enemigos: [],
+      cola: [],
+      turno: null,
+      siervo: 0,
+      registro: [],
+      // El orden de la lista es la formación: el primero va al frente (puesto 1).
+      heroes: heroes.slice().sort((x, y) => x.puesto - y.puesto).map((h) => ({
+        id: h.id, nombre: h.nombre, color: h.color, ataques: h.ataques,
+        vida: h.stats.vida, max: h.stats.vida,
+        base: { daño: 0, defensa: h.stats.defensa, velocidad: h.stats.velocidad },
+        ...limpio(),
+      })),
+    };
+    anotar(e, 'La entrada se cierra a sus espaldas. En algún lugar, algo muge.');
+    abrirPuertas(e);
+    return e;
+  }
+
+  const limpio = () => ({ mejoras: [], veneno: null, escudo: 0, protector: null, protege: 0, trampa: 0, aturdido: false, recargas: {} });
+
+  function valor(u, stat) {
+    return u.mejoras.reduce((t, m) => t + (m.cambio[stat] || 0), u.base[stat]);
+  }
+
+  function abrirPuertas(e) {
+    e.fase = 'puertas';
+    const cuantas = 2 + Math.floor(e.azar() * 3);
+    const libres = PUERTAS.slice();
+    const susurros = SUSURROS.slice();
+    e.puertas = [];
+    for (let i = 0; i < cuantas; i++) {
+      const p = libres.splice(Math.floor(e.azar() * libres.length), 1)[0];
+      const s = susurros.splice(Math.floor(e.azar() * susurros.length), 1)[0];
+      e.puertas.push({ ...p, susurro: s });
+    }
+  }
+
+  // El evento se sortea al cruzar la puerta.
+  function entrar(e, indice) {
+    if (e.fase !== 'puertas' || !e.puertas[indice]) return false;
+    let tirada = e.azar() * 100;
+    const [tipo] = PESOS.find(([, peso]) => (tirada -= peso) < 0) || PESOS[0];
+    if (tipo === 'combate') empezarCombate(e, grupoAlAzar(e));
+    else hallar(e, tipo);
+    return true;
+  }
+
+  function grupoAlAzar(e) {
+    const tipos = ['esqueleto', 'arana', 'sectario', 'golem'];
+    // Más enemigos cuanto más adentro y cuanto más grande es el grupo.
+    const tope = Math.min(4, e.heroes.length, e.evento < 2 ? 2 : e.evento < 4 ? 3 : 4);
+    const cuantos = Math.max(1, tope - (e.azar() < 0.4 ? 1 : 0));
+    return Array.from({ length: cuantos }, () => elegir(e.azar, tipos));
+  }
+
+  function hallar(e, tipo) {
+    let titulo;
+    let dato;
+    if (tipo === 'tesoro') { titulo = 'Tesoro'; dato = elegir(e.azar, TESOROS); }
+    if (tipo === 'bendicion') { titulo = 'Bendición'; dato = elegir(e.azar, BENDICIONES); }
+    if (tipo === 'maldicion') { titulo = 'Maldición'; dato = elegir(e.azar, MALDICIONES); }
+    if (tipo === 'fuente') { titulo = 'Fuente'; dato = { texto: 'Agua limpia: recuperan la mitad de su vida y los caídos vuelven a levantarse.', fuente: true }; }
+
+    e.heroes.forEach((h) => {
+      if (dato.fuente) h.vida = Math.min(h.max, h.vida + Math.ceil(h.max / 2));
+      if (h.vida <= 0) return;
+      if (dato.cambio) Object.entries(dato.cambio).forEach(([k, v]) => { h.base[k] += v; });
+      if (dato.vidaMax) { h.max += dato.vidaMax; h.vida += dato.vidaMax; }
+      if (dato.cura) h.vida = Math.min(h.max, h.vida + dato.cura);
+      if (dato.herida) h.vida = Math.max(1, h.vida - dato.herida);
+    });
+    e.fase = 'hallazgo';
+    e.hallazgo = { tipo, titulo, texto: dato.texto };
+    anotar(e, `${titulo}: ${dato.texto}`);
+  }
+
+  function continuar(e) {
+    if (e.fase !== 'hallazgo') return false;
+    superar(e);
+    return true;
+  }
+
+  function superar(e) {
+    e.evento += 1;
+    if (e.evento >= EVENTOS) {
+      anotar(e, 'El pasillo desemboca en una sala inmensa. El Minotauro los esperaba.');
+      empezarCombate(e, ['minotauro']);
+    } else abrirPuertas(e);
+  }
+
+  function empezarCombate(e, tipos) {
+    e.fase = 'combate';
+    e.siervo = 0;
+    e.enemigos = tipos.slice().sort((x, y) => ENEMIGOS[x].frente - ENEMIGOS[y].frente).map((tipo, i) => {
+      const base = ENEMIGOS[tipo];
+      // El jefe se ajusta al tamaño del grupo.
+      const vida = base.jefe ? Math.round(base.vida * (0.35 + 0.1625 * e.heroes.length)) : base.vida;
+      return { ...base, id: `${tipo}-${i}`, tipo, vida, max: vida, fuerza: 0, marca: 0, ciego: 0, aturdido: false, veneno: null, turnos: 0 };
+    });
+    anotar(e, `¡Combate! ${e.enemigos.map((x) => x.nombre).join(', ')}.`);
+    e.cola = [];
+    avanzar(e);
+  }
+
+  const unidad = (e, id) => e.heroes.find((u) => u.id === id) || e.enemigos.find((u) => u.id === id);
+
+  // Puesto = lugar entre los que siguen en pie de su bando (al caer alguien, los de atrás avanzan).
+  const bando = (e, u) => (e.heroes.includes(u) ? e.heroes : e.enemigos);
+  const puesto = (e, u) => vivos(bando(e, u)).indexOf(u) + 1;
+  // El jefe es tan grande que cualquier alcance lo toca.
+  const alAlcance = (e, u, alcanza) => u.jefe || !alcanza || alcanza.includes(puesto(e, u));
+
+  // Cambia de lugar con el vecino en pie: -1 hacia el frente, +1 hacia atrás.
+  function desplazar(e, u, paso) {
+    const lista = bando(e, u);
+    const otro = vivos(lista)[puesto(e, u) - 1 + paso];
+    if (!otro) return false;
+    const i = lista.indexOf(u);
+    const j = lista.indexOf(otro);
+    [lista[i], lista[j]] = [lista[j], lista[i]];
+    return true;
+  }
+
+  // Mover en combate gasta el turno. Frente a las puertas es gratis.
+  function mover(e, id, paso) {
+    const u = unidad(e, id);
+    if (!u || u.vida <= 0 || (e.fase === 'combate' && e.turno !== id)) return false;
+    if (!['combate', 'puertas', 'hallazgo'].includes(e.fase) || !desplazar(e, u, paso)) return false;
+    if (e.fase === 'combate') {
+      anotar(e, `${u.nombre} ${paso < 0 ? 'avanza' : 'retrocede'} al puesto ${puesto(e, u)}.`);
+      finDeTurno(e, u);
+    }
+    return true;
+  }
+
+  function pasar(e) {
+    if (e.fase !== 'combate' || !e.turno) return false;
+    const u = unidad(e, e.turno);
+    anotar(e, `${u.nombre} espera.`);
+    finDeTurno(e, u);
+    return true;
+  }
+
+  function finDeTurno(e, actor, usado) {
+    Object.keys(actor.recargas).forEach((k) => { actor.recargas[k] -= 1; });
+    if (usado && usado.fx.recarga) actor.recargas[usado.nombre] = usado.fx.recarga;
+    actor.mejoras = actor.mejoras.filter((m) => (m.nueva ? !(m.nueva = false) : --m.dura > 0));
+    e.turno = null;
+    avanzar(e);
+  }
+
+  const ordenar = (e) => {
+    const velocidad = (u) => (u.base ? valor(u, 'velocidad') : u.vel);
+    return [...vivos(e.heroes), ...vivos(e.enemigos)].sort((a, b) => velocidad(b) - velocidad(a));
+  };
+
+  // Para la línea de tiempo: lo que queda de esta ronda y la siguiente.
+  function linea(e) {
+    if (e.fase !== 'combate') return { ahora: [], despues: [] };
+    const ahora = [e.turno, ...e.cola].map((id) => unidad(e, id)).filter((u) => u && u.vida > 0);
+    return { ahora, despues: ordenar(e) };
+  }
+
+  function terminarSiCorresponde(e) {
+    if (!vivos(e.heroes).length) {
+      e.fase = 'derrota';
+      e.turno = null;
+      anotar(e, 'El laberinto se queda con ellos.');
+      return true;
+    }
+    if (!vivos(e.enemigos).length) {
+      e.turno = null;
+      const jefe = e.enemigos.some((x) => x.jefe);
+      e.heroes.forEach((h) => {
+        const vida = h.vida > 0 ? Math.min(h.max, h.vida + Math.ceil(h.max * 0.15)) : 0;
+        Object.assign(h, limpio(), { vida });
+      });
+      if (jefe) {
+        e.fase = 'victoria';
+        anotar(e, 'El Minotauro se desploma. El laberinto, por fin, calla.');
+      } else {
+        e.fase = 'hallazgo';
+        e.hallazgo = { tipo: 'triunfo', titulo: 'Victoria', texto: 'Toman aliento: los que siguen en pie recuperan algo de vida.' };
+      }
+      return true;
+    }
+    return false;
+  }
+
+  // Resuelve turnos hasta que le toque elegir a un héroe.
+  function avanzar(e) {
+    while (e.fase === 'combate' && !terminarSiCorresponde(e)) {
+      if (!e.cola.length) e.cola = ordenar(e).map((u) => u.id);
+      const u = unidad(e, e.cola.shift());
+      if (!u || u.vida <= 0) continue;
+
+      if (u.veneno) {
+        u.vida = Math.max(0, u.vida - u.veneno.dano);
+        anotar(e, `${u.nombre} sufre ${u.veneno.dano} de daño continuo.`);
+        u.veneno.turnos -= 1;
+        if (!u.veneno.turnos) u.veneno = null;
+        if (u.vida <= 0) { anotar(e, `${u.nombre} cae.`); continue; }
+      }
+      if (u.aturdido) {
+        u.aturdido = false;
+        anotar(e, `${u.nombre} pierde el turno.`);
+        continue;
+      }
+      if (u.base) {
+        e.turno = u.id;
+        return;
+      }
+      turnoEnemigo(e, u);
+    }
+  }
+
+  function turnoEnemigo(e, en) {
+    en.turnos += 1;
+    if (en.cura) {
+      const herido = vivos(e.enemigos).find((x) => x.vida < x.max - 5);
+      if (herido && e.azar() < 0.5) {
+        herido.vida = Math.min(herido.max, herido.vida + en.cura);
+        anotar(e, `${en.nombre} reza al toro y cura a ${herido.nombre}.`);
+        return;
+      }
+    }
+    if (en.jefe && en.turnos % 4 === 0) {
+      en.fuerza += 1;
+      anotar(e, 'El Minotauro brama: su furia crece.');
+      return;
+    }
+    if (en.jefe && en.turnos % 3 === 0) {
+      anotar(e, 'El Minotauro embiste a todo el grupo y rompe la formación.');
+      const primero = vivos(e.heroes)[0];
+      vivos(e.heroes).forEach((h) => golpear(e, en, h, { dmg: [7, 11] }));
+      if (primero.vida > 0) while (desplazar(e, primero, 1));
+      return;
+    }
+    const posibles = en.ataques.filter((a) => a.desde.includes(puesto(e, en)));
+    if (!posibles.length) {
+      desplazar(e, en, -1);
+      anotar(e, `${en.nombre} avanza.`);
+      return;
+    }
+    const ataque = elegir(e.azar, posibles);
+    let blancos = vivos(e.heroes).filter((h) => alAlcance(e, h, ataque.alcanza));
+    // Si el grupo es tan chico que no hay nadie en esos puestos, va por el último.
+    if (!blancos.length) blancos = vivos(e.heroes).slice(-1);
+    golpear(e, en, elegir(e.azar, blancos), ataque);
+  }
+
+  function golpear(e, en, objetivo, ataque) {
+    if (en.vida <= 0 || objetivo.vida <= 0) return;
+    if (en.ciego > 0) {
+      const falla = e.azar() < 0.6;
+      en.ciego -= 1;
+      if (falla) { anotar(e, `${en.nombre} falla.`); return; }
+    }
+    // Trampa de Roble.
+    const trampero = vivos(e.heroes).find((h) => h.trampa);
+    if (trampero) {
+      en.vida = Math.max(0, en.vida - trampero.trampa);
+      anotar(e, `${en.nombre} cae en la red de ${trampero.nombre}: ${trampero.trampa} de daño.`);
+      trampero.trampa = 0;
+      if (en.vida <= 0) return;
+    }
+    if (e.siervo > 0) {
+      e.siervo -= 1;
+      anotar(e, `El siervo de hueso recibe el golpe de ${en.nombre}.`);
+      return;
+    }
+    if (objetivo.protege > 0) {
+      const p = unidad(e, objetivo.protector);
+      objetivo.protege -= 1;
+      if (p && p.vida > 0) {
+        anotar(e, `${p.nombre} se interpone por ${objetivo.nombre}.`);
+        objetivo = p;
+      }
+    }
+    if (objetivo.escudo > 0) {
+      objetivo.escudo -= 1;
+      anotar(e, `El escudo de luz protege a ${objetivo.nombre}.`);
+      return;
+    }
+    const dano = Math.max(1, entre(e.azar, ataque.dmg) + en.fuerza - Math.floor(Math.max(0, valor(objetivo, 'defensa')) / 3));
+    objetivo.vida = Math.max(0, objetivo.vida - dano);
+    anotar(e, `${en.nombre}${ataque.nombre ? ` usa ${ataque.nombre} e` : ''} hiere a ${objetivo.nombre}: ${dano}.`);
+    if (ataque.veneno && objetivo.vida > 0 && e.azar() < 0.5) {
+      objetivo.veneno = { dano: ataque.veneno[0], turnos: ataque.veneno[1] };
+      anotar(e, `${objetivo.nombre} queda envenenado.`);
+    }
+    if (objetivo.vida === 0) anotar(e, `${objetivo.nombre} cae.`);
+  }
+
+  // A quién se puede apuntar con un ataque ('grupo', 'yo' y 'enemigos' no piden objetivo).
+  function objetivos(e, ataque) {
+    const t = ataque.fx.t;
+    if (t === 'enemigo' || t === 'enemigos') return vivos(e.enemigos).filter((x) => alAlcance(e, x, ataque.alcanza)).map((x) => x.id);
+    if (t === 'aliado') return vivos(e.heroes).filter((h) => !ataque.fx.proteger || h.id !== e.turno).map((h) => h.id);
+    return [];
+  }
+  const sinObjetivo = (ataque) => !['enemigo', 'aliado'].includes(ataque.fx.t);
+
+  // null si el héroe de turno puede usarlo; si no, el motivo.
+  function bloqueo(e, ataque) {
+    const actor = unidad(e, e.turno);
+    if (actor.recargas[ataque.nombre] > 0) return 'Recargando';
+    if (!ataque.desde.includes(puesto(e, actor))) return `Solo desde el puesto ${ataque.desde.join(', ')}`;
+    if (!['yo', 'grupo'].includes(ataque.fx.t) && !objetivos(e, ataque).length) return 'Nadie a su alcance';
+    return null;
+  }
+
+  function usar(e, indice, objetivoId) {
+    if (e.fase !== 'combate' || !e.turno) return false;
+    const actor = unidad(e, e.turno);
+    const ataque = actor.ataques[indice];
+    if (!ataque || bloqueo(e, ataque)) return false;
+    if (!sinObjetivo(ataque) && !objetivos(e, ataque).includes(objetivoId)) return false;
+    const fx = ataque.fx;
+    anotar(e, `${actor.nombre}: ${ataque.nombre}.`);
+
+    let blancos;
+    if (fx.t === 'yo') blancos = [actor];
+    else if (fx.t === 'grupo') blancos = vivos(e.heroes);
+    else if (fx.t === 'enemigos') blancos = objetivos(e, ataque).slice(0, fx.maximo).map((id) => unidad(e, id));
+    else blancos = [unidad(e, objetivoId)];
+
+    blancos.forEach((b) => aplicar(e, actor, b, fx));
+    if (fx.avanza) desplazar(e, actor, -1);
+    finDeTurno(e, actor, ataque);
+    return true;
+  }
+
+  function aplicar(e, actor, b, fx) {
+    if (fx.dmg) {
+      let dano = entre(e.azar, fx.dmg) + valor(actor, 'daño') + (b.marca || 0);
+      if (b.muerto && fx.contraMuerto) dano += fx.contraMuerto;
+      if (fx.critico && e.azar() < fx.critico) { dano = Math.round(dano * 1.6); anotar(e, '¡Golpe crítico!'); }
+      if (!fx.perfora) dano -= b.defensa;
+      dano = Math.max(1, dano);
+      b.vida = Math.max(0, b.vida - dano);
+      anotar(e, `${b.nombre} recibe ${dano} de daño.`);
+      if (fx.drena) actor.vida = Math.min(actor.max, actor.vida + dano);
+      if (b.vida === 0) anotar(e, `${b.nombre} cae.`);
+    }
+    if (fx.cura) b.vida = Math.min(b.max, b.vida + entre(e.azar, fx.cura));
+    if (fx.limpia) b.veneno = null;
+    if (fx.veneno) b.veneno = { dano: fx.veneno[0], turnos: fx.veneno[1] };
+    if (fx.aturde && e.azar() < fx.aturde * (b.jefe ? 0.4 : 1)) b.aturdido = true;
+    if (fx.ciega && e.azar() < fx.ciega) b.ciego = 1;
+    if (fx.marca) b.marca = fx.marca;
+    if (fx.hurto && !b.robado) {
+      b.robado = true;
+      b.fuerza -= fx.hurto;
+      actor.mejoras.push({ cambio: { daño: fx.hurto }, dura: 99, nueva: true });
+    }
+    if (fx.mejora) b.mejoras.push({ cambio: fx.mejora, dura: fx.dura, nueva: b === actor });
+    if (fx.escudo) b.escudo = fx.escudo;
+    if (fx.proteger) { b.protector = actor.id; b.protege = fx.proteger; }
+    if (fx.trampa) b.trampa = fx.trampa;
+    if (fx.siervo) e.siervo = fx.siervo;
+  }
+
+  const Mazmorra = { EVENTOS, ENEMIGOS, crearPartida, entrar, continuar, usar, mover, pasar, puesto, linea, bloqueo, objetivos, sinObjetivo, unidad, valor };
+  if (typeof module !== 'undefined') module.exports = Mazmorra;
+  else global.Mazmorra = Mazmorra;
+})(this);

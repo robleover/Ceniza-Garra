@@ -1,0 +1,8 @@
+services:
+  juego:
+    image: nginx:alpine
+    container_name: ceniza-garra
+    ports:
+      - "127.0.0.1:8090:80"   # solo accesible desde este computador
+    volumes:
+      - ./juego:/usr/share/nginx/html:ro   # los cambios se ven al recargar la página
