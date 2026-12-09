@@ -13,6 +13,12 @@ docker compose up -d
 
 y entra a http://localhost:8090. También se puede abrir `juego/index.html` directamente.
 
+## Puntaje
+
+100 por evento, 50 por enemigo (80 el gólem). Al vencer: 1000 del Minotauro, 200 por héroe en pie, 3 por punto de vida y hasta 500 por rapidez.
+Logros: Sin bajas (500), Intocable (150), Maldito y vencedor (400) y Matadioses (300, golpe final de 12 o más).
+Multiplicador por riesgo: 4 héroes ×1, 3 ×1,3, 2 ×1,8 y 1 ×3. La tabla se guarda en el navegador.
+
 ## Estructura
 
 | Ruta | Contenido |
@@ -26,5 +32,7 @@ y entra a http://localhost:8090. También se puede abrir `juego/index.html` dire
 Después de cambiar una imagen: `python herramientas/recortar.py` (requiere Pillow).
 
 Pruebas: `node --test pruebas/mazmorra.test.js`
+
+Las animaciones usan [GSAP](https://gsap.com/standard-license) (`juego/lib/`). El sonido se genera por código (`juego/sonido.js`).
 
 La fuente New Rocker se distribuye con licencia OFL (`juego/fuentes/NewRocker-OFL.txt`).

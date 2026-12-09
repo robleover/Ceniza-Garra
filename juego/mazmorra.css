@@ -109,3 +109,62 @@
 .vacio::after { content: ""; order: 1; width: 90%; height: 26px; margin-top: -4px; border-radius: 50%; border: 3px solid rgba(var(--brillo), .9); box-shadow: 0 0 14px rgba(var(--brillo), .8), inset 0 0 14px rgba(var(--brillo), .6); }
 .vacio small { order: 2; background: rgba(0,0,0,.65); color: var(--papel); padding: 1px 8px; font-size: .75rem; }
 @keyframes flotar { to { transform: translateY(-7px); } }
+
+/* Turno enemigo y efectos */
+#escena-mazmorra { position: relative; }
+.luchador { position: relative; }
+.amenazando .arte img { filter: drop-shadow(0 0 8px #ff3b2f) drop-shadow(0 0 22px #ff3b2f); }
+.amenazando .arte { transform: scale(1.1); transform-origin: bottom; transition: transform .25s; }
+.amenazando .placa { background: #a3231f; color: #fff; box-shadow: 0 0 0 3px #ff6a5c, 0 0 20px #ff3b2f; }
+.amenazando .placa .amenaza, .amenazando .placa .estados { color: #fff; }
+.amenazando::before { content: "▼"; position: absolute; top: -4px; left: 50%; translate: -50% 0; z-index: 2; color: #ff4a3d; font-size: 2.2rem; text-shadow: 0 0 6px #000; animation: salto .45s infinite alternate; }
+.cartel { position: absolute; top: 10px; left: 50%; translate: -50% 0; z-index: 3; width: max-content; max-width: 46%; background: rgba(17,17,17,.88); color: var(--papel); border: 2px solid var(--oro); padding: 6px 16px; text-align: center; pointer-events: none; }
+.cartel.rival { border-color: #ff4a3d; }
+.turno-rival { color: #a3231f; text-align: center; padding: 18px 0; }
+#panel-mazmorra { min-height: 128px; }
+
+/* Capa de efectos (efectos.js) */
+#fx { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 20; }
+#fx > * { position: absolute; left: 0; top: 0; }
+#fx .numero { translate: none; animation: none; font: 3rem "New Rocker", Georgia, serif; color: #ff4a3d; text-shadow: 0 0 6px #000, 3px 3px 0 #000; }
+#fx .numero.cura { color: #5dff9a; }
+.chispa { width: 9px; height: 9px; border-radius: 50%; box-shadow: 0 0 8px currentColor; }
+.anillo { width: 110px; height: 110px; border-radius: 50%; border: 6px solid; box-shadow: 0 0 20px rgba(255,255,255,.6); }
+.proyectil { background: var(--color); box-shadow: 0 0 18px 6px var(--color); border-radius: 20px; }
+.proyectil.rayo { width: 90px; height: 6px; }
+.proyectil.orbe { width: 28px; height: 28px; }
+.destello { width: 100vw; height: 100vh; }
+.fantasma { object-fit: contain; object-position: bottom; }
+.titulazo { font: clamp(3rem, 10vw, 8rem) "New Rocker", Georgia, serif; white-space: nowrap; color: #f1ece2; text-shadow: 0 0 30px #e8561f, 5px 5px 0 #000; }
+
+/* Las figuras respiran. */
+.luchador:not(.caido) .arte img { transform-origin: 50% 100%; animation: respirar 2.8s ease-in-out infinite alternate; }
+.luchador:nth-child(even) .arte img { animation-delay: -1.4s; }
+@keyframes respirar { to { scale: 1.008 1.022; } }
+body.quieto .arte img, body.quieto .orbe, body.quieto .objetivo, body.quieto .amenazando::before { animation: none; }
+
+/* Opciones */
+#opciones { position: fixed; top: 6px; right: 8px; z-index: 30; text-align: right; }
+#opciones summary { list-style: none; cursor: pointer; font-size: 1.3rem; background: var(--papel); border: 3px solid var(--tinta); padding: 0 6px; display: inline-block; }
+#opciones div { background: var(--papel); color: var(--tinta); border: 3px solid var(--tinta); padding: 10px; margin-top: 4px; display: flex; flex-direction: column; gap: 6px; }
+#opciones label { display: flex; justify-content: space-between; gap: 12px; align-items: center; }
+#barra-mazmorra { padding-right: 52px; }
+
+/* El temblor no debe provocar barras de desplazamiento. */
+@media (min-width: 901px) { #pantalla-mazmorra { overflow: hidden; } }
+
+/* Resultados y tabla de posiciones */
+#ver-tabla { background: transparent; color: var(--papel); border: 2px solid var(--oro); padding: 8px 18px; }
+#resultados { position: fixed; inset: 0; z-index: 15; background: rgba(10,8,12,.95); display: flex; justify-content: center; gap: 24px; padding: 20px; overflow: auto; }
+.tarjeta { flex: 0 0 auto; align-self: flex-start; position: sticky; top: 0; }
+.tarjeta canvas { display: block; height: calc(100vh - 40px); max-width: 90vw; border: 3px solid var(--oro); }
+.lado { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; min-width: 0; max-width: 760px; }
+.lado h2 { color: var(--oro); font-size: 2rem; }
+.botones-fin { display: flex; flex-wrap: wrap; gap: 8px; }
+.whatsapp { background: #25d366; color: #06210f; border: 4px solid var(--tinta); padding: 6px 18px; font-weight: bold; }
+.whatsapp:disabled, #resultados .principal:disabled { opacity: .4; }
+.aviso { color: #7dffb0; min-height: 1.2em; }
+#resultados table { border-collapse: collapse; font-size: .85rem; background: var(--papel); color: var(--tinta); }
+#resultados th, #resultados td { border: 1px solid #9a917f; padding: 4px 8px; text-align: left; }
+#resultados tr.nueva { background: var(--oro); font-weight: bold; }
+@media (max-width: 900px) { #resultados { flex-direction: column; align-items: center; } .tarjeta { position: static; align-self: center; } .tarjeta canvas { height: auto; width: 90vw; } }

@@ -84,3 +84,34 @@ test('los alcances y los puestos se respetan', () => {
   }
   assert.ok(M.linea(e).ahora.length > 0 && M.linea(e).ahora[0].id === e.turno);
 });
+
+test('con pausas, cada enemigo espera su turno', () => {
+  const e = M.crearPartida(HEROES.slice(0, 4), azarFijo(11));
+  e.pausas = true;
+  let rivales = 0;
+  for (let paso = 0; paso < 1000 && !['victoria', 'derrota'].includes(e.fase); paso++) {
+    if (e.fase === 'puertas') M.entrar(e, 0);
+    else if (e.fase === 'hallazgo') M.continuar(e);
+    else if (e.pendiente) {
+      assert.strictEqual(e.turno, null);
+      assert.strictEqual(M.usar(e, 0), false);
+      assert.strictEqual(M.linea(e).ahora[0].id, e.pendiente);
+      assert.ok(M.turnoRival(e));
+      rivales++;
+    } else M.pasar(e);
+  }
+  assert.ok(rivales > 0);
+  assert.strictEqual(e.fase, 'derrota'); // sin atacar nunca, el grupo cae
+});
+
+test('el puntaje suma eventos, jefe, logros y riesgo', () => {
+  const e = M.crearPartida(HEROES.slice(0, 2), azarFijo(5));
+  assert.strictEqual(M.puntaje(e).total, 0);
+  Object.assign(e, { evento: 7, fase: 'victoria' });
+  Object.assign(e.marcas, { enemigos: 10, golems: 1, turnosJefe: 10, golpeFinal: 14, maldiciones: 2 });
+  const vida = e.heroes.reduce((s, h) => s + h.vida, 0);
+  const base = 700 + 580 + 1000 + 400 + vida * 3 + 300 + 500 + 400 + 300;
+  const r = M.puntaje(e);
+  assert.strictEqual(r.total, Math.round(base * 1.8));
+  assert.deepStrictEqual(r.logros.map((l) => l.nombre), ['Sin bajas', 'Maldito y vencedor', 'Matadioses']);
+});

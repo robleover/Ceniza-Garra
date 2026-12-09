@@ -24,6 +24,14 @@ function mostrar(pantalla) {
   ['pantalla-nombre', 'pantalla-heroes', 'pantalla-listo', 'pantalla-mazmorra'].forEach((id) => { $(id).hidden = id !== pantalla; });
 }
 
+// Desde dónde se usa un ataque y a quién llega. El puesto 1 es el del frente.
+function alcanceEnPalabras(a) {
+  const puestos = (l) => (l.length === 4 ? 'cualquier puesto' : `puesto${l.length > 1 ? 's' : ''} ${l.join(', ').replace(/, (\d)$/, ' y $1')}`);
+  const aQuien = { aliado: 'un aliado', yo: 'uno mismo', grupo: 'todo el grupo' }[a.fx.t]
+    || `enemigos en ${puestos(a.alcanza)}`;
+  return `Se usa desde ${puestos(a.desde)} · Alcanza: ${aQuien}`;
+}
+
 function describir(h) {
   enVista = h;
   const ficha = $('ficha');
@@ -41,7 +49,8 @@ function describir(h) {
   const ataques = crear('ul', 'ataques');
   h.ataques.forEach((a) => {
     const li = crear('li');
-    li.append(crear('strong', '', a.nombre), crear('em', '', a.dato), crear('span', '', a.texto));
+    li.append(crear('strong', '', a.nombre), crear('em', '', a.dato), crear('span', '', a.texto),
+      crear('small', '', alcanceEnPalabras(a)), crear('small', 'puntos', textoAlcance(a)));
     ataques.append(li);
   });
 
@@ -126,5 +135,15 @@ $('confirmar').onclick = () => {
 $('volver').onclick = () => mostrar('pantalla-heroes');
 $('entrar-minotauro').onclick = () => iniciarMazmorra(elegidos);
 
+$('ver-tabla').onclick = () => Tabla.ver();
+
+// Guía "Cómo jugar".
+$('como-jugar').onclick = () => { $('ayuda').showModal(); document.querySelector('.ayuda-texto').scrollTop = 0; };
+$('cerrar-ayuda').onclick = () => $('ayuda').close();
+$('ayuda').onclick = (e) => {
+  if (e.target === $('ayuda')) $('ayuda').close(); // clic fuera del cuadro
+  const ir = e.target.dataset.ir;
+  if (ir) $(ir).scrollIntoView({ block: 'start' });
+};
 crearCartas();
 actualizar();

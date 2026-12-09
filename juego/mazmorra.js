@@ -35,8 +35,35 @@ function dibujo(src, icono, texto) {
   return caja;
 }
 
+// Ritmo de los turnos enemigos, en milisegundos.
+const PAUSA_ANTES = 900;   // para ver el resultado de lo último que pasó
+const PAUSA_ANUNCIO = 1100; // con el enemigo ya señalado, antes de atacar
+let temporizador = null;
+let rivalAnunciado = null;
+
+// Cómo se ve y suena cada ataque (lo no listado es cuerpo a cuerpo).
+const ESTILOS = {
+  'Muro de fe': ['apoyo', 'metal'], 'Juicio': ['cuerpo', 'metal'], 'Juramento': ['apoyo', 'bendicion'],
+  'Corte láser': ['rayo', 'laser'], 'Hurto': ['cuerpo', 'fallo'], 'Puñalada en la sombra': ['cuerpo', 'tajo'], 'Cortocircuito': ['rayo', 'laser'],
+  'Fuego fatuo': ['orbe', 'fuego'], 'Levantar caídos': ['apoyo', 'maldicion'], 'Marchitar': ['orbe', 'magia'], 'Cosecha de almas': ['orbe', 'magia'],
+  'Maza solar': ['cuerpo', 'metal'], 'Plegaria sanadora': ['apoyo', null], 'Incienso purificador': ['apoyo', 'bendicion'], 'Escudo de luz': ['apoyo', 'metal'],
+  'Disparo certero': ['rayo', 'disparo'], 'Cepo de hierro': ['orbe', 'metal'], 'Red de láseres': ['apoyo', 'laser'], 'Marcar presa': ['rayo', 'laser'],
+  'Furia roja': ['apoyo', 'mugido'],
+};
+const SONIDO_RIVAL = { esqueleto: 'tajo', arana: 'mordida', sectario: 'fuego', golem: 'golpeFuerte', minotauro: 'mugido' };
+let preparando = null;
+
+const nodoDe = (id) => document.querySelector(`#escena-mazmorra [data-id="${id}"]`);
+
 function iniciarMazmorra(heroes) {
+  clearTimeout(preparando);
+  preparando = null;
+  clearTimeout(temporizador);
+  temporizador = null;
+  rivalAnunciado = null;
   partida = Mazmorra.crearPartida(heroes);
+  partida.pausas = true;
+  escenaVista = '';
   ataqueElegido = null;
   mostrar('pantalla-mazmorra');
   pintar();
@@ -56,7 +83,9 @@ function luchador(u, enemigo) {
     && Mazmorra.objetivos(partida, actor.ataques[ataqueElegido]).includes(u.id);
 
   const el = crear('button', 'luchador');
+  el.dataset.id = u.id;
   if (u.id === partida.turno) el.classList.add('en-turno');
+  if (u.id === rivalAnunciado) el.classList.add('amenazando');
   if (marcable) el.classList.add('objetivo');
   if (u.vida <= 0) el.classList.add('caido');
   if (u.jefe) el.classList.add('jefe');
@@ -128,12 +157,92 @@ function puestoVacio(numero, caido) {
 }
 
 function atacar(objetivoId) {
-  Mazmorra.usar(partida, ataqueElegido, objetivoId);
+  const indice = ataqueElegido;
   ataqueElegido = null;
-  pintar();
+  const actor = Mazmorra.unidad(partida, partida.turno);
+  const ataque = actor.ataques[indice];
+  const [estilo, sonido] = ESTILOS[ataque.nombre] || ['cuerpo', 'tajo'];
+  let blancos = [];
+  if (objetivoId) blancos = [objetivoId];
+  else if (ataque.fx.t === 'grupo') blancos = partida.heroes.filter((h) => h.vida > 0).map((h) => h.id);
+  else if (ataque.fx.t === 'enemigos') blancos = Mazmorra.objetivos(partida, ataque).slice(0, ataque.fx.maximo);
+  resolver(() => Mazmorra.usar(partida, indice, objetivoId), { actor: actor.id, blancos, estilo, sonido, color: actor.color });
+}
+
+// Primero se ve el movimiento; al llegar el impacto se aplica la jugada y se muestran sus efectos.
+function resolver(jugada, golpe = {}) {
+  if (preparando) return;
+  const { actor, blancos = [], estilo, sonido, color, rival } = golpe;
+  const dobles = blancos.filter((id) => id !== actor).map(nodoDe).filter(Boolean);
+  // Los apoyos brillan en quien los recibe; los ataques viajan hacia el blanco.
+  const espera = actor ? Efectos.preparar(nodoDe(actor), dobles, estilo, color || '#ff4a3d', !rival) : 0;
+  if (sonido) Sonido.tocar(sonido);
+
+  preparando = setTimeout(() => {
+    preparando = null;
+    const todos = [...partida.heroes, ...partida.enemigos];
+    const antes = new Map(todos.map((u) => [u.id, u.vida]));
+    const fotos = new Map(todos.map((u) => [u.id, nodoDe(u.id) && Efectos.foto(nodoDe(u.id))]));
+    const lineas = partida.registro.length;
+    jugada();
+    pintar();
+
+    let danados = 0;
+    todos.forEach((u) => {
+      const cambio = u.vida - antes.get(u.id);
+      if (!cambio) return;
+      const el = nodoDe(u.id);
+      if (u.vida <= 0) {
+        Efectos.caer(fotos.get(u.id));
+        Efectos.sacudir(0.7);
+        Sonido.tocar('muerte', 0.1);
+      } else if (el && cambio < 0) {
+        const grande = cambio <= -10;
+        Efectos.herir(el, cambio, grande);
+        Sonido.tocar(grande ? 'golpeFuerte' : 'golpe', danados * 0.07);
+        danados += 1;
+      } else if (el) {
+        Efectos.sanar(el, cambio);
+        Sonido.tocar('cura');
+      }
+    });
+
+    const nuevas = partida.registro.slice(lineas).filter((t) => !t.startsWith('¡Combate'));
+    const texto = nuevas.join(' ');
+    if (/falla|crítico/.test(texto)) Sonido.tocar(texto.includes('falla') ? 'fallo' : 'golpeFuerte');
+    if (/escudo de luz protege|siervo de hueso recibe/.test(texto)) Sonido.tocar('metal');
+    if (!rival && estilo === 'apoyo') blancos.map(nodoDe).filter(Boolean).forEach((el) => Efectos.anillo(Efectos.centro(el), color));
+    if (nuevas.length && partida.fase === 'combate') {
+      const cartel = crear('div', rival ? 'cartel rival' : 'cartel');
+      cartel.append(...nuevas.slice(-4).map((t) => crear('p', '', t)));
+      $('escena-mazmorra').append(cartel);
+    }
+  }, espera);
+}
+
+// Si le toca a un enemigo: primero se lo señala y después actúa.
+function seguirRivales() {
+  if (temporizador || partida.fase !== 'combate' || !partida.pendiente) return;
+  const anunciado = rivalAnunciado === partida.pendiente;
+  temporizador = setTimeout(() => {
+    temporizador = null;
+    if (!anunciado) {
+      rivalAnunciado = partida.pendiente;
+      pintar();
+    } else {
+      const id = partida.pendiente;
+      rivalAnunciado = null;
+      const rival = Mazmorra.unidad(partida, id);
+      resolver(() => Mazmorra.turnoRival(partida), { actor: id, estilo: 'cuerpo', sonido: SONIDO_RIVAL[rival.tipo], rival: true });
+    }
+  }, anunciado ? PAUSA_ANUNCIO : PAUSA_ANTES);
 }
 
 function panelCombate() {
+  if (!partida.turno) {
+    const rival = rivalAnunciado && Mazmorra.unidad(partida, rivalAnunciado);
+    return [crear('h2', 'turno-rival', rival ? `⚔ Turno de ${rival.nombre}` : 'Turno enemigo…')];
+  }
   const actor = Mazmorra.unidad(partida, partida.turno);
   const titulo = crear('h3', '', ataqueElegido === null
     ? `Turno de ${actor.nombre}`
@@ -159,7 +268,7 @@ function panelCombate() {
   const accion = (texto, posible, hacer) => {
     const b = crear('button', 'accion', texto);
     b.disabled = !posible;
-    b.onclick = () => { ataqueElegido = null; hacer(); pintar(); };
+    b.onclick = () => { ataqueElegido = null; resolver(hacer); };
     return b;
   };
   const cabecera = crear('div', 'cabecera');
@@ -180,9 +289,45 @@ function escenaPuertas() {
   return partida.puertas.map((p, i) => {
     const el = crear('button', 'puerta');
     el.append(dibujo(`${ARTE}/${p.arte}.png`, '🚪', p.nombre), crear('strong', '', p.nombre), crear('small', '', p.susurro));
-    el.onclick = () => { Mazmorra.entrar(partida, i); pintar(); };
+    el.onclick = () => {
+      if (preparando) return;
+      preparando = true;
+      Sonido.tocar('puerta');
+      Efectos.cruzar(el, () => { preparando = null; Mazmorra.entrar(partida, i); pintar(); });
+    };
     return el;
   });
+}
+
+let escenaVista = '';
+
+// Sonido y entrada en escena cuando cambia el momento de la partida.
+function ambientar(e, jefe) {
+  Sonido.ambientar(['victoria', 'derrota'].includes(e.fase) ? null : jefe ? 'jefe' : e.fase === 'combate' ? 'combate' : 'calma');
+  const clave = `${e.fase}-${e.evento}`;
+  if (clave === escenaVista && e.fase !== 'puertas') return;
+  const nueva = clave !== escenaVista;
+  escenaVista = clave;
+  if (!nueva) return;
+  const escena = $('escena-mazmorra');
+  if (e.fase === 'puertas') Efectos.aparecer([...escena.children]);
+  if (e.fase === 'hallazgo') {
+    Efectos.aparecer([...escena.children]);
+    Sonido.tocar(e.hallazgo.tipo === 'triunfo' ? 'bendicion' : e.hallazgo.tipo);
+  }
+  if (e.fase === 'combate') {
+    Efectos.aparecer([...escena.querySelectorAll('.luchador')]);
+    if (jefe) { Efectos.titulo('El Minotauro'); Sonido.tocar('mugido', 0.35); }
+  }
+  if (e.fase === 'victoria') { Efectos.titulo('¡Victoria!'); Sonido.tocar('victoria'); }
+  if (e.fase === 'derrota') { Efectos.titulo('Cenizas'); Sonido.tocar('derrota'); }
+  if (e.fase === 'victoria' || e.fase === 'derrota') {
+    // Se deja ver el final antes de mostrar el puntaje.
+    setTimeout(() => {
+      if (partida !== e) return;
+      Tabla.terminar(e, jugador, () => iniciarMazmorra(elegidos), () => { Sonido.ambientar(null); mostrar('pantalla-heroes'); });
+    }, 2400);
+  }
 }
 
 function pintar() {
@@ -233,8 +378,9 @@ function pintar() {
     else {
       panel.replaceChildren(
         crear('h2', '', e.fase === 'victoria' ? `¡${jugador}, has vencido al Minotauro!` : `${jugador}, tu grupo ha caído`),
+        crear('p', '', `Puntaje: ${Mazmorra.puntaje(e).total}`),
         boton('Intentar de nuevo', () => iniciarMazmorra(elegidos)),
-        boton('Cambiar héroes', () => mostrar('pantalla-heroes')),
+        boton('Cambiar héroes', () => { Sonido.ambientar(null); mostrar('pantalla-heroes'); }),
       );
     }
   }
@@ -246,6 +392,8 @@ function pintar() {
   const registro = $('registro-mazmorra');
   registro.replaceChildren(...e.registro.slice(-60).map((t) => crear('p', '', t)));
   registro.scrollTop = registro.scrollHeight;
+  ambientar(e, jefe);
+  seguirRivales();
 }
 
 // Formación fuera de combate: se puede reordenar gratis. El puesto 1 va a la derecha.

@@ -16,3 +16,6 @@
 # Imágenes sin usar y temporales
 /juego/img/Gemini_*
 __pycache__/
+
+# Skills de terceros instaladas en local
+/.claude/

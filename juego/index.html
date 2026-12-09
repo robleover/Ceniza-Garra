@@ -16,12 +16,14 @@
       <input id="nombre" maxlength="20" autocomplete="off" required autofocus>
       <button>Comenzar</button>
     </form>
+    <button id="ver-tabla" type="button">🏆 Tabla de posiciones</button>
   </section>
 
   <section id="pantalla-heroes" hidden>
     <header>
       <h2 id="saludo"></h2>
       <p>Pasa sobre un héroe para conocerlo. Haz clic para sumarlo: máximo 4.</p>
+      <button type="button" id="como-jugar">❓ Cómo jugar</button>
     </header>
     <div id="lista"></div>
     <aside id="ficha" aria-live="polite"></aside>
@@ -50,9 +52,46 @@
     <div id="registro-mazmorra" aria-live="polite"></div>
   </section>
 
+  <dialog id="ayuda" aria-label="Cómo jugar">
+    <div class="ayuda-cabecera"><h2>Cómo jugar</h2><button type="button" id="cerrar-ayuda">✕ Cerrar</button></div>
+    <nav><button type="button" data-ir="ayuda-objetivo">Objetivo</button><button type="button" data-ir="ayuda-grupo">Tu grupo</button><button type="button" data-ir="ayuda-turnos">Turnos</button><button type="button" data-ir="ayuda-habilidades">Habilidades</button><button type="button" data-ir="ayuda-posiciones">Posiciones</button><button type="button" data-ir="ayuda-dano">Daño</button><button type="button" data-ir="ayuda-estados">Estados</button><button type="button" data-ir="ayuda-salas">Salas</button><button type="button" data-ir="ayuda-enemigos">Enemigos</button><button type="button" data-ir="ayuda-jefe">El jefe final</button><button type="button" data-ir="ayuda-puntaje">Puntaje</button></nav>
+    <div class="ayuda-texto">
+<section id="ayuda-objetivo"><h3>Objetivo</h3><p>Atraviesa el laberinto: supera <b>7 eventos</b> y vence al <b>Minotauro</b>. Si todos tus héroes caen, la partida termina.</p></section>
+<section id="ayuda-grupo"><h3>Tu grupo</h3><p>Elige de <b>1 a 4 héroes</b>: pasa el cursor sobre uno para ver su historia, stats y ataques, y haz clic para sumarlo o quitarlo.</p>
+<p>Con menos héroes es mucho más difícil (con uno solo, casi imposible), pero el puntaje se multiplica.</p></section>
+<section id="ayuda-turnos"><h3>Turnos</h3><ul><li>Actúa primero quien tiene más <b>velocidad</b>, héroes y enemigos mezclados. El orden se recalcula cada ronda.</li>
+<li>La <b>línea de turnos</b> de arriba muestra quién sigue: verde son tus héroes, rojo los enemigos.</li>
+<li>En tu turno eliges <b>una</b> cosa: usar un ataque, <b>Avanzar</b>, <b>Retroceder</b> o <b>Esperar</b>.</li></ul></section>
+<section id="ayuda-habilidades"><h3>Habilidades</h3><ol><li>Pulsa un ataque del héroe que tiene el turno.</li><li>Haz clic en uno de los objetivos marcados en rojo.</li><li>Los ataques sobre uno mismo o sobre todo el grupo se lanzan al instante.</li></ol>
+<p>Un ataque apagado indica el motivo: está <b>recargando</b>, no se puede usar desde tu puesto o no hay nadie a su alcance. Algunos fuertes solo se pueden usar turno por medio.</p></section>
+<section id="ayuda-posiciones"><h3>Posiciones</h3><p>Cada bando tiene <b>4 puestos</b>. El <b>puesto 1</b> es el del frente, junto al enemigo. Un <b>orbe azul</b> es un puesto libre; uno <b>rojo</b>, un héroe caído.</p>
+<p>En cada ataque, <b>Desde ○○●●</b> marca los puestos desde los que puedes usarlo, y <b>Alcanza ●●○○</b> los puestos enemigos que golpea. Los puntos se leen tal como se ven en pantalla.</p>
+<ul><li>Cambiar de puesto en combate gasta el turno. Frente a las puertas es gratis, con las flechas ◀ ▶.</li>
+<li>Si alguien cae, los de atrás avanzan.</li><li>Un enemigo que no puede atacar desde su puesto pierde el turno avanzando.</li></ul></section>
+<section id="ayuda-dano"><h3>Daño</h3><ul><li><b>Tus ataques:</b> el número del ataque, más tus bonos de daño, menos la defensa del enemigo. Un <b>crítico</b> pega un 60 % más.</li>
+<li><b>Ataques enemigos:</b> a su golpe se le resta 1 punto por cada 3 de tu <b>defensa</b>.</li>
+<li>Todo golpe quita al menos 1. El fuego fatuo ignora la defensa y el Tajo consagrado hace más daño a los no muertos.</li></ul></section>
+<section id="ayuda-estados"><h3>Estados</h3><table><tr><th>Estado</th><th>Qué hace</th></tr><tr><td>Sangrando</td><td>Pierde vida al empezar su turno (veneno, quemadura, sangrado o maldición de un ataque)</td></tr><tr><td>Aturdido</td><td>Pierde su próximo turno. Al Minotauro cuesta mucho más aturdirlo</td></tr><tr><td>Cegado</td><td>Su próximo ataque falla 6 de cada 10 veces</td></tr><tr><td>Marcado</td><td>Recibe 3 de daño extra en cada golpe, hasta que acabe el combate</td></tr><tr><td>Escudo</td><td>Anula el próximo golpe</td></tr><tr><td>Protegido</td><td>Otro héroe recibe por él los próximos 2 golpes</td></tr><tr><td>Red lista</td><td>El próximo enemigo que ataque recibe 9 de daño</td></tr><tr><td>Siervo de hueso</td><td>Recibe los próximos 2 golpes contra el grupo</td></tr><tr><td>Potenciado</td><td>Bonos temporales de un ataque, durante 3 turnos (Furia roja sube el daño pero baja la defensa)</td></tr></table><p>Los estados se borran al terminar el combate.</p></section>
+<section id="ayuda-salas"><h3>Salas</h3><p>Tras cada evento aparecen de <b>2 a 4 puertas</b>. Lo que hay detrás es al azar: la pista de cada puerta es solo ambiente.</p><table><tr><th>Evento</th><th>Frecuencia</th><th>Qué pasa</th></tr><tr><td>Combate</td><td>66 %</td><td>Hasta 4 enemigos. Al ganar, los que siguen en pie recuperan algo de vida</td></tr><tr><td>Tesoro</td><td>10 %</td><td>Uno al azar: +5 de vida máxima, +1 daño, +1 defensa o curar 12</td></tr><tr><td>Bendición (buff)</td><td>8,5 %</td><td>+2 de daño, de defensa o de velocidad</td></tr><tr><td>Maldición (debuff)</td><td>8,5 %</td><td>−1 de daño, −1 de defensa o perder 6 de vida</td></tr><tr><td>Fuente</td><td>7 %</td><td>Recuperan media vida y los caídos se levantan</td></tr></table><p>Los bonos y castigos de las salas duran <b>toda la partida</b>. Un héroe caído solo vuelve con una fuente.</p></section>
+<section id="ayuda-enemigos"><h3>Enemigos</h3><table><tr><th>Enemigo</th><th>Cuidado con</th></tr><tr><td>Gólem del muro</td><td>Mucha vida y defensa. Golpea a los puestos 1 y 2</td></tr><tr><td>Esqueleto perdido</td><td>Golpea a los puestos 1 y 2. Es un no muerto</td></tr><tr><td>Araña de las sombras</td><td>Muy rápida; salta a los puestos 3 y 4 y puede envenenar</td></tr><tr><td>Sectario del toro</td><td>Ataca de lejos y cura a sus aliados. Débil si queda al frente</td></tr></table></section>
+<section id="ayuda-jefe"><h3>El jefe final</h3><p>El <b>Minotauro</b> es tan grande que ocupa los 4 puestos: cualquier ataque lo alcanza.</p>
+<ul><li><b>Hachazo</b> a los puestos 1 y 2, <b>Cornada</b> a los puestos 3 y 4.</li>
+<li>Cada cierto tiempo <b>embiste a todo el grupo</b> y manda al fondo a quien iba al frente.</li>
+<li>También <b>brama</b> y su furia crece: cada vez pega más fuerte. No alargues la pelea.</li></ul></section>
+<section id="ayuda-puntaje"><h3>Puntaje</h3><p>Sumas por eventos y enemigos. Si ganas, además por el Minotauro, héroes en pie, vida restante y rapidez.</p>
+<p><b>Logros:</b> Sin bajas, Intocable (un combate sin recibir daño), Maldito y vencedor (ganar tras 2 maldiciones) y Matadioses (golpe final de 12 o más).</p>
+<p><b>Multiplicador:</b> 4 héroes ×1 · 3 ×1,3 · 2 ×1,8 · 1 ×3.</p></section>
+    </div>
+  </dialog>
+
+  <script src="lib/gsap.min.js"></script>
+  <script src="sonido.js"></script>
+  <script src="efectos.js"></script>
   <script src="heroes.js"></script>
   <script src="inicio.js"></script>
   <script src="mazmorra-motor.js"></script>
   <script src="mazmorra.js"></script>
+  <script src="tabla.js"></script>
+  <script src="opciones.js"></script>
 </body>
 </html>
