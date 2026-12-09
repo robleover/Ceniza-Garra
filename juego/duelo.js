@@ -158,7 +158,9 @@ function pintarSala() {
     crearBtn.onclick = crearSala;
     const volver = crear('button', '', 'Volver');
     volver.onclick = salirDeDuelo;
-    cont.replaceChildren(crear('h2', '', '⚔ Duelo PvP'), crear('p', '', `${jugador}, elige una sala o crea la tuya. Cada uno lleva 4 héroes y se baten hasta que uno caiga entero.`), crearBtn, lista, volver);
+    const ayudaBtn = crear('button', '', '❓ Cómo jugar PvP');
+    ayudaBtn.onclick = () => { $('ayuda-duelo').showModal(); document.querySelector('#ayuda-duelo .ayuda-texto').scrollTop = 0; };
+    cont.replaceChildren(crear('h2', '', '⚔ Duelo PvP'), crear('p', '', `${jugador}, elige una sala o crea la tuya. Cada uno lleva 4 héroes y se baten hasta que uno caiga entero.`), ayudaBtn, crearBtn, lista, volver);
     return;
   }
   const salir = crear('button', '', 'Salir de la sala');
@@ -479,3 +481,7 @@ async function presentarCambio(previo, nuevo, v) {
 setInterval(actualizarReloj, 500);
 
 $('ver-duelo').onclick = abrirDuelo;
+
+// Guía "Cómo jugar PvP".
+$('cerrar-ayuda-duelo').onclick = () => $('ayuda-duelo').close();
+$('ayuda-duelo').onclick = (e) => { if (e.target === $('ayuda-duelo')) $('ayuda-duelo').close(); };

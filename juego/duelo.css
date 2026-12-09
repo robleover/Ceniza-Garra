@@ -20,3 +20,9 @@
 .reloj-turno.urgente, .reloj-eleccion.urgente { color: #a3231f; animation: parpadeo 1s steps(2) infinite; }
 @keyframes parpadeo { 50% { opacity: .45; } }
 body.quieto .reloj-turno.urgente, body.quieto .reloj-eleccion.urgente { animation: none; }
+
+/* Guía "Cómo jugar PvP": mismo aspecto que la guía general */
+#ayuda-duelo { width: min(760px, 94vw); height: min(80vh, 700px); padding: 0; background: var(--papel); color: var(--tinta); border: 5px solid var(--oro); }
+#ayuda-duelo[open] { display: flex; flex-direction: column; }
+#ayuda-duelo::backdrop { background: rgba(8, 6, 10, .82); }
+@media (max-width: 700px) { #ayuda-duelo { width: 96vw; height: 90dvh; } }
