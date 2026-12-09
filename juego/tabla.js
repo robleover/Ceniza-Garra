@@ -31,17 +31,6 @@ const Tabla = (() => {
 
   const deNube = (f) => ({ ...f, fecha: new Date(f.creado).toLocaleDateString('es-CL') });
 
-  // Añade la partida al ranking compartido y devuelve su id.
-  async function enviarANube(r) {
-    const cuerpo = { mazmorra: r.mazmorra, nombre: r.nombre.slice(0, 20), total: r.total, gano: r.gano, evento: r.evento, heroes: r.heroes, logros: r.logros };
-    const res = await pedir(NUBE, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Prefer: 'return=representation' },
-      body: JSON.stringify(cuerpo),
-    });
-    return (await res.json())[0]?.id;
-  }
-
   // Los mejores del ranking compartido.
   async function leerNube(mazmorra) {
     const res = await pedir(`${NUBE}?select=id,creado,nombre,total,gano,evento,heroes,mazmorra&mazmorra=eq.${encodeURIComponent(mazmorra)}&order=total.desc,creado.asc&limit=${MAXIMO}`);
@@ -226,7 +215,7 @@ const Tabla = (() => {
   }
 
   // Pantalla de fin de partida.
-  async function terminar(partida, nombre, alRepetir, alCambiar) {
+  async function terminar(partida, nombre, alRepetir, alCambiar, idRanking) {
     const detalle = Mazmorra.puntaje(partida);
     const registro = {
       mazmorra: partida.mazmorra.id, nombre, total: detalle.total, gano: partida.fase === 'victoria', evento: partida.evento,
@@ -259,10 +248,10 @@ const Tabla = (() => {
     derecha.append(titulo, botones, aviso, global, cuerpo);
     el.append(vista, derecha);
 
-    // Ranking compartido: si falla, queda la tabla de este navegador.
-    enviarANube(registro).then(async (id) => {
+    // Ranking compartido: el servidor ya registró el puntaje; aquí solo se lee. Si falla, queda la tabla de este navegador.
+    Promise.resolve().then(async () => {
       const mundial = await leerNube(registro.mazmorra);
-      const puesto = mundial.findIndex((f) => f.id === id) + 1;
+      const puesto = mundial.findIndex((f) => f.id === idRanking) + 1;
       cuerpo.replaceChildren(lista(mundial, puesto));
       global.textContent = puesto ? `Ranking de todos los jugadores · quedaste ${puesto}.º` : 'Ranking de todos los jugadores.';
       if (puesto === 1) titulo.textContent = '¡Nuevo récord mundial!';

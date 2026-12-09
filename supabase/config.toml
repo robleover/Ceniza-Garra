@@ -1,0 +1,4 @@
+project_id = "dfhiwafroqgelcbzhwjf"
+
+[functions.juego]
+verify_jwt = false

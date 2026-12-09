@@ -1,0 +1,75 @@
+// Servidor del juego (Supabase Edge Function). Las reglas están en logica.mjs.
+// Despliegue: node herramientas/preparar-servidor.js && supabase functions deploy juego --no-verify-jwt
+import { crearManejador } from './logica.mjs';
+import Mazmorra from './motor.mjs';
+import HEROES from './heroes.mjs';
+
+const URL_BASE = Deno.env.get('SUPABASE_URL')!;
+const CLAVE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+const ORIGENES = ['https://ceniza-garra.onrender.com', 'http://localhost:8090', 'http://127.0.0.1:8090', 'http://localhost:8765'];
+
+// Las claves nuevas (sb_secret_…) no son JWT: van solo en apikey. Las antiguas también en Authorization.
+const cabeceras: Record<string, string> = { apikey: CLAVE, 'Content-Type': 'application/json' };
+if (!CLAVE.startsWith('sb_')) cabeceras.Authorization = `Bearer ${CLAVE}`;
+const rest = (ruta: string, opciones: RequestInit = {}) => fetch(`${URL_BASE}/rest/v1/${ruta}`, { ...opciones, headers: { ...cabeceras, ...(opciones.headers || {}) } });
+
+// La fecha de última modificación sirve de versión: si cambió, otra petición se adelantó.
+const aFila = (f: any) => (f ? { ...f, version: f.actualizado } : null);
+
+const almacen = {
+  async crear(fila: any) {
+    const r = await rest('partidas', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify(fila) });
+    if (!r.ok) throw new Error(`crear ${r.status}`);
+    return (await r.json())[0];
+  },
+  async leer(id: string) {
+    const r = await rest(`partidas?id=eq.${id}&select=*`);
+    if (!r.ok) throw new Error(`leer ${r.status}`);
+    return aFila((await r.json())[0]);
+  },
+  async actualizar(id: string, version: string, cambios: any) {
+    const r = await rest(`partidas?id=eq.${id}&actualizado=eq.${encodeURIComponent(version)}`, {
+      method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ ...cambios, actualizado: new Date().toISOString() }),
+    });
+    if (!r.ok) throw new Error(`actualizar ${r.status}`);
+    return (await r.json()).length === 1;
+  },
+  async contarRecientes(ip: string) {
+    const desde = new Date(Date.now() - 3600_000).toISOString();
+    const r = await rest(`partidas?ip=eq.${encodeURIComponent(ip)}&creado=gte.${encodeURIComponent(desde)}&select=id`);
+    if (!r.ok) throw new Error(`contar ${r.status}`);
+    return (await r.json()).length;
+  },
+  async registrarPuntaje(fila: any) {
+    const r = await rest('ranking', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify(fila) });
+    if (!r.ok) throw new Error(`ranking ${r.status}`);
+    return (await r.json())[0]?.id ?? null;
+  },
+};
+
+const manejar = crearManejador({
+  Mazmorra, HEROES, almacen,
+  semilla: () => crypto.getRandomValues(new Uint32Array(1))[0],
+});
+
+Deno.serve(async (req) => {
+  const origen = req.headers.get('origin') || '';
+  const cors = {
+    'Access-Control-Allow-Origin': ORIGENES.includes(origen) ? origen : ORIGENES[0],
+    'Access-Control-Allow-Headers': 'content-type, authorization, apikey',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    Vary: 'Origin',
+  };
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+  if (req.method !== 'POST') return new Response('Método no permitido', { status: 405, headers: cors });
+  let cuerpo = null;
+  try { cuerpo = await req.json(); } catch { /* cuerpo inválido */ }
+  const ip = (req.headers.get('x-forwarded-for') || 'desconocida').split(',')[0].trim();
+  try {
+    const { estado, cuerpo: salida } = await manejar(cuerpo, ip);
+    return new Response(JSON.stringify(salida), { status: estado, headers: { ...cors, 'Content-Type': 'application/json' } });
+  } catch (e) {
+    console.error(e);
+    return new Response(JSON.stringify({ error: 'Error del servidor.' }), { status: 500, headers: { ...cors, 'Content-Type': 'application/json' } });
+  }
+});

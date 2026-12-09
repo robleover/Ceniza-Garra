@@ -232,3 +232,5 @@ body.quieto .arte img, body.quieto .orbe, body.quieto .objetivo, body.quieto .am
 .cordura.especial-jefe .barra-cordura > div { background: #6f3fbf; }
 .cordura.especial-jefe.lista { color: #6f3fbf; }
 .cordura.especial-jefe.lista .barra-cordura > div { background: #a066ff; box-shadow: 0 0 8px #a066ff; }
+
+.aviso-error { position: fixed; left: 50%; bottom: 24px; translate: -50% 0; z-index: 40; max-width: 90vw; padding: 10px 18px; background: #a3231f; color: #fff; font-weight: bold; border: 3px solid #1a0f0a; box-shadow: 0 4px 18px rgba(0,0,0,.5); }

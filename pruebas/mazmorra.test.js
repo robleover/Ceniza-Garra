@@ -486,3 +486,36 @@ test('Grito de guerra manda a Chelito al frente y lo avisa', () => {
   assert.strictEqual(M.puesto(e, c), 1);
   assert.ok(e.movidos.some((m) => m.id === 'chelito' && /al frente con Grito de guerra/.test(m.texto)));
 });
+
+// Juega N pasos automáticos y devuelve la partida.
+function pasos(e, n) {
+  for (let i = 0; i < n && !['victoria', 'derrota'].includes(e.fase); i++) {
+    if (e.fase === 'puertas') M.entrar(e, 0);
+    else if (e.fase === 'hallazgo') M.continuar(e);
+    else {
+      const a = M.unidad(e, e.turno);
+      const k = a.ataques.findIndex((x) => !M.bloqueo(e, x) && x.fx.dmg);
+      if (k < 0) { M.pasar(e); continue; }
+      const ob = M.objetivos(e, a.ataques[k]);
+      M.usar(e, k, ob[0]);
+    }
+  }
+  return e;
+}
+
+test('con la misma semilla la partida es idéntica, y se puede guardar y retomar', () => {
+  const grupo = HEROES.slice(0, 4);
+  const a = pasos(M.crearPartida(grupo, 12345, 'atlantida'), 60);
+  const b = pasos(M.crearPartida(grupo, 12345, 'atlantida'), 60);
+  assert.deepStrictEqual(M.exportar(a), M.exportar(b));
+  assert.notDeepStrictEqual(M.exportar(a), M.exportar(pasos(M.crearPartida(grupo, 999, 'atlantida'), 60)));
+
+  // Guardar a la mitad y seguir da lo mismo que no haberse detenido.
+  const medio = pasos(M.crearPartida(grupo, 777), 25);
+  const retomada = pasos(M.importar(JSON.parse(JSON.stringify(M.exportar(medio)))), 40);
+  assert.deepStrictEqual(M.exportar(retomada), M.exportar(pasos(medio, 40)));
+
+  // La versión pública no deja ver el estado del azar.
+  assert.strictEqual('rng' in M.exportar(medio, true), false);
+  assert.strictEqual('rng' in M.exportar(medio), true);
+});

@@ -1,0 +1,94 @@
+// GENERADO por herramientas/preparar-servidor.js a partir de juego/heroes.js. No editar a mano.
+const module = { exports: {} };
+// Los héroes del selector. Cambia aquí textos, stats y ataques.
+// Stats: vida en puntos; daño, defensa, velocidad y poder de 1 a 10.
+const HEROES = [
+  {
+    id: 'wilsiton', puesto: 1, nombre: 'Wilsiton', clase: 'Paladín', color: '#e8c35a', rol: 'Defensa y castigo',
+    epica: 'Cuando la última muralla cae, queda Wilsiton. Su armadura guarda las cruces de una fe más vieja que las máquinas, y su espada de luz no pregunta cuántos son: solo dónde están. Mientras respire, nadie a su espalda conocerá el miedo.',
+    stats: { vida: 38, daño: 6, defensa: 9, velocidad: 3, poder: 6 },
+    ataques: [
+      { nombre: 'Tajo consagrado', desde: [1, 2], alcanza: [1, 2], dato: '7–10 de daño', texto: 'La hoja dorada abre al enemigo del frente. Daño extra contra criaturas no muertas.' , fx: { t: 'enemigo', dmg: [7, 10], contraMuerto: 4 } },
+      { nombre: 'Muro de fe', desde: [1, 2, 3, 4], dato: 'Defensa', texto: 'Recibe los próximos dos golpes dirigidos a un aliado.' , fx: { t: 'aliado', proteger: 2 } },
+      { nombre: 'Juicio', desde: [1, 2], alcanza: [1, 2], dato: '5–7 + aturde', texto: 'Golpe de escudo que casi siempre aturde. Turno por medio.' , fx: { t: 'enemigo', dmg: [5, 7], aturde: 0.8, recarga: 1 } },
+      { nombre: 'Juramento', desde: [1, 2, 3, 4], dato: 'Apoyo', texto: 'Su voz sostiene al grupo: todos ganan defensa durante tres turnos.' , fx: { t: 'grupo', mejora: { defensa: 3 }, dura: 3 } },
+      { nombre: 'Baluarte sagrado', super: true, desde: [1, 2, 3, 4], dato: 'Supremo', texto: 'Una muralla de luz cubre al grupo: todos curan 8–12, se limpian de venenos, ganan un escudo y +4 de defensa durante tres turnos.', fx: { t: 'grupo', cura: [8, 12], limpia: true, escudo: 1, mejora: { defensa: 4 }, dura: 3 } },
+    ],
+  },
+  {
+    id: 'suazini', puesto: 3, nombre: 'Suazini', clase: 'Pícaro', color: '#4be38a', rol: 'Velocidad y sabotaje',
+    epica: 'Ninguna puerta se ha cerrado jamás ante Suazini. Entra por donde nadie mira, se lleva lo que nadie debía tocar y desaparece antes de que suene la alarma. Dicen que una vez le robó un secreto a una inteligencia artificial, y que ella todavía lo busca.',
+    stats: { vida: 24, daño: 7, defensa: 3, velocidad: 10, poder: 5 },
+    ataques: [
+      { nombre: 'Corte láser', desde: [1, 2, 3], alcanza: [1, 2, 3], dato: '5–8 de daño', texto: 'Un haz fino y preciso. Alta probabilidad de golpe crítico.' , fx: { t: 'enemigo', dmg: [5, 8], critico: 0.35 } },
+      { nombre: 'Hurto', desde: [1, 2], alcanza: [1, 2], dato: 'Utilidad', texto: 'Debilita al enemigo y Suazini gana ese daño.' , fx: { t: 'enemigo', hurto: 2 } },
+      { nombre: 'Puñalada en la sombra', desde: [1, 2], alcanza: [2, 3, 4], dato: '10–14 de daño', texto: 'El golpe que nadie ve venir. Turno por medio.' , fx: { t: 'enemigo', dmg: [10, 14], recarga: 1 } },
+      { nombre: 'Cortocircuito', desde: [2, 3, 4], alcanza: [1, 2, 3, 4], dato: '3–5 + ciega', texto: 'Descontrola al enemigo: su próximo ataque puede fallar.' , fx: { t: 'enemigo', dmg: [3, 5], ciega: 1 } },
+      { nombre: 'Mil cortes', super: true, desde: [1, 2, 3, 4], alcanza: [1, 2, 3, 4], dato: 'Supremo · 10–14 a todos', texto: 'Una tormenta de filos láser que atraviesa armaduras y golpea a todos los enemigos. Muchos críticos.', fx: { t: 'enemigos', dmg: [10, 14], critico: 0.5, perfora: true } },
+    ],
+  },
+  {
+    id: 'zukoht', puesto: 7, nombre: 'Zukoht', clase: 'Nigromante', color: '#6dffb0', rol: 'Maldiciones e invocación',
+    epica: 'Donde otros ven un campo de muertos, Zukoht ve un ejército esperando órdenes. El fuego verde de su báculo arde con las voces de quienes no pudieron irse. No teme a la muerte: hace mucho que negoció con ella, y salió ganando.',
+    stats: { vida: 26, daño: 7, defensa: 4, velocidad: 4, poder: 10 },
+    ataques: [
+      { nombre: 'Fuego fatuo', desde: [1, 2, 3, 4], alcanza: [1, 2, 3, 4], dato: '6–9 de daño', texto: 'Llama espectral que atraviesa cualquier armadura.' , fx: { t: 'enemigo', dmg: [6, 9], perfora: true } },
+      { nombre: 'Nube pestilente', desde: [1, 2, 3, 4], alcanza: [1, 2, 3, 4], dato: 'Veneno a todos', texto: 'Una niebla podrida envenena a todos los enemigos durante tres turnos. Turno por medio.', fx: { t: 'enemigos', veneno: [3, 3], recarga: 2 } },
+      { nombre: 'Marchitar', desde: [2, 3, 4], alcanza: [2, 3, 4], dato: '3 por turno', texto: 'Maldición que consume al enemigo durante tres turnos.' , fx: { t: 'enemigo', veneno: [3, 3], clase: 'maldicion' } },
+      { nombre: 'Cosecha de almas', desde: [1, 2, 3], alcanza: [1, 2], dato: '5–7 + cura', texto: 'Arranca vida al enemigo y la devuelve a Zukoht.' , fx: { t: 'enemigo', dmg: [5, 7], drena: true } },
+      { nombre: 'Legión de almas', super: true, desde: [1, 2, 3, 4], alcanza: [1, 2, 3, 4], dato: 'Supremo · 8–12 a todos', texto: 'Las almas atrapadas se alzan: hieren a todos los enemigos sin importar la armadura, los maldicen y devuelven vida a Zukoht por cada golpe.', fx: { t: 'enemigos', dmg: [8, 12], perfora: true, veneno: [3, 3], clase: 'maldicion', drena: true } },
+    ],
+  },
+  {
+    id: 'david', puesto: 5, nombre: 'David', clase: 'Clérigo', color: '#ffd36b', rol: 'Curación y luz',
+    epica: 'En la hora más oscura, cuando las pantallas mienten y los dioses digitales callan, David todavía reza. Y algo responde. Su luz cierra heridas, levanta a los vencidos y recuerda a la sombra que no tiene la última palabra.',
+    stats: { vida: 30, daño: 4, defensa: 7, velocidad: 5, poder: 9 },
+    ataques: [
+      { nombre: 'Maza solar', desde: [1, 2], alcanza: [1, 2], dato: '5–7 de daño', texto: 'Golpe radiante que puede cegar al enemigo.' , fx: { t: 'enemigo', dmg: [5, 7], ciega: 0.4 } },
+      { nombre: 'Plegaria sanadora', desde: [2, 3, 4], dato: 'Cura 8–11', texto: 'Restaura la vida de un aliado.' , fx: { t: 'aliado', cura: [8, 11] } },
+      { nombre: 'Incienso purificador', desde: [1, 2, 3, 4], dato: 'Apoyo', texto: 'Limpia venenos y cura un poco a todo el grupo.' , fx: { t: 'grupo', limpia: true, cura: [2, 4] } },
+      { nombre: 'Escudo de luz', desde: [1, 2, 3, 4], dato: 'Defensa', texto: 'Envuelve a un aliado en una barrera que absorbe el próximo daño.' , fx: { t: 'aliado', escudo: 1 } },
+      { nombre: 'Milagro', super: true, alFondo: true, desde: [1, 2, 3, 4], dato: 'Supremo', texto: 'Solo se puede usar desde el último puesto, al fondo, lejos de los enemigos. Una luz absoluta: levanta a los caídos con el 40 % de su vida y cura 12–16 a todo el grupo, lo limpia de venenos y le da un escudo.', fx: { t: 'grupo', revive: true, cura: [12, 16], limpia: true, escudo: 1 } },
+    ],
+  },
+  {
+    id: 'roble', puesto: 6, nombre: 'Roble', clase: 'Trampero', color: '#ff9440', rol: 'Control del terreno',
+    epica: 'Roble no persigue a sus presas: las espera. Cada paso del enemigo ya estaba calculado, cada salida ya tiene dientes de acero. Cuando comprendes que has caído en su trampa, la trampa lleva una hora cerrada.',
+    stats: { vida: 30, daño: 7, defensa: 5, velocidad: 6, poder: 5 },
+    ataques: [
+      { nombre: 'Disparo certero', desde: [3, 4], alcanza: [2, 3, 4], dato: '7–11 de daño', texto: 'Su rifle no perdona.' , fx: { t: 'enemigo', dmg: [7, 11] } },
+      { nombre: 'Cepo de hierro', desde: [1, 2, 3], alcanza: [1, 2], dato: '4 + sangrado', texto: 'Los dientes de acero hacen sangrar durante tres turnos.' , fx: { t: 'enemigo', dmg: [4, 4], veneno: [2, 3], clase: 'sangrado' } },
+      { nombre: 'Red de láseres', desde: [1, 2, 3, 4], dato: 'Trampa', texto: 'El próximo enemigo que ataque recibe 9 de daño.' , fx: { t: 'yo', trampa: 9 } },
+      { nombre: 'Marcar presa', desde: [1, 2, 3, 4], alcanza: [1, 2, 3, 4], dato: 'Apoyo', texto: 'Señala un blanco: todo el grupo le hace más daño.' , fx: { t: 'enemigo', marca: 3 } },
+      { nombre: 'Cacería total', super: true, desde: [1, 2, 3, 4], alcanza: [1, 2, 3, 4], dato: 'Supremo · 6–9 a todos', texto: 'Una lluvia de disparos sobre todos los enemigos que los deja marcados: todo el grupo les hace 4 más de daño.', fx: { t: 'enemigos', dmg: [6, 9], marca: 4 } },
+    ],
+  },
+  {
+    id: 'sunred', puesto: 2, nombre: 'Sunred', clase: 'Guerrero', color: '#ff5a3c', rol: 'Daño bruto',
+    epica: 'Hay guerras que se ganan con estrategia. Las otras las gana Sunred. Con el hacha al rojo vivo y el acero marcado por cien batallas, avanza cuando todos retroceden. No pelea por gloria: pelea porque alguien tiene que quedarse de pie.',
+    stats: { vida: 36, daño: 10, defensa: 7, velocidad: 4, poder: 2 },
+    ataques: [
+      { nombre: 'Hachazo ígneo', desde: [1, 2], alcanza: [1, 2], dato: '9–13 de daño', texto: 'La hoja incandescente deja quemaduras.' , fx: { t: 'enemigo', dmg: [9, 13], veneno: [2, 2], clase: 'quemadura' } },
+      { nombre: 'Barrido brutal', desde: [1, 2], alcanza: [1, 2], dato: '5–8 a dos', texto: 'Golpea a los dos enemigos más cercanos.' , fx: { t: 'enemigos', dmg: [5, 8], maximo: 2 } },
+      { nombre: 'Embestida', desde: [2, 3, 4], alcanza: [1, 2], dato: '6–8 + aturde', texto: 'Carga desde atrás, avanza un puesto y puede aturdir.' , fx: { t: 'enemigo', dmg: [6, 8], aturde: 0.4, avanza: true } },
+      { nombre: 'Furia roja', desde: [1, 2, 3, 4], dato: 'Potencia', texto: 'Sacrifica defensa para aumentar su daño durante tres turnos.' , fx: { t: 'yo', mejora: { daño: 4, defensa: -3 }, dura: 3 } },
+      { nombre: 'Inferno', super: true, desde: [1, 2], alcanza: [1, 2], dato: 'Supremo · 22–28 de daño', texto: 'Un hachazo al rojo blanco que parte al enemigo, lo deja ardiendo y casi siempre lo aturde.', fx: { t: 'enemigo', dmg: [22, 28], veneno: [4, 3], clase: 'quemadura', aturde: 0.8 } },
+    ],
+  },
+  {
+    id: 'chelito', puesto: 4, nombre: 'Chelito', clase: 'Bárbaro', color: '#d94a4a', rol: 'Aguante y furia',
+    epica: 'Las pinturas rojas de su piel no son adorno: cada una es una guerra que sobrevivió. Chelito no entiende de formaciones ni de tácticas, solo de empujar hacia delante con un hacha que zumba como una máquina viva. Cuanto más sangra, más ríe.',
+    stats: { vida: 40, daño: 8, defensa: 4, velocidad: 5, poder: 3 },
+    ataques: [
+      { nombre: 'Hachazo salvaje', desde: [1, 2], alcanza: [1, 2], dato: '8–12 + sangrado', texto: 'Un tajo descomunal que deja al enemigo sangrando durante tres turnos.', fx: { t: 'enemigo', dmg: [8, 12], veneno: [2, 3], clase: 'sangrado' } },
+      { nombre: 'Cabezazo', desde: [1, 2], alcanza: [1, 2], dato: '4–6 + aturde', texto: 'Golpe de cráneo que casi siempre aturde. Turno por medio.', fx: { t: 'enemigo', dmg: [4, 6], aturde: 0.7, recarga: 1 } },
+      { nombre: 'Sed de sangre', desde: [1, 2, 3], alcanza: [1, 2], dato: '6–8 + cura', texto: 'Muerde la herida del enemigo y recupera vida con cada golpe.', fx: { t: 'enemigo', dmg: [6, 8], drena: true } },
+      { nombre: 'Grito de guerra', desde: [1, 2, 3, 4], dato: 'Apoyo · va al frente', texto: 'Su rugido enciende al grupo: todos ganan daño durante tres turnos. Chelito se lanza al frente de la formación.', fx: { t: 'grupo', mejora: { daño: 2 }, dura: 3, alFrente: true } },
+      { nombre: 'Furia sin freno', super: true, desde: [1, 2], alcanza: [1, 2], dato: 'Supremo · 12–16 a dos', texto: 'Se lanza sin guardia contra los dos enemigos más cercanos, bebe su sangre y puede aturdirlos.', fx: { t: 'enemigos', dmg: [12, 16], maximo: 2, drena: true, aturde: 0.5 } },
+    ],
+  },
+];
+
+if (typeof module !== 'undefined') module.exports = HEROES;
+
+export default module.exports;

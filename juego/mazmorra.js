@@ -2,6 +2,52 @@
 let partida = null;
 let ataqueElegido = null;
 
+// Las reglas y el puntaje los resuelve el servidor: aquí solo se mandan decisiones y se dibuja el estado que vuelve.
+const SERVIDOR = 'https://dfhiwafroqgelcbzhwjf.supabase.co/functions/v1/juego';
+const ESPERA_SERVIDOR = 15000;
+let sesion = null;      // id de la partida en el servidor
+let idRanking = null;   // fila de esta partida en el ranking, cuando termina
+let ocupado = false;    // hay una petición en curso
+let fallosRival = 0;    // peticiones de turno rival que fallaron seguidas (para no insistir sin pausa)
+
+async function servidor(cuerpo, reintento = true) {
+  const control = new AbortController();
+  const reloj = setTimeout(() => control.abort(), ESPERA_SERVIDOR);
+  try {
+    const r = await fetch(SERVIDOR, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo), signal: control.signal });
+    const datos = await r.json().catch(() => ({}));
+    if (r.status === 409 && reintento) return servidor(cuerpo, false); // dos peticiones a la vez: no se aplicó ninguna
+    if (!r.ok) throw new Error(datos.error || `Error ${r.status}`);
+    return datos;
+  } finally { clearTimeout(reloj); }
+}
+
+const jugarEnServidor = (accion) => servidor({ accion: 'jugar', id: sesion, ...accion });
+
+// Reemplaza el estado local por el del servidor (solo se lee: nunca se modifica aquí).
+function adoptar(datos) {
+  partida = Mazmorra.importar(datos.estado);
+  partida.pausas = true;
+  if (datos.idRanking) idRanking = datos.idRanking;
+}
+
+function avisarError(err) {
+  const texto = err.name === 'AbortError' ? 'El servidor tardó demasiado.' : /fetch|network/i.test(err.message) ? 'No hay conexión con el servidor.' : err.message;
+  document.querySelector('.aviso-error')?.remove();
+  const aviso = crear('div', 'aviso-error', `⚠ ${texto}`);
+  document.body.append(aviso);
+  setTimeout(() => aviso.remove(), 4500);
+}
+
+// Acción sin animación (reordenar, seguir adelante, entrar por una puerta).
+async function simple(accion) {
+  if (ocupado || preparando) return;
+  ocupado = true;
+  try { adoptar(await jugarEnServidor(accion)); } catch (err) { avisarError(err); }
+  ocupado = false;
+  pintar();
+}
+
 let ARTE = 'img/minotauro'; // carpeta de la mazmorra en juego
 
 // Fondos de combate: se usan al azar los que existan (el pasillo de las puertas también sirve).
@@ -67,17 +113,24 @@ let preparando = null;
 
 const nodoDe = (id) => document.querySelector(`#escena-mazmorra [data-id="${id}"]`);
 
-function iniciarMazmorra(heroes, mazmorra = 'minotauro') {
+async function iniciarMazmorra(heroes, mazmorra = 'minotauro') {
+  if (ocupado) return;
+  ocupado = true;
+  let datos;
+  try { datos = await servidor({ accion: 'iniciar', nombre: jugador, mazmorra, heroes: heroes.map((h) => h.id) }); } catch (err) { avisarError(err); ocupado = false; return; }
+  ocupado = false;
   clearTimeout(preparando);
   preparando = null;
   clearTimeout(temporizador);
   temporizador = null;
   rivalAnunciado = null;
-  partida = Mazmorra.crearPartida(heroes, Math.random, mazmorra);
+  fallosRival = 0;
+  idRanking = null;
+  sesion = datos.id;
+  adoptar(datos);
   cargarFondos(partida.mazmorra);
   Sonido.lugar(partida.mazmorra.id);
   document.querySelector('#barra-mazmorra h2').textContent = partida.mazmorra.nombre;
-  partida.pausas = true;
   escenaVista = '';
   ataqueElegido = null;
   mostrar('pantalla-mazmorra');
@@ -207,45 +260,59 @@ function atacar(objetivoId) {
   if (objetivoId) blancos = [objetivoId];
   else if (ataque.fx.t === 'grupo') blancos = partida.heroes.filter((h) => h.vida > 0).map((h) => h.id);
   else if (ataque.fx.t === 'enemigos') blancos = Mazmorra.objetivos(partida, ataque).slice(0, ataque.fx.maximo);
-  resolver(() => Mazmorra.usar(partida, indice, objetivoId), { actor: actor.id, blancos, estilo, sonido, color: actor.color, supremo: ataque.super ? ataque.nombre : null });
+  resolver(() => jugarEnServidor({ tipo: 'usar', indice, objetivo: objetivoId || undefined }), { actor: actor.id, blancos, estilo, sonido, color: actor.color, supremo: ataque.super ? ataque.nombre : null });
 }
 
-// Primero se ve el movimiento; al llegar el impacto se aplica la jugada y se muestran sus efectos.
+// Primero se ve el movimiento; al llegar el impacto se muestra lo que respondió el servidor.
+// "jugada" manda la decisión al servidor y devuelve su respuesta: la petición viaja mientras corre la animación.
 function resolver(jugada, golpe = {}) {
-  if (preparando) return;
+  if (preparando || ocupado) return;
   const { actor, blancos = [], estilo, sonido, color, rival, supremo, especial } = golpe;
   // Un supremo o un especial de jefe empieza con una pausa: pantalla oscura y su nombre en grande.
   const pausa = supremo ? Efectos.intro(supremo, color) : especial ? Efectos.intro(especial.nombre, especial.color) : 0;
+  const respuesta = jugada();
+  respuesta.catch(() => {}); // el error se atiende más abajo, cuando termina la animación
   preparando = setTimeout(() => iniciar(), pausa);
 
   function iniciar() {
-  const dobles = blancos.filter((id) => id !== actor).map(nodoDe).filter(Boolean);
-  // Los apoyos brillan en quien los recibe; los ataques viajan hacia el blanco.
-  const espera = actor ? Efectos.preparar(nodoDe(actor), dobles, estilo, color || '#ff4a3d', !rival) : 0;
-  if (sonido) Sonido.tocar(sonido);
+    const dobles = blancos.filter((id) => id !== actor).map(nodoDe).filter(Boolean);
+    // Los apoyos brillan en quien los recibe; los ataques viajan hacia el blanco.
+    const espera = actor ? Efectos.preparar(nodoDe(actor), dobles, estilo, color || '#ff4a3d', !rival) : 0;
+    if (sonido) Sonido.tocar(sonido);
+    preparando = setTimeout(impactar, espera);
+  }
 
-  preparando = setTimeout(() => {
-    preparando = null;
-    const todos = [...partida.heroes, ...partida.enemigos];
-    const antes = new Map(todos.map((u) => [u.id, u.vida]));
-    const fotos = new Map(todos.map((u) => [u.id, nodoDe(u.id) && Efectos.foto(nodoDe(u.id))]));
+  async function impactar() {
+    const viejos = [...partida.heroes, ...partida.enemigos];
+    const antes = new Map(viejos.map((u) => [u.id, u.vida]));
+    const fotos = new Map(viejos.map((u) => [u.id, nodoDe(u.id) && Efectos.foto(nodoDe(u.id))]));
     const izquierda = new Map(partida.heroes.map((h) => [h.id, nodoDe(h.id)?.getBoundingClientRect().left]));
     const lineas = partida.registro.length;
-    // Los efectos propios se lanzan justo antes de aplicar la jugada, mientras las figuras siguen en su sitio.
+    // Los efectos propios se lanzan justo antes de mostrar el resultado, mientras las figuras siguen en su sitio.
     if (supremo) {
       const vivosNodos = (lista) => lista.map((u) => nodoDe(u.id)).filter(Boolean);
       Efectos.efectoSupremo(supremo, { actor: nodoDe(actor), aliados: vivosNodos(partida.heroes), enemigos: blancos.map(nodoDe).filter(Boolean), color });
     }
     if (especial) Efectos.especialJefe(especial.tipo, nodoDe(actor), partida.heroes.filter((h) => h.vida > 0).map((h) => nodoDe(h.id)).filter(Boolean));
-    jugada();
+    try {
+      adoptar(await respuesta);
+      if (rival) fallosRival = 0;
+    } catch (err) {
+      preparando = null;
+      if (rival) fallosRival += 1;
+      avisarError(err);
+      pintar();
+      return;
+    }
+    preparando = null;
     pintar();
     // Si una habilidad movió a un héroe, se ve cómo se desliza y por qué.
     if (actor) partida.movidos.splice(0).forEach((m) => Efectos.movido(nodoDe(m.id), m, izquierda.get(m.id)));
     else partida.movidos.length = 0;
-    partida.especiales.length = 0; // ya se mostraron antes de aplicar la jugada
+    partida.especiales.length = 0; // ya se mostraron antes de mostrar el resultado
 
     let danados = 0;
-    todos.forEach((u) => {
+    [...partida.heroes, ...partida.enemigos].filter((u) => antes.has(u.id)).forEach((u) => {
       const cambio = u.vida - antes.get(u.id);
       if (!cambio) return;
       const el = nodoDe(u.id);
@@ -274,7 +341,6 @@ function resolver(jugada, golpe = {}) {
       cartel.append(...nuevas.slice(-7).map((t) => crear('p', '', t)));
       $('escena-mazmorra').append(cartel);
     }
-  }, espera);
   }
 }
 
@@ -292,12 +358,12 @@ function seguirRivales() {
       rivalAnunciado = null;
       const rival = Mazmorra.unidad(partida, id);
       const listo = rival.jefe && rival.especial >= Mazmorra.ESPECIAL.max;
-      resolver(() => Mazmorra.turnoRival(partida), {
+      resolver(() => jugarEnServidor({ tipo: 'rival' }), {
         actor: id, estilo: listo ? 'apoyo' : 'cuerpo', sonido: rival.base ? 'maldicion' : SONIDO_RIVAL[rival.tipo], rival: true,
         especial: listo ? { tipo: rival.tipo === 'minotauro' ? 'furia' : 'maremoto', nombre: rival.especialNombre, color: rival.tipo === 'minotauro' ? '#ff3b2f' : '#7fd8ff' } : null,
       });
     }
-  }, anunciado ? PAUSA_ANUNCIO : PAUSA_ANTES);
+  }, (anunciado ? PAUSA_ANUNCIO : PAUSA_ANTES) + Math.min(fallosRival, 4) * 2000); // si el servidor falla, se espera más entre intentos
 }
 
 const conAire = () => partida.mazmorra.recurso === 'oxigeno';
@@ -361,9 +427,9 @@ function panelCombate() {
   };
   const cabecera = crear('div', 'cabecera');
   cabecera.append(titulo,
-    accion('◀ Retroceder', puesto < enPie && !actor.atrapado, () => Mazmorra.mover(partida, actor.id, 1)),
-    accion('Avanzar ▶', puesto > 1 && !actor.atrapado, () => Mazmorra.mover(partida, actor.id, -1)),
-    accion('Esperar', true, () => Mazmorra.pasar(partida)));
+    accion('◀ Retroceder', puesto < enPie && !actor.atrapado, () => jugarEnServidor({ tipo: 'mover', heroe: actor.id, paso: 1 })),
+    accion('Avanzar ▶', puesto > 1 && !actor.atrapado, () => jugarEnServidor({ tipo: 'mover', heroe: actor.id, paso: -1 })),
+    accion('Esperar', true, () => jugarEnServidor({ tipo: 'pasar' })));
   return [cabecera, barraCordura(actor), barraSuper(actor), lista];
 }
 
@@ -381,7 +447,7 @@ function escenaPuertas() {
       if (preparando) return;
       preparando = true;
       Sonido.tocar('puerta');
-      Efectos.cruzar(el, () => { preparando = null; Mazmorra.entrar(partida, i); pintar(); });
+      Efectos.cruzar(el, () => { preparando = null; simple({ tipo: 'entrar', indice: i }); });
     };
     return el;
   });
@@ -413,7 +479,7 @@ function ambientar(e, jefe) {
     // Se deja ver el final antes de mostrar el puntaje.
     setTimeout(() => {
       if (partida !== e) return;
-      Tabla.terminar(e, jugador, () => iniciarMazmorra(elegidos, e.mazmorra.id), () => { Sonido.ambientar(null); mostrar('pantalla-heroes'); });
+      Tabla.terminar(e, jugador, () => iniciarMazmorra(elegidos, e.mazmorra.id), () => { Sonido.ambientar(null); mostrar('pantalla-heroes'); }, idRanking);
     }, 2400);
   }
 }
@@ -453,7 +519,7 @@ function pintar() {
     if (h.tipo !== 'triunfo') carta.append(dibujo(`${ARTE}/${h.tipo}.png`, iconos[h.tipo], h.titulo));
     carta.append(crear('h2', '', h.titulo), crear('p', '', h.texto));
     escena.replaceChildren(carta);
-    panel.replaceChildren(boton('Seguir adelante', () => { Mazmorra.continuar(e); pintar(); }), resumenGrupo());
+    panel.replaceChildren(boton('Seguir adelante', () => simple({ tipo: 'continuar' })), resumenGrupo());
   } else {
     fondo = jefe ? e.mazmorra.fondoJefe : fondoDeCombate(e.enemigos);
     // Cada bando muestra sus 4 puestos; los libres llevan un orbe.
@@ -512,7 +578,7 @@ function resumenGrupo() {
         const b = crear('button', 'accion', signo);
         b.disabled = !posible;
         b.title = paso > 0 ? 'Mover atrás' : 'Mover al frente';
-        b.onclick = () => { Mazmorra.mover(partida, h.id, paso); pintar(); };
+        b.onclick = () => simple({ tipo: 'mover', heroe: h.id, paso });
         flechas.append(b);
       });
       carta.append(flechas);

@@ -180,9 +180,19 @@
   const vivos = (lista) => lista.filter((u) => u.vida > 0);
   const anotar = (e, t) => e.registro.push(t);
 
+  // Azar con semilla (mulberry32). Su estado vive en e.rng, así la partida se puede guardar y retomar idéntica.
+  const azarDe = (e) => () => {
+    e.rng = (e.rng + 0x6D2B79F5) >>> 0;
+    let t = e.rng;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+
+  // "azar" puede ser una función (como Math.random) o un número: la semilla de una partida reproducible.
   function crearPartida(heroes, azar = Math.random, mazmorra = 'minotauro') {
     const e = {
-      azar,
+      azar: typeof azar === 'function' ? azar : null,
       mazmorra: MAZMORRAS[mazmorra] || MAZMORRAS.minotauro, // reglas y textos de esta mazmorra
       especiales: [],   // ataques especiales de jefe ya lanzados, para que la pantalla los muestre
       movidos: [],      // héroes cambiados de puesto por una habilidad, con su causa (la pantalla lo muestra)
@@ -209,6 +219,7 @@
         ...limpio(),
       })),
     };
+    if (!e.azar) { e.rng = azar >>> 0; e.azar = azarDe(e); }
     anotar(e, e.mazmorra.intro);
     abrirPuertas(e);
     return e;
@@ -960,7 +971,20 @@
     if (fx.trampa) { b.trampa = fx.trampa; anotar(e, `${b.nombre} tiende una red: ${fx.trampa} de daño al próximo atacante.`); }
   }
 
-  const Mazmorra = { CORDURA, SUPER, ESPECIAL, OXIGENO, MAZMORRAS, DIFICULTAD, CONTINUOS, EVENTOS, ENEMIGOS, crearPartida, entrar, continuar, usar, puntaje, turnoRival, mover, pasar, puesto, linea, bloqueo, objetivos, sinObjetivo, unidad, valor };
+  // Guardar y retomar una partida (la usa el servidor). Con "publico" se quita el estado del azar,
+  // para que quien juega no pueda predecir lo que viene.
+  function exportar(e, publico = false) {
+    const { azar, mazmorra, rng, ...resto } = e;
+    return JSON.parse(JSON.stringify({ ...resto, mazmorra: mazmorra.id, ...(publico ? {} : { rng }) }));
+  }
+
+  function importar(estado) {
+    const e = { ...JSON.parse(JSON.stringify(estado)), mazmorra: MAZMORRAS[estado.mazmorra] || MAZMORRAS.minotauro };
+    e.azar = azarDe(e);
+    return e;
+  }
+
+  const Mazmorra = { exportar, importar, CORDURA, SUPER, ESPECIAL, OXIGENO, MAZMORRAS, DIFICULTAD, CONTINUOS, EVENTOS, ENEMIGOS, crearPartida, entrar, continuar, usar, puntaje, turnoRival, mover, pasar, puesto, linea, bloqueo, objetivos, sinObjetivo, unidad, valor };
   if (typeof module !== 'undefined') module.exports = Mazmorra;
   else global.Mazmorra = Mazmorra;
 })(this);
