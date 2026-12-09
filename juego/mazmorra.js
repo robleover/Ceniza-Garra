@@ -45,7 +45,7 @@ let rivalAnunciado = null;
 const ESTILOS = {
   'Muro de fe': ['apoyo', 'metal'], 'Juicio': ['cuerpo', 'metal'], 'Juramento': ['apoyo', 'bendicion'],
   'Corte láser': ['rayo', 'laser'], 'Hurto': ['cuerpo', 'fallo'], 'Puñalada en la sombra': ['cuerpo', 'tajo'], 'Cortocircuito': ['rayo', 'laser'],
-  'Fuego fatuo': ['orbe', 'fuego'], 'Levantar caídos': ['apoyo', 'maldicion'], 'Marchitar': ['orbe', 'magia'], 'Cosecha de almas': ['orbe', 'magia'],
+  'Fuego fatuo': ['orbe', 'fuego'], 'Nube pestilente': ['orbe', 'maldicion'], 'Marchitar': ['orbe', 'magia'], 'Cosecha de almas': ['orbe', 'magia'],
   'Maza solar': ['cuerpo', 'metal'], 'Plegaria sanadora': ['apoyo', null], 'Incienso purificador': ['apoyo', 'bendicion'], 'Escudo de luz': ['apoyo', 'metal'],
   'Disparo certero': ['rayo', 'disparo'], 'Cepo de hierro': ['orbe', 'metal'], 'Red de láseres': ['apoyo', 'laser'], 'Marcar presa': ['rayo', 'laser'],
   'Furia roja': ['apoyo', 'mugido'],
@@ -105,7 +105,6 @@ function luchador(u, enemigo) {
   if (u.protege) estados.push('protegido');
   if (u.trampa) estados.push('red lista');
   if (u.mejoras && u.mejoras.length) estados.push('potenciado');
-  if (u.zombi) { estados.push('zombi'); el.classList.add('zombi'); }
 
   const placa = crear('div', 'placa');
   placa.append(crear('strong', '', u.nombre), barraVida(u),
@@ -150,13 +149,7 @@ function lineaDeTiempo() {
 }
 
 function puestoVacio(numero, caido) {
-  // Un caído se puede señalar para levantarlo.
-  const actor = partida.turno && Mazmorra.unidad(partida, partida.turno);
-  const marcable = caido && actor && ataqueElegido !== null
-    && Mazmorra.objetivos(partida, actor.ataques[ataqueElegido]).includes(caido.id);
-  const el = crear(marcable ? 'button' : 'div', caido ? 'vacio con-caido' : 'vacio');
-  if (caido) el.dataset.id = caido.id;
-  if (marcable) { el.classList.add('objetivo'); el.onclick = () => atacar(caido.id); }
+  const el = crear('div', caido ? 'vacio con-caido' : 'vacio');
   el.title = caido ? `Puesto ${numero}: ${caido.nombre} cayó` : `Puesto ${numero} libre`;
   el.append(crear('div', 'orbe', caido ? '✝' : String(numero)),
     crear('small', '', caido ? `${caido.nombre} caído` : 'libre'));

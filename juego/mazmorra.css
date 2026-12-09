@@ -168,8 +168,3 @@ body.quieto .arte img, body.quieto .orbe, body.quieto .objetivo, body.quieto .am
 #resultados th, #resultados td { border: 1px solid #9a917f; padding: 4px 8px; text-align: left; }
 #resultados tr.nueva { background: var(--oro); font-weight: bold; }
 @media (max-width: 900px) { #resultados { flex-direction: column; align-items: center; } .tarjeta { position: static; align-self: center; } .tarjeta canvas { height: auto; width: 90vw; } }
-
-/* Héroes caídos y alzados */
-button.vacio { background: none; border: 0; padding: 0 0 10px; color: inherit; }
-.zombi .arte img { filter: grayscale(.7) sepia(1) hue-rotate(55deg) saturate(2.2) drop-shadow(0 0 6px #4be38a); }
-.zombi.en-turno .arte img { filter: sepia(1) hue-rotate(55deg) saturate(2.2) drop-shadow(0 0 12px #e8a93a); }

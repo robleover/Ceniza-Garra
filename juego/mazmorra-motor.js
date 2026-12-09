@@ -69,7 +69,6 @@
       turno: null,
       pausas: false,    // si es true, cada turno enemigo espera a que la pantalla llame a turnoRival()
       pendiente: null,  // enemigo que está por actuar
-      revivio: false, // Levantar caídos se usa una sola vez por partida
       registro: [],
       // Lo que se va anotando para el puntaje.
       marcas: { enemigos: 0, golems: 0, bajas: false, intocable: false, maldiciones: 0, turnosJefe: 0, golpeFinal: 0, herido: false },
@@ -457,7 +456,6 @@
   function objetivos(e, ataque) {
     const t = ataque.fx.t;
     if (t === 'enemigo' || t === 'enemigos') return vivos(e.enemigos).filter((x) => alAlcance(e, x, ataque.alcanza)).map((x) => x.id);
-    if (ataque.fx.revivir) return e.heroes.filter((h) => h.vida <= 0).map((h) => h.id);
     if (t === 'aliado') return vivos(e.heroes).filter((h) => !ataque.fx.proteger || h.id !== e.turno).map((h) => h.id);
     return [];
   }
@@ -467,8 +465,6 @@
   function bloqueo(e, ataque) {
     const actor = unidad(e, e.turno);
     if (actor.recargas[ataque.nombre] > 0) return 'Recargando';
-    if (ataque.fx.revivir && e.revivio) return 'Ya se usó en esta partida';
-    if (ataque.fx.revivir && !objetivos(e, ataque).length) return 'Nadie ha caído';
     if (!ataque.desde.includes(puesto(e, actor))) return `Solo desde el puesto ${ataque.desde.join(', ')}`;
     if (!['yo', 'grupo'].includes(ataque.fx.t) && !objetivos(e, ataque).length) return 'Nadie a su alcance';
     return null;
@@ -525,12 +521,6 @@
     if (fx.escudo) b.escudo = fx.escudo;
     if (fx.proteger) { b.protector = actor.id; b.protege = fx.proteger; }
     if (fx.trampa) b.trampa = fx.trampa;
-    if (fx.revivir) {
-      Object.assign(b, limpio(), { vida: Math.ceil(b.max * fx.revivir), zombi: true });
-      e.revivio = true;
-      e.marcas.bajas = true;
-      anotar(e, `${b.nombre} se levanta como zombi.`);
-    }
   }
 
   const Mazmorra = { EVENTOS, ENEMIGOS, crearPartida, entrar, continuar, usar, puntaje, turnoRival, mover, pasar, puesto, linea, bloqueo, objetivos, sinObjetivo, unidad, valor };
