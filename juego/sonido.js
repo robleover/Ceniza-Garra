@@ -7,7 +7,7 @@ const Sonido = (() => {
   let duck;
   let ruidoBuf;
   let reloj = null;
-  let ambiente = null; // 'calma' | 'combate' | 'jefe' | null
+  let ambiente = null; // 'calma' | 'combate' | 'jefe' | 'lobby' | null
   let compas = 0;
   const volumen = { sfx: 0.8, musica: 0.5 };
 
@@ -190,8 +190,31 @@ const Sonido = (() => {
     compas += 1;
   }
 
+  // Lobby: una melodía cálida y tranquila de taberna antes de bajar a la mazmorra (La, Fa, Do, Sol; 4 s cada acorde).
+  const ACORDES_LOBBY = [
+    { bajo: 110, notas: [220, 261.6, 329.6, 440] },
+    { bajo: 87.3, notas: [174.6, 220, 261.6, 349.2] },
+    { bajo: 130.8, notas: [196, 261.6, 329.6, 392] },
+    { bajo: 98, notas: [196, 246.9, 293.7, 392] },
+  ];
+  const ARPEGIO_LOBBY = [0, 1, 2, 1, 3, 2, 1, 2];
+  function pulsoLobby() {
+    const t = ctx.currentTime + 0.05;
+    const acorde = ACORDES_LOBBY[Math.floor(compas / 8) % ACORDES_LOBBY.length];
+    if (compas % 8 === 0) {
+      tono({ t, f: acorde.bajo, dura: 4.2, pico: 0.12, ataque: 0.6, filtro: 500, destino: musica });
+      tono({ t, f: acorde.bajo * 2, dura: 4.2, pico: 0.05, ataque: 0.9, destino: musica });
+    }
+    const f = acorde.notas[ARPEGIO_LOBBY[compas % 8]];
+    tono({ t, f, dura: 1.4, pico: 0.1, tipo: 'triangle', ataque: 0.01, destino: musica });
+    if (compas % 8 === 4 && Math.random() < 0.6) tono({ t: t + 0.25, f: f * 2, dura: 2, pico: 0.04, ataque: 0.01, destino: musica });
+    if (compas % 4 === 0) tono({ t, f: 90, fin: 55, dura: 0.3, pico: 0.1, destino: musica });
+    compas += 1;
+  }
+
   function pulso() {
     if (!ctx || !ambiente || ctx.state !== 'running' || !volumen.musica) return;
+    if (paisaje === 'lobby') { pulsoLobby(); return; }
     if (paisaje === 'atlantida') { pulsoMarino(); return; }
     const t = ctx.currentTime + 0.05;
     const jefe = ambiente === 'jefe';
@@ -213,7 +236,7 @@ const Sonido = (() => {
   }
 
   function ambientar(modo) { ambiente = modo; }
-  function lugar(id) { paisaje = id === 'atlantida' ? 'atlantida' : 'laberinto'; }
+  function lugar(id) { paisaje = id === 'atlantida' || id === 'lobby' ? id : 'laberinto'; }
 
   return { iniciar, ajustar, tocar, ambientar, lugar, volumen, nombres: Object.keys(EFECTOS) };
 })();

@@ -23,8 +23,14 @@ function retrato(h) {
 }
 
 function mostrar(pantalla) {
+  // Fuera de la mazmorra suena la música del lobby; al entrar, la mazmorra pone la suya.
+  if (pantalla !== 'pantalla-mazmorra') { Sonido.lugar('lobby'); Sonido.ambientar('lobby'); }
   ['pantalla-nombre', 'pantalla-heroes', 'pantalla-listo', 'pantalla-mazmorra'].forEach((id) => { $(id).hidden = id !== pantalla; });
 }
+
+// Desde el primer clic (el navegador no deja sonar antes) suena el lobby.
+Sonido.lugar('lobby');
+Sonido.ambientar('lobby');
 
 // Desde dónde se usa un ataque y a quién llega. El puesto 1 es el del frente.
 function alcanceEnPalabras(a) {
