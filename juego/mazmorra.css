@@ -199,3 +199,5 @@ body.quieto .arte img, body.quieto .orbe, body.quieto .objetivo, body.quieto .am
 .cordura.alta .barra-cordura > div { background: #a3231f; }
 .loco .arte img { filter: drop-shadow(0 0 6px #b04bff) drop-shadow(0 0 16px #b04bff) !important; }
 .loco .placa { border-color: #7a2bb5; }
+.pestanas { display: flex; flex-wrap: wrap; gap: 8px; }
+.pestanas .activa { outline: 3px solid var(--oro); }

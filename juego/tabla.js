@@ -5,21 +5,71 @@ const Tabla = (() => {
   let imagen = null; // Blob PNG de la partida que se está mostrando
   let mensaje = '';
 
-  function leer() {
+  // Una tabla por mazmorra. Para añadir otra: súmala aquí (sin "pronto" cuando ya se pueda jugar).
+  const MAZMORRAS = [
+    { id: 'minotauro', nombre: 'Minotauro', vencio: 'Venció al Minotauro', cayo: 'Cayó ante el Minotauro' },
+    { id: 'atlantida', nombre: 'Atlántida', pronto: true },
+  ];
+  const MAZMORRA_ACTUAL = 'minotauro'; // la única jugable por ahora
+  const mazmorraDe = (id) => MAZMORRAS.find((m) => m.id === id) || MAZMORRAS[0];
+
+  // Ranking compartido en Supabase. La clave es pública: las reglas de la tabla solo dejan leer y añadir.
+  const NUBE = 'https://dfhiwafroqgelcbzhwjf.supabase.co/rest/v1/ranking';
+  const CLAVE_NUBE = 'sb_publishable_bChDVKgb1FIM9NK4BbC2wA_GuJxkD0i';
+  const CABECERAS = { apikey: CLAVE_NUBE, Authorization: `Bearer ${CLAVE_NUBE}` };
+  const ESPERA = 8000;
+
+  async function pedir(url, opciones = {}) {
+    const control = new AbortController();
+    const reloj = setTimeout(() => control.abort(), ESPERA);
+    try {
+      const r = await fetch(url, { ...opciones, headers: { ...CABECERAS, ...opciones.headers }, signal: control.signal });
+      if (!r.ok) throw new Error(r.status);
+      return r;
+    } finally { clearTimeout(reloj); }
+  }
+
+  const deNube = (f) => ({ ...f, fecha: new Date(f.creado).toLocaleDateString('es-CL') });
+
+  // Añade la partida al ranking compartido y devuelve su id.
+  async function enviarANube(r) {
+    const cuerpo = { mazmorra: r.mazmorra, nombre: r.nombre.slice(0, 20), total: r.total, gano: r.gano, evento: r.evento, heroes: r.heroes, logros: r.logros };
+    const res = await pedir(NUBE, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Prefer: 'return=representation' },
+      body: JSON.stringify(cuerpo),
+    });
+    return (await res.json())[0]?.id;
+  }
+
+  // Los mejores del ranking compartido.
+  async function leerNube(mazmorra) {
+    const res = await pedir(`${NUBE}?select=id,creado,nombre,total,gano,evento,heroes,mazmorra&mazmorra=eq.${encodeURIComponent(mazmorra)}&order=total.desc,creado.asc&limit=${MAXIMO}`);
+    return (await res.json()).map(deNube);
+  }
+
+  function todos() {
     try { return JSON.parse(localStorage.getItem(CLAVE)) || []; } catch { return []; }
   }
+  // Las partidas de este navegador en una mazmorra (las antiguas, sin campo, son del Minotauro).
+  const leer = (mazmorra = MAZMORRA_ACTUAL) => todos().filter((r) => (r.mazmorra || MAZMORRA_ACTUAL) === mazmorra);
 
   // Devuelve la lista ordenada y el lugar de la partida nueva (0 si quedó fuera).
   function guardar(registro) {
-    const lista = [...leer(), registro].sort((a, b) => b.total - a.total);
-    const lugar = lista.indexOf(registro) + 1;
-    const recortada = lista.slice(0, MAXIMO);
-    try { localStorage.setItem(CLAVE, JSON.stringify(recortada)); } catch { /* sin almacenamiento */ }
+    const ordenar = (l) => l.sort((a, b) => b.total - a.total);
+    const otras = todos().filter((r) => (r.mazmorra || MAZMORRA_ACTUAL) !== registro.mazmorra);
+    const propias = ordenar([...leer(registro.mazmorra), registro]);
+    const lugar = propias.indexOf(registro) + 1;
+    const recortada = propias.slice(0, MAXIMO);
+    try { localStorage.setItem(CLAVE, JSON.stringify([...otras, ...recortada])); } catch { /* sin almacenamiento */ }
     return { lista: recortada, lugar: lugar <= MAXIMO ? lugar : 0 };
   }
 
   const heroe = (id) => HEROES.find((h) => h.id === id);
-  const llegada = (r) => (r.gano ? 'Venció al Minotauro' : r.evento >= Mazmorra.EVENTOS ? 'Cayó ante el Minotauro' : `Cayó en el evento ${r.evento + 1}`);
+  const llegada = (r) => {
+    const m = mazmorraDe(r.mazmorra);
+    return r.gano ? m.vencio : r.evento >= Mazmorra.EVENTOS ? m.cayo : `Cayó en el evento ${r.evento + 1}`;
+  };
 
   function cargar(src) {
     return new Promise((listo) => {
@@ -178,12 +228,12 @@ const Tabla = (() => {
   async function terminar(partida, nombre, alRepetir, alCambiar) {
     const detalle = Mazmorra.puntaje(partida);
     const registro = {
-      nombre, total: detalle.total, gano: partida.fase === 'victoria', evento: partida.evento,
+      mazmorra: MAZMORRA_ACTUAL, nombre, total: detalle.total, gano: partida.fase === 'victoria', evento: partida.evento,
       heroes: partida.heroes.map((h) => h.id), logros: detalle.logros.map((l) => l.nombre),
       fecha: new Date().toLocaleDateString('es-CL'),
     };
     const { lista: registros, lugar } = guardar(registro);
-    mensaje = `Hice ${detalle.total.toLocaleString('es-CL')} puntos en Ceniza & Garra. ${llegada(registro)}. ¿Me superas?`;
+    mensaje = `Hice ${detalle.total.toLocaleString('es-CL')} puntos en Ceniza & Garra (${mazmorraDe(registro.mazmorra).nombre}). ${llegada(registro)}. ¿Me superas?`;
     imagen = null;
 
     const el = capa();
@@ -201,8 +251,21 @@ const Tabla = (() => {
       boton('Cambiar héroes', 'principal', () => { cerrar(); alCambiar(); }),
       boton('Ver el campo de batalla', 'principal', cerrar));
     const derecha = crear('div', 'lado');
-    derecha.append(crear('h2', '', lugar === 1 ? '¡Nuevo récord!' : 'Tabla de posiciones'), botones, aviso, lista(registros, lugar));
+    const titulo = crear('h2', '', lugar === 1 ? '¡Nuevo récord!' : 'Tabla de posiciones');
+    const global = crear('p', 'aviso', 'Conectando con el ranking mundial…');
+    const cuerpo = crear('div');
+    cuerpo.append(lista(registros, lugar));
+    derecha.append(titulo, botones, aviso, global, cuerpo);
     el.append(vista, derecha);
+
+    // Ranking compartido: si falla, queda la tabla de este navegador.
+    enviarANube(registro).then(async (id) => {
+      const mundial = await leerNube(registro.mazmorra);
+      const puesto = mundial.findIndex((f) => f.id === id) + 1;
+      cuerpo.replaceChildren(lista(mundial, puesto));
+      global.textContent = puesto ? `Ranking de todos los jugadores · quedaste ${puesto}.º` : 'Ranking de todos los jugadores.';
+      if (puesto === 1) titulo.textContent = '¡Nuevo récord mundial!';
+    }).catch(() => { global.textContent = 'Sin conexión con el ranking mundial: se muestra la tabla de este navegador.'; });
 
     try {
       const lienzo = await dibujar(registro, detalle, lugar);
@@ -213,12 +276,30 @@ const Tabla = (() => {
     }
   }
 
-  // La tabla sola, desde la pantalla de inicio.
-  function ver() {
+  // La tabla sola, desde la pantalla de inicio: una pestaña por mazmorra.
+  function ver(elegida = MAZMORRA_ACTUAL) {
     const el = capa();
     const lado = crear('div', 'lado');
-    lado.append(crear('h2', '', 'Tabla de posiciones'), lista(leer(), 0), boton('Cerrar', 'principal', cerrar));
+    const pestanas = crear('div', 'pestanas');
+    MAZMORRAS.forEach((m) => {
+      const b = boton(m.pronto ? `${m.nombre} (pronto)` : m.nombre, m.id === elegida ? 'principal activa' : 'principal', () => ver(m.id));
+      pestanas.append(b);
+    });
+    const global = crear('p', 'aviso', '');
+    const cuerpo = crear('div');
+    lado.append(crear('h2', '', 'Tabla de posiciones'), pestanas, global, cuerpo, boton('Cerrar', 'principal', cerrar));
     el.append(lado);
+
+    if (mazmorraDe(elegida).pronto) {
+      cuerpo.append(crear('p', '', 'Esta mazmorra aún no se puede jugar. Cuando llegue, aquí estará su ranking.'));
+      return;
+    }
+    global.textContent = 'Conectando con el ranking mundial…';
+    cuerpo.append(lista(leer(elegida), 0));
+    leerNube(elegida).then((mundial) => {
+      cuerpo.replaceChildren(lista(mundial, 0));
+      global.textContent = 'Ranking de todos los jugadores.';
+    }).catch(() => { global.textContent = 'Sin conexión con el ranking mundial: se muestra la tabla de este navegador.'; });
   }
 
   return { terminar, ver, cerrar, leer };
