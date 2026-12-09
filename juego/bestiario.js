@@ -19,6 +19,9 @@
     sirena: ['Su canto roba el aire a los vivos.', ['Cada canto suma 15 de oxígeno gastado a su víctima.']],
     anguila: ['Una tormenta con dientes.', ['Descarga en cadena: el arco salta al héroe de al lado con la mitad del daño.']],
     rastreador: ['Sigue el rastro de sangre hasta el final.', ['Siempre ataca al héroe más herido a su alcance.']],
+    pulpo: ['Un coloso de bronce que abraza lo que encuentra.', ['Abrazo de tentáculos: atrapa a un héroe 2 turnos: no puede moverse y pierde 2 de defensa.', 'Presa fácil: los enemigos de Atlántida hacen +2 de daño a los atrapados.']],
+    'pez-linterna': ['Su farol es lo último que ven muchos.', ['Señuelo luminoso: deslumbra a un héroe y los enemigos lo prefieren (70 %).', 'Mientras viva, los golpes contra el deslumbrado hacen +3 de daño. Derríbalo primero.']],
+    tiburon: ['Mitad bestia, mitad máquina, siempre hambriento.', ['Frenesí: +4 de daño contra héroes con menos de la mitad de su vida.', 'Muy rápido: suele actuar antes que tu grupo.']],
     'rey-triton': ['El soberano de Atlántida. Te estaba esperando.', ['Es tan grande que cualquier alcance lo toca.', 'Cada 3 turnos desata una ola de presión: golpea a todo el grupo y les quita aire.', 'Cada 4 turnos la marea sube: +20 de oxígeno gastado a todos.', 'Es muy difícil aturdirlo.']],
     minotauro: ['El dueño del laberinto. Te estaba esperando.', ['Es tan grande que cualquier alcance lo toca.', 'Cada 3 turnos embiste a todo el grupo y manda al fondo a quien iba delante.', 'Cada 4 turnos brama y gana 1 de daño.', 'Es muy difícil aturdirlo.']],
   };
@@ -58,7 +61,14 @@
     $('bestia-lista').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.tipo === tipo));
   }
 
-  $('bestia-lista').append(...Object.keys(ENEMIGOS).filter((tipo) => carpeta(tipo) !== 'atlantida' || ATLANTIDA_ABIERTA).map((tipo) => {
+  // Una pestaña por mazmorra: cada una muestra solo sus enemigos.
+  const MAZMORRAS = [
+    { id: 'minotauro', nombre: 'Laberinto del Minotauro' },
+    { id: 'atlantida', nombre: 'Atlántida', cerrada: !ATLANTIDA_ABIERTA },
+  ].filter((m) => !m.cerrada);
+  let enPestana = MAZMORRAS[0].id;
+
+  const tarjeta = (tipo) => {
     const b = crear('button', 'bestia');
     b.type = 'button';
     b.dataset.tipo = tipo;
@@ -69,9 +79,23 @@
       if (matchMedia('(max-width: 700px)').matches) $('bestia-ficha').scrollIntoView({ block: 'start' });
     };
     return b;
-  }));
+  };
 
-  $('ver-bestiario').onclick = () => { $('bestiario').showModal(); ver('esqueleto'); $('bestia-cuerpo').scrollTop = 0; };
+  function mostrarPestana(id) {
+    enPestana = id;
+    const tipos = Object.keys(ENEMIGOS).filter((t) => carpeta(t) === id);
+    $('bestia-lista').replaceChildren(...tipos.map(tarjeta));
+    $('bestia-pestanas').replaceChildren(...MAZMORRAS.map((m) => {
+      const b = crear('button', m.id === id ? 'principal activa' : 'principal', m.nombre);
+      b.type = 'button';
+      b.onclick = () => mostrarPestana(m.id);
+      return b;
+    }));
+    $('bestia-lista').scrollTop = 0;
+    ver(tipos[0]);
+  }
+
+  $('ver-bestiario').onclick = () => { $('bestiario').showModal(); mostrarPestana(enPestana); $('bestia-cuerpo').scrollTop = 0; };
   $('cerrar-bestiario').onclick = () => $('bestiario').close();
   $('bestiario').onclick = (e) => { if (e.target === $('bestiario')) $('bestiario').close(); };
 })();

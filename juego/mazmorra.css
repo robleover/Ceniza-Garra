@@ -43,6 +43,8 @@
 .luchador .arte img { filter: drop-shadow(0 0 4px #000); }
 /* Chelito es más ancho que alto (el hacha): se deja sobresalir para igualar la altura de los demás. */
 .luchador .arte img[src$="/chelito.png"] { width: 145%; max-width: none; left: -22.5%; }
+/* Los tres bichos marinos nuevos también son anchos: igual que Chelito, sobresalen un poco de su puesto. */
+.luchador .arte img[src$="/pulpo.png"], .luchador .arte img[src$="/tiburon.png"], .luchador .arte img[src$="/pez-linterna.png"] { width: 135%; max-width: none; left: -17.5%; }
 .luchador .icono { color: var(--papel); }
 .placa, .mini { background: var(--papel); color: var(--tinta); border: 3px solid var(--tinta); padding: 3px; display: flex; flex-direction: column; gap: 2px; text-align: center; font-size: .85rem; }
 .estados { min-height: 1.2em; color: #5b3f8c; }
@@ -121,6 +123,10 @@
 /* Turno enemigo y efectos */
 #escena-mazmorra { position: relative; }
 .luchador { position: relative; }
+/* Aviso de movimiento forzado: dice qué lo movió y hacia dónde. */
+.etiqueta-movido { position: absolute; top: 38%; left: 50%; transform: translateX(-50%); z-index: 6; width: max-content; max-width: 95%; padding: 3px 7px; font-size: .72rem; font-weight: bold; line-height: 1.2; text-align: center; color: #fff4d6; background: rgba(20, 14, 8, .92); border: 2px solid #f0b43a; box-shadow: 0 0 10px rgba(240, 180, 58, .6); pointer-events: none; animation: avisoMovido 3.2s ease-out forwards; }
+.etiqueta-movido.al-fondo { border-color: #ff6b4a; box-shadow: 0 0 10px rgba(255, 107, 74, .6); }
+@keyframes avisoMovido { 0% { opacity: 0; transform: translate(-50%, 8px); } 10%, 80% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; } }
 .amenazando .arte img { filter: drop-shadow(0 0 8px #ff3b2f) drop-shadow(0 0 22px #ff3b2f); }
 .amenazando .arte { transform: scale(1.1); transform-origin: bottom; transition: transform .25s; }
 .amenazando .placa { background: #a3231f; color: #fff; box-shadow: 0 0 0 3px #ff6a5c, 0 0 20px #ff3b2f; }

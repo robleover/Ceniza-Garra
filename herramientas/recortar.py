@@ -82,4 +82,4 @@ if 'minotauro' in SECCIONES:
 
 # Atlántida: enemigo-<nombre>.jpeg -> <nombre>.png
 if 'atlantida' in SECCIONES:
-    procesar(IMG / 'atlantida', [('enemigo-', '')])
+    procesar(IMG / 'atlantida', [('enemigo-', ''), ('rey-triton', 'rey-triton'), ('puerta-columna', 'puerta-columnas')])

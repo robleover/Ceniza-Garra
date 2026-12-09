@@ -57,6 +57,14 @@
         { nombre: 'Mordisco', desde: [1], alcanza: [1], dmg: [3, 5] }] },
     rastreador: { nombre: 'Rastreador abisal', icono: '🕷', mazmorra: 'atlantida', vida: 26, defensa: 1, vel: 6, frente: 2.5,
       ataques: [{ nombre: 'Zarpazo', desde: [1, 2, 3], alcanza: [1, 2, 3], dmg: [5, 8] }] },
+    pulpo: { nombre: 'Pulpo acorazado', icono: '🐙', mazmorra: 'atlantida', vida: 30, defensa: 2, vel: 3, frente: 1.2,
+      ataques: [
+        { nombre: 'Abrazo de tentáculos', desde: [1, 2], alcanza: [1, 2], dmg: [4, 6], atrapa: 2 },
+        { nombre: 'Azote', desde: [1, 2, 3], alcanza: [1, 2], dmg: [6, 8] }] },
+    'pez-linterna': { nombre: 'Pez linterna abisal', icono: '🏮', mazmorra: 'atlantida', vida: 14, defensa: 0, vel: 6, frente: 4,
+      ataques: [{ nombre: 'Señuelo luminoso', desde: [1, 2, 3, 4], alcanza: [1, 2, 3, 4], dmg: [2, 3], deslumbra: true }] },
+    tiburon: { nombre: 'Tiburón mecánico', icono: '🦈', mazmorra: 'atlantida', vida: 22, defensa: 1, vel: 8, frente: 2,
+      ataques: [{ nombre: 'Mordisco de sierra', desde: [1, 2, 3], alcanza: [1, 2], dmg: [7, 11] }] },
     'rey-triton': { nombre: 'El Rey Tritón', icono: '👑', mazmorra: 'atlantida', vida: 190, defensa: 2, vel: 5, jefe: true, frente: 1,
       ataques: [
         { nombre: 'Tridente real', desde: [1], alcanza: [1, 2], dmg: [12, 17] },
@@ -112,17 +120,19 @@
       intro: 'La entrada se cierra a sus espaldas. En algún lugar, algo muge.',
       salaJefe: 'El pasillo desemboca en una sala inmensa. El Minotauro los esperaba.',
       victoria: 'El Minotauro se desploma. El laberinto, por fin, calla.', derrota: 'El laberinto se queda con ellos.',
-      sonidoJefe: 'mugido',
+      sonidoJefe: 'mugido', dividen: 'El laberinto se divide en',
     },
     atlantida: {
       id: 'atlantida', nombre: 'La ciudad sumergida de Atlántida', carpeta: 'atlantida', recurso: 'oxigeno',
       jefe: 'rey-triton', jefeNombre: 'El Rey Tritón', iconoJefe: '🔱', fondoJefe: 'fondo-jefe', fondos: ['fondo-combate', 'fondo-puertas'],
-      tipos: ['triton', 'naga', 'medusa', 'cangrejo', 'sirena', 'anguila', 'rastreador'],
+      tipos: ['triton', 'naga', 'medusa', 'cangrejo', 'sirena', 'anguila', 'rastreador', 'pulpo', 'pez-linterna', 'tiburon'],
       cuadrillas: [
         { desde: 0, tipos: ['triton', 'triton', 'naga'] },
         { desde: 2, tipos: ['naga', 'medusa', 'medusa'] },
         { desde: 2, tipos: ['sirena', 'sirena', 'anguila'] },
         { desde: 3, tipos: ['cangrejo', 'rastreador', 'sirena'] },
+        { desde: 3, tipos: ['pulpo', 'pez-linterna', 'tiburon'] },
+        { desde: 4, tipos: ['pulpo', 'naga', 'tiburon'] },
       ],
       chaman: false, refuerzos: ['triton', 'medusa', 'anguila'], refuerzoRespaldo: 'medusa',
       puertas: [
@@ -153,7 +163,7 @@
       intro: 'Un hechizo les da aire para respirar bajo el mar. Pero no durará para siempre.',
       salaJefe: 'Las puertas del palacio se abren. El Rey Tritón los esperaba.',
       victoria: 'El Rey Tritón se hunde en la oscuridad. Atlántida, por fin, descansa.', derrota: 'El mar se queda con ellos.',
-      sonidoJefe: 'golpeFuerte',
+      sonidoJefe: 'golpeFuerte', dividen: 'La ciudad se abre en',
     },
   };
 
@@ -170,6 +180,7 @@
     const e = {
       azar,
       mazmorra: MAZMORRAS[mazmorra] || MAZMORRAS.minotauro, // reglas y textos de esta mazmorra
+      movidos: [],      // héroes cambiados de puesto por una habilidad, con su causa (la pantalla lo muestra)
       corriente: 0,     // daño extra que deja un tritón al siguiente enemigo que ataque
       evento: 0, // eventos ya superados
       fase: 'puertas', // puertas | combate | hallazgo | victoria | derrota
@@ -197,7 +208,7 @@
     return e;
   }
 
-  const limpio = () => ({ respirando: 0, mejoras: [], veneno: null, escudo: 0, protector: null, protege: 0, trampa: 0, aturdido: false, recargas: {} });
+  const limpio = () => ({ atrapado: 0, deslumbrado: false, respirando: 0, mejoras: [], veneno: null, escudo: 0, protector: null, protege: 0, trampa: 0, aturdido: false, recargas: {} });
 
   function valor(u, stat) {
     return u.mejoras.reduce((t, m) => t + (m.cambio[stat] || 0), u.base[stat]);
@@ -342,6 +353,19 @@
   // El jefe es tan grande que cualquier alcance lo toca.
   const alAlcance = (e, u, alcanza) => u.jefe || !alcanza || alcanza.includes(puesto(e, u));
 
+  // Cuando una habilidad cambia la formación del grupo: se anota con su causa y se avisa a la pantalla.
+  const formacion = (e) => new Map(vivos(e.heroes).map((h) => [h.id, puesto(e, h)]));
+  function avisarFormacion(e, antes, principal, texto, textoOtros) {
+    vivos(e.heroes).forEach((h) => {
+      const desde = antes.get(h.id);
+      const a = puesto(e, h);
+      if (desde === undefined || desde === a) return;
+      const causa = h === principal ? texto : textoOtros;
+      anotar(e, `${h.nombre} ${causa} (puesto ${desde} → ${a}).`);
+      e.movidos.push({ id: h.id, desde, a, texto: causa });
+    });
+  }
+
   // Cambia de lugar con el vecino en pie: -1 hacia el frente, +1 hacia atrás.
   function desplazar(e, u, paso) {
     const lista = bando(e, u);
@@ -357,6 +381,7 @@
   function mover(e, id, paso) {
     const u = unidad(e, id);
     if (!u || u.vida <= 0 || (e.fase === 'combate' && e.turno !== id)) return false;
+    if (u.atrapado > 0 && e.fase === 'combate') return false; // los tentáculos no lo sueltan
     if (!['combate', 'puertas', 'hallazgo'].includes(e.fase) || !desplazar(e, u, paso)) return false;
     if (e.fase === 'combate') {
       anotar(e, `${u.nombre} ${paso < 0 ? 'avanza' : 'retrocede'} al puesto ${puesto(e, u)}.`);
@@ -424,6 +449,7 @@
   function cerrarTurno(e, actor, usado) {
     perderCordura(e, actor, CORDURA.porTurno);
     if (e.enemigos.some((x) => x.jefe)) e.marcas.turnosJefe += 1;
+    if (actor.atrapado > 0) actor.atrapado -= 1;
     Object.keys(actor.recargas).forEach((k) => { actor.recargas[k] -= 1; });
     if (usado && usado.fx.recarga) actor.recargas[usado.nombre] = usado.fx.recarga;
     actor.mejoras = actor.mejoras.filter((m) => (m.nueva ? !(m.nueva = false) : --m.dura > 0));
@@ -586,7 +612,11 @@
       anotar(e, 'El Minotauro embiste a todo el grupo y rompe la formación.');
       const primero = vivos(e.heroes)[0];
       vivos(e.heroes).forEach((h) => golpear(e, en, h, { dmg: [7, 11] }));
-      if (primero.vida > 0) while (desplazar(e, primero, 1));
+      if (primero.vida > 0) {
+        const antes = formacion(e);
+        while (desplazar(e, primero, 1));
+        avisarFormacion(e, antes, primero, 'sale despedido al fondo por la embestida del Minotauro', 'avanza un puesto: el Minotauro despidió al de delante');
+      }
       return;
     }
     const posibles = en.ataques.filter((a) => a.desde.includes(puesto(e, en)));
@@ -603,7 +633,17 @@
     let blancos = vivos(e.heroes).filter((h) => alAlcance(e, h, ataque.alcanza));
     // Si el grupo es tan chico que no hay nadie en esos puestos, va por el último.
     if (!blancos.length) blancos = vivos(e.heroes).slice(-1);
-    golpear(e, en, en.tipo === 'rastreador' ? masHerido(blancos) : apuntar(e, blancos), ataque);
+    golpear(e, en, elegirBlanco(e, en, blancos), ataque);
+  }
+
+  // El pez linterna delata a un héroe: mientras viva, los enemigos lo prefieren.
+  const hayLinterna = (e) => vivos(e.enemigos).some((x) => x.tipo === 'pez-linterna');
+
+  function elegirBlanco(e, en, blancos) {
+    if (en.tipo === 'rastreador') return masHerido(blancos);
+    const delatado = hayLinterna(e) && blancos.find((h) => h.deslumbrado);
+    if (delatado && e.azar() < 0.7) return delatado;
+    return apuntar(e, blancos);
   }
 
   // El rastreador sigue el rastro de sangre: siempre va por el más herido.
@@ -696,7 +736,12 @@
     const corriente = e.corriente;
     e.corriente = 0;
     const remate = en.tipo === 'naga' && objetivo.veneno ? 3 : 0;
-    const golpe = Math.round((entre(e.azar, ataque.dmg) + en.fuerza + corriente + remate) * DIFICULTAD);
+    // Más sinergias de Atlántida: el pulpo sujeta, el pez linterna delata y el tiburón huele la sangre.
+    const marino = en.mazmorra === 'atlantida';
+    const presa = marino && objetivo.atrapado > 0 ? 2 : 0;
+    const luz = marino && objetivo.deslumbrado && hayLinterna(e) ? 3 : 0;
+    const frenesi = en.tipo === 'tiburon' && objetivo.vida < objetivo.max / 2 ? 4 : 0;
+    const golpe = Math.round((entre(e.azar, ataque.dmg) + en.fuerza + corriente + remate + presa + luz + frenesi) * DIFICULTAD);
     const dano = Math.max(1, golpe - Math.floor(Math.max(0, valor(objetivo, 'defensa')) / 3));
     objetivo.vida = Math.max(0, objetivo.vida - dano);
     e.marcas.herido = true;
@@ -704,6 +749,19 @@
     anotar(e, `${en.nombre}${ataque.nombre ? ` usa ${ataque.nombre} e` : ''} hiere a ${objetivo.nombre}: ${dano}.`);
     if (corriente) anotar(e, `La corriente del tridente carga el golpe: +${corriente}.`);
     if (remate) anotar(e, `${en.nombre} remata al envenenado: +${remate}.`);
+    if (presa) anotar(e, `Presa fácil: ${objetivo.nombre} no puede esquivar. +${presa}.`);
+    if (luz) anotar(e, `El señuelo delata a ${objetivo.nombre}: +${luz}.`);
+    if (frenesi) anotar(e, `${en.nombre} entra en frenesí al oler la sangre: +${frenesi}.`);
+    if (ataque.atrapa && objetivo.vida > 0) {
+      objetivo.atrapado = ataque.atrapa;
+      objetivo.mejoras.push({ cambio: { defensa: -2 }, dura: ataque.atrapa, nueva: false });
+      anotar(e, `${objetivo.nombre} queda atrapado ${ataque.atrapa} turnos: no puede moverse y pierde 2 de defensa.`);
+    }
+    if (ataque.deslumbra && objetivo.vida > 0) {
+      e.heroes.forEach((h) => { h.deslumbrado = false; });
+      objetivo.deslumbrado = true;
+      anotar(e, `${objetivo.nombre} queda deslumbrado: mientras viva el pez linterna, todos lo golpean más fuerte.`);
+    }
     if (en.tipo === 'triton') e.corriente = 3;
     if (ataque.aire) {
       perderCordura(e, objetivo, ataque.aire);
@@ -719,8 +777,9 @@
       anotar(e, `${objetivo.nombre} sufre ${nombreContinuo(objetivo.veneno)}: −${ataque.veneno[0]} por turno, ${ataque.veneno[1]} turnos.`);
     }
     if (ataque.arrastra && objetivo.vida > 0 && puesto(e, objetivo) > 1) {
+      const antes = formacion(e);
       while (desplazar(e, objetivo, -1));
-      anotar(e, `${objetivo.nombre} es arrastrado al frente.`);
+      avisarFormacion(e, antes, objetivo, `es arrastrado al frente por ${en.nombre} (${ataque.nombre})`, `retrocede un puesto: ${objetivo.nombre} fue arrastrado delante`);
     }
     if (objetivo.vida === 0) anotar(e, `${objetivo.nombre} cae.`);
   }
@@ -772,7 +831,10 @@
     else blancos = [unidad(e, objetivoId)];
 
     blancos.forEach((b) => aplicar(e, actor, b, fx));
-    if (fx.avanza) desplazar(e, actor, -1);
+    if (fx.avanza) {
+      const antes = formacion(e);
+      if (desplazar(e, actor, -1)) avisarFormacion(e, antes, actor, `avanza con ${ataque.nombre}`, `cede su puesto: ${actor.nombre} le pasó por delante`);
+    }
     finDeTurno(e, actor, ataque);
     return true;
   }

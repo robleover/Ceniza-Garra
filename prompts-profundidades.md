@@ -166,3 +166,114 @@ Anguila eléctrica gigante: cuerpo largo y serpenteante de piel gris con placas 
 
 Composición: un solo personaje de cuerpo entero, de pies a cabeza, centrado, vista tres cuartos mirando hacia la IZQUIERDA, formato vertical 2:3, fondo completamente blanco y liso, sin sombra en el suelo. Sin texto, sin marco, sin firma.
 ```
+
+## 5. Puertas y hallazgos de Atlántida
+
+Guárdalos en `img/atlantida/` con estos nombres exactos y ejecuta `python herramientas/recortar.py atlantida`.
+
+### Puertas
+
+### puerta-coral.jpeg
+```
+Ilustración de cómic en tinta: trazos negros gruesos, sombras duras en grandes manchas negras, textura de tramas, paleta muy limitada (negro, hueso, gris y un solo color de acento), fantasía oscura mitológica con detalles tecnológicos, estética de novela gráfica.
+
+Un arco de piedra de Atlántida cubierto de coral y algas, con grabados de olas y tridentes, y una entrada oscura entre las columnas, con burbujas subiendo. Color de acento: turquesa.
+
+Composición: un solo objeto completo, centrado, visto de frente, formato vertical 2:3, fondo completamente blanco y liso, sin sombra en el suelo. Sin personas, sin texto, sin marco, sin firma.
+```
+
+### puerta-compuerta.jpeg
+```
+Ilustración de cómic en tinta: trazos negros gruesos, sombras duras en grandes manchas negras, textura de tramas, paleta muy limitada (negro, hueso, gris y un solo color de acento), fantasía oscura mitológica con detalles tecnológicos, estética de novela gráfica.
+
+Una compuerta circular de bronce sellada, oxidada y cubierta de percebes, con remaches, ruedas de cierre y una luz turquesa filtrándose por las rendijas, enmarcada en piedra antigua. Color de acento: turquesa.
+
+Composición: un solo objeto completo, centrado, visto de frente, formato vertical 2:3, fondo completamente blanco y liso, sin sombra en el suelo. Sin personas, sin texto, sin marco, sin firma.
+```
+
+### puerta-columnas.jpeg
+```
+Ilustración de cómic en tinta: trazos negros gruesos, sombras duras en grandes manchas negras, textura de tramas, paleta muy limitada (negro, hueso, gris y un solo color de acento), fantasía oscura mitológica con detalles tecnológicos, estética de novela gráfica.
+
+Un pórtico de dos columnas griegas rotas y cubiertas de coral con un dintel caído, que enmarca un pasaje oscuro y profundo, con algas meciéndose y una estatua de tritón medio hundida al lado. Color de acento: turquesa.
+
+Composición: un solo objeto completo, centrado, visto de frente, formato vertical 2:3, fondo completamente blanco y liso, sin sombra en el suelo. Sin personas, sin texto, sin marco, sin firma.
+```
+
+### puerta-corriente.jpeg
+```
+Ilustración de cómic en tinta: trazos negros gruesos, sombras duras en grandes manchas negras, textura de tramas, paleta muy limitada (negro, hueso, gris y un solo color de acento), fantasía oscura mitológica con detalles tecnológicos, estética de novela gráfica.
+
+La boca de un túnel submarino angosto de piedra que se pierde en la oscuridad, con una corriente de agua y burbujas que lo atraviesan, restos de cadenas y un farol tecnológico antiguo parpadeando. Color de acento: turquesa.
+
+Composición: un solo objeto completo, centrado, visto de frente, formato vertical 2:3, fondo completamente blanco y liso, sin sombra en el suelo. Sin personas, sin texto, sin marco, sin firma.
+```
+
+### Hallazgos
+
+### tesoro.jpeg
+```
+Ilustración de cómic en tinta: trazos negros gruesos, sombras duras en grandes manchas negras, textura de tramas, paleta muy limitada (negro, hueso, gris y un solo color de acento), fantasía oscura mitológica con detalles tecnológicos, estética de novela gráfica.
+
+Un cofre antiguo abierto en el fondo del mar, rebosante de perlas, monedas de oro, un casco de bronce y reliquias de Atlántida, con coral creciendo en la tapa. Color de acento: dorado.
+
+Composición: un solo objeto completo, centrado, visto de frente, formato vertical 2:3, fondo completamente blanco y liso, sin sombra en el suelo. Sin personas, sin texto, sin marco, sin firma.
+```
+
+### bendicion.jpeg
+```
+Ilustración de cómic en tinta: trazos negros gruesos, sombras duras en grandes manchas negras, textura de tramas, paleta muy limitada (negro, hueso, gris y un solo color de acento), fantasía oscura mitológica con detalles tecnológicos, estética de novela gráfica.
+
+Un pequeño altar de piedra de un templo sumergido, con un tridente clavado en el centro que brilla y una concha enorme abierta a un lado que desprende luz, rodeado de burbujas. Color de acento: celeste.
+
+Composición: un solo objeto completo, centrado, visto de frente, formato vertical 2:3, fondo completamente blanco y liso, sin sombra en el suelo. Sin personas, sin texto, sin marco, sin firma.
+```
+
+### maldicion.jpeg
+```
+Ilustración de cómic en tinta: trazos negros gruesos, sombras duras en grandes manchas negras, textura de tramas, paleta muy limitada (negro, hueso, gris y un solo color de acento), fantasía oscura mitológica con detalles tecnológicos, estética de novela gráfica.
+
+Un ídolo de coral negro con forma de calavera de pez del que brota una nube oscura de tinta y un remolino, con púas de coral alrededor y cadenas oxidadas. Color de acento: violeta.
+
+Composición: un solo objeto completo, centrado, visto de frente, formato vertical 2:3, fondo completamente blanco y liso, sin sombra en el suelo. Sin personas, sin texto, sin marco, sin firma.
+```
+
+### fuente.jpeg
+```
+Ilustración de cómic en tinta: trazos negros gruesos, sombras duras en grandes manchas negras, textura de tramas, paleta muy limitada (negro, hueso, gris y un solo color de acento), fantasía oscura mitológica con detalles tecnológicos, estética de novela gráfica.
+
+Una fuente de piedra bajo el agua dentro de una gran burbuja de aire intacta, con un chorro de agua cristalina que brilla y pequeñas burbujas subiendo, rodeada de algas. Color de acento: turquesa.
+
+Composición: un solo objeto completo, centrado, visto de frente, formato vertical 2:3, fondo completamente blanco y liso, sin sombra en el suelo. Sin personas, sin texto, sin marco, sin firma.
+```
+
+## 6. Tres enemigos más de Atlántida
+
+Guárdalos como `enemigo-pulpo`, `enemigo-pez-linterna` y `enemigo-tiburon` en `img/atlantida/`. Mecánicas propuestas: Pulpo (agarra y atrapa), Pez linterna (marca a un héroe), Tiburón (frenesí contra los heridos).
+
+### enemigo-pulpo.jpeg
+```
+Ilustración de cómic en tinta: trazos negros gruesos, sombras duras en grandes manchas negras, textura de tramas, paleta muy limitada (negro, hueso, gris y un solo color de acento), fantasía oscura mitológica con detalles tecnológicos, estética de novela gráfica.
+
+Pulpo acorazado de Atlántida: pulpo colosal con placas de bronce oxidado y percebes fijadas al manto, tentáculos gruesos con ventosas que se enroscan y agarran, un casco de legionario roto entre sus tentáculos, un ojo grande de pupila horizontal y cables tecnológicos incrustados en la piel. Color de acento: turquesa en el ojo y las ventosas.
+
+Composición: un solo personaje de cuerpo entero, de pies a cabeza, centrado, vista tres cuartos mirando hacia la IZQUIERDA, formato vertical 2:3, fondo completamente blanco y liso, sin sombra en el suelo. Sin texto, sin marco, sin firma.
+```
+
+### enemigo-pez-linterna.jpeg
+```
+Ilustración de cómic en tinta: trazos negros gruesos, sombras duras en grandes manchas negras, textura de tramas, paleta muy limitada (negro, hueso, gris y un solo color de acento), fantasía oscura mitológica con detalles tecnológicos, estética de novela gráfica.
+
+Pez linterna abisal: pez de las profundidades de cuerpo alargado con la boca enorme llena de colmillos transparentes, un largo tentáculo sobre la cabeza que termina en un farol luminoso como señuelo, aletas desgarradas, piel con placas metálicas y tubos tecnológicos, ojos pequeños y fríos. Color de acento: turquesa en el farol del señuelo.
+
+Composición: un solo personaje de cuerpo entero, de pies a cabeza, centrado, vista tres cuartos mirando hacia la IZQUIERDA, formato vertical 2:3, fondo completamente blanco y liso, sin sombra en el suelo. Sin texto, sin marco, sin firma.
+```
+
+### enemigo-tiburon.jpeg
+```
+Ilustración de cómic en tinta: trazos negros gruesos, sombras duras en grandes manchas negras, textura de tramas, paleta muy limitada (negro, hueso, gris y un solo color de acento), fantasía oscura mitológica con detalles tecnológicos, estética de novela gráfica.
+
+Tiburón mecánico de Atlántida: tiburón enorme medio vivo medio máquina, con mandíbula de acero y dientes de sierra, branquias reemplazadas por rejillas con luz, una hélice y placas de bronce oxidado en el lomo, cicatrices, cables sueltos, en pleno ataque con la boca abierta. Color de acento: turquesa en el ojo y las branquias.
+
+Composición: un solo personaje de cuerpo entero, de pies a cabeza, centrado, vista tres cuartos mirando hacia la IZQUIERDA, formato vertical 2:3, fondo completamente blanco y liso, sin sombra en el suelo. Sin texto, sin marco, sin firma.
+```

@@ -4,6 +4,8 @@
 #bestiario { width: min(980px, 96vw); height: min(92vh, 900px); padding: 0; background: var(--papel); color: var(--tinta); border: 5px solid var(--oro); }
 #bestiario[open] { display: flex; flex-direction: column; }
 #bestiario::backdrop { background: rgba(8, 6, 10, .82); }
+#bestia-pestanas { padding: 10px 10px 0; }
+#bestia-pestanas .activa { background: var(--oro); }
 #bestia-cuerpo { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 #bestia-lista { overflow-y: auto; padding: 10px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 140px; gap: 8px; align-content: start; }
 .bestia { display: flex; flex-direction: column; min-height: 0; padding: 4px; background: #fff; color: var(--tinta); border: 3px solid var(--tinta); font-size: .8rem; }

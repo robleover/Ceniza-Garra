@@ -115,6 +115,19 @@ const Efectos = (() => {
       .set(cuerpo, { clearProps: 'filter,transform' });
   }
 
+  // Un héroe cambió de puesto por una habilidad: se desliza desde su lugar anterior y una etiqueta dice por qué.
+  function movido(el, { desde, a, texto }, izquierdaAntes) {
+    if (!el) return;
+    const etiqueta = document.createElement('div');
+    etiqueta.className = `etiqueta-movido ${a < desde ? 'al-frente' : 'al-fondo'}`;
+    etiqueta.textContent = `${a < desde ? '➜' : '⬅'} ${texto.split(':')[0]}`; // la causa completa queda en el cartel y el registro
+    el.append(etiqueta);
+    setTimeout(() => etiqueta.remove(), 3200);
+    if (!ajustes.movimiento || izquierdaAntes === undefined) return;
+    const dx = izquierdaAntes - el.getBoundingClientRect().left;
+    if (dx) gsap.from(el, { x: dx, duration: 0.55, ease: 'power3.out', clearProps: 'transform' });
+  }
+
   function sanar(el, cantidad) {
     numero(centro(el), `+${cantidad}`, 'cura');
     anillo(centro(el), '#5dff9a');
@@ -168,5 +181,5 @@ const Efectos = (() => {
     }, 620);
   }
 
-  return { ajustes, preparar, herir, sanar, anillo, centro, sacudir, foto, caer, titulo, aparecer, cruzar };
+  return { ajustes, preparar, herir, sanar, anillo, centro, sacudir, foto, caer, titulo, aparecer, cruzar, movido };
 })();

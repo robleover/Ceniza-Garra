@@ -286,3 +286,77 @@ test('Atlántida: sinergias de la naga, el tritón, el cangrejo y la sirena', ()
   M.usar(e, ataqueDe(0), solo.id);
   assert.strictEqual(antes2 - solo.vida, conCoraza + 1);
 });
+
+test('Atlántida: el pulpo atrapa, el pez linterna delata y el tiburón huele la sangre', () => {
+  const grupo = HEROES.slice(0, 3).map((h) => ({ ...h, stats: { ...h.stats, vida: 900, defensa: 0 } }));
+  const preparar = (tipos) => {
+    const e = M.crearPartida(grupo, () => 0.1, 'atlantida'); // con 0.1 elige siempre el primer ataque y el primer blanco
+    e.fase = 'combate';
+    e.pausas = true;
+    e.enemigos = tipos.map((t, i) => ({ ...M.ENEMIGOS[t], id: `${t}-${i}`, tipo: t, max: M.ENEMIGOS[t].vida, vida: M.ENEMIGOS[t].vida, fuerza: 0, marca: 0, ciego: 0, aturdido: false, veneno: null, turnos: 0 }));
+    return e;
+  };
+  // Hace que el enemigo `indice` juegue su turno ahora.
+  const turnoDe = (e, indice) => {
+    const marca = e.registro.length;
+    e.cola = [e.enemigos[indice].id];
+    e.turno = null;
+    e.pendiente = e.enemigos[indice].id;
+    assert.ok(M.turnoRival(e));
+    return e.registro.slice(marca).join(' ');
+  };
+
+  // Pulpo: atrapa, el atrapado no se mueve, pierde defensa y los siguientes golpes hacen +2.
+  let e = preparar(['pulpo']);
+  const victima = e.heroes[0];
+  assert.match(turnoDe(e, 0), /queda atrapado/);
+  assert.strictEqual(victima.atrapado, 2);
+  assert.ok(M.valor(victima, 'defensa') <= -2);
+  e.turno = victima.id;
+  assert.strictEqual(M.mover(e, victima.id, 1), false, 'un atrapado no se mueve');
+  assert.match(turnoDe(e, 0), /Presa fácil/);
+
+  // Pez linterna: delata a un héroe y, mientras viva, el golpe contra él pega más.
+  e = preparar(['pez-linterna', 'tiburon']);
+  assert.match(turnoDe(e, 0), /queda deslumbrado/);
+  assert.ok(e.heroes.some((h) => h.deslumbrado));
+  assert.match(turnoDe(e, 1), /delata/);
+  e.enemigos[0].vida = 0; // sin pez, la marca no sirve
+  assert.doesNotMatch(turnoDe(e, 1), /delata/);
+
+  // Tiburón: frenesí contra un héroe por debajo de la mitad de su vida.
+  e = preparar(['tiburon']);
+  e.heroes[0].vida = 100;
+  assert.match(turnoDe(e, 0), /frenesí/);
+});
+
+test('los movimientos forzados por habilidades se anotan con su causa', () => {
+  const grupo = HEROES.filter((h) => ['wilsiton', 'sunred', 'david', 'zukoht'].includes(h.id)).map((h) => ({ ...h, stats: { ...h.stats, vida: 900 } }));
+  // Embestida de Sunred: avanza, y el que iba delante cede su puesto.
+  let e = M.crearPartida(grupo, () => 0.1);
+  M.entrar(e, 0);
+  const sunred = M.unidad(e, 'sunred');
+  e.turno = 'sunred';
+  M.mover(e, 'sunred', 1); // lo manda al puesto 3 para poder embestir
+  e.movidos.length = 0;
+  e.turno = 'sunred';
+  const i = sunred.ataques.findIndex((a) => a.fx.avanza);
+  assert.strictEqual(M.bloqueo(e, sunred.ataques[i]), null);
+  M.usar(e, i, M.objetivos(e, sunred.ataques[i])[0]);
+  assert.ok(e.movidos.some((m) => m.id === 'sunred' && /avanza con Embestida/.test(m.texto)));
+  assert.ok(e.movidos.some((m) => m.id !== 'sunred' && /cede su puesto/.test(m.texto)));
+  assert.ok(e.registro.some((t) => /avanza con Embestida \(puesto \d → \d\)/.test(t)));
+
+  // Arpía: arrastra al frente a su víctima y los demás retroceden.
+  e = M.crearPartida(grupo, () => 0.1);
+  e.fase = 'combate';
+  e.pausas = true;
+  const A = M.ENEMIGOS.arpia;
+  e.enemigos = [{ ...A, id: 'a0', tipo: 'arpia', max: A.vida, vida: A.vida, fuerza: 0, marca: 0, ciego: 0, aturdido: false, veneno: null, turnos: 0 }];
+  e.cola = ['a0'];
+  e.turno = null;
+  e.pendiente = 'a0';
+  M.turnoRival(e);
+  assert.ok(e.movidos.some((m) => m.a === 1 && /arrastrado al frente por Arpía/.test(m.texto)));
+  assert.ok(e.registro.some((t) => /arrastrado al frente por Arpía \(Garras que arrastran\) \(puesto 3 → 1\)/.test(t)));
+});

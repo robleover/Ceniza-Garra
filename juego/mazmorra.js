@@ -59,7 +59,8 @@ const ESTILOS = {
 };
 const SONIDO_RIVAL = { esqueleto: 'tajo', arana: 'mordida', sectario: 'fuego', golem: 'golpeFuerte', minotauro: 'mugido',
   goblin: 'tajo', 'jefe-goblin': 'golpeFuerte', 'chaman-goblin': 'magia', sepulturero: 'golpe', 'madre-arana': 'mordida', arpia: 'tajo',
-  triton: 'tajo', naga: 'mordida', medusa: 'maldicion', cangrejo: 'golpeFuerte', sirena: 'magia', anguila: 'laser', rastreador: 'mordida', 'rey-triton': 'golpeFuerte' };
+  triton: 'tajo', naga: 'mordida', medusa: 'maldicion', cangrejo: 'golpeFuerte', sirena: 'magia', anguila: 'laser', rastreador: 'mordida', 'rey-triton': 'golpeFuerte',
+  pulpo: 'golpe', 'pez-linterna': 'magia', tiburon: 'mordida' };
 let preparando = null;
 
 const nodoDe = (id) => document.querySelector(`#escena-mazmorra [data-id="${id}"]`);
@@ -115,6 +116,8 @@ function luchador(u, enemigo) {
   if (u.protege) estados.push('protegido');
   if (u.trampa) estados.push('red lista');
   if (u.mejoras && u.mejoras.length) estados.push('potenciado');
+  if (u.atrapado > 0) estados.push('🐙 atrapado');
+  if (u.deslumbrado) estados.push('🏮 deslumbrado');
   if (u.respirando > 0) { estados.push('🫧 sube a tomar aire'); el.classList.add('respirando'); }
   else if (u.cordura >= Mazmorra.CORDURA.max) { estados.push('¡enloquecido!'); el.classList.add('loco'); }
 
@@ -205,9 +208,13 @@ function resolver(jugada, golpe = {}) {
     const todos = [...partida.heroes, ...partida.enemigos];
     const antes = new Map(todos.map((u) => [u.id, u.vida]));
     const fotos = new Map(todos.map((u) => [u.id, nodoDe(u.id) && Efectos.foto(nodoDe(u.id))]));
+    const izquierda = new Map(partida.heroes.map((h) => [h.id, nodoDe(h.id)?.getBoundingClientRect().left]));
     const lineas = partida.registro.length;
     jugada();
     pintar();
+    // Si una habilidad movió a un héroe, se ve cómo se desliza y por qué.
+    if (actor) partida.movidos.splice(0).forEach((m) => Efectos.movido(nodoDe(m.id), m, izquierda.get(m.id)));
+    else partida.movidos.length = 0;
 
     let danados = 0;
     todos.forEach((u) => {
@@ -309,8 +316,8 @@ function panelCombate() {
   };
   const cabecera = crear('div', 'cabecera');
   cabecera.append(titulo,
-    accion('◀ Retroceder', puesto < enPie, () => Mazmorra.mover(partida, actor.id, 1)),
-    accion('Avanzar ▶', puesto > 1, () => Mazmorra.mover(partida, actor.id, -1)),
+    accion('◀ Retroceder', puesto < enPie && !actor.atrapado, () => Mazmorra.mover(partida, actor.id, 1)),
+    accion('Avanzar ▶', puesto > 1 && !actor.atrapado, () => Mazmorra.mover(partida, actor.id, -1)),
     accion('Esperar', true, () => Mazmorra.pasar(partida)));
   return [cabecera, barraCordura(actor), lista];
 }
@@ -368,7 +375,7 @@ function ambientar(e, jefe) {
 
 // Color de cada línea del detalle: daño, debilidad o ayuda.
 function tipoDeLinea(t) {
-  if (/de daño por |queda (aturdido|cegado|marcado|envenenado|paralizado)|sufre |pierde|sin aire/.test(t)) return 'debil';
+  if (/de daño por |queda (aturdido|cegado|marcado|envenenado|paralizado|atrapado|deslumbrado)|sufre |pierde|sin aire/.test(t)) return 'debil';
   if (/recibe \d|hiere a|cae|red de .*de daño|crítico/.test(t)) return 'dano';
   if (/recupera|absorbe|gana|protege|durante|limpia/.test(t)) return 'ayuda';
   return '';
@@ -392,7 +399,7 @@ function pintar() {
 
   if (e.fase === 'puertas') {
     escena.replaceChildren(...escenaPuertas());
-    panel.replaceChildren(crear('h3', '', `El laberinto se divide en ${e.puertas.length}. ¿Por dónde van?`), resumenGrupo());
+    panel.replaceChildren(crear('h3', '', `${e.mazmorra.dividen} ${e.puertas.length}. ¿Por dónde van?`), resumenGrupo());
   } else if (e.fase === 'hallazgo') {
     const h = e.hallazgo;
     const iconos = { tesoro: '💰', bendicion: '✨', maldicion: '☠', fuente: '⛲', triunfo: '⚔' };
