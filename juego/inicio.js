@@ -28,6 +28,11 @@ function mostrar(pantalla) {
   ['pantalla-nombre', 'pantalla-heroes', 'pantalla-listo', 'pantalla-mazmorra'].forEach((id) => { $(id).hidden = id !== pantalla; });
 }
 
+// Si falta la imagen de una entrada, se muestra su emoji (sin manejadores inline, por la política de seguridad).
+document.addEventListener('error', (ev) => {
+  if (ev.target.dataset && ev.target.dataset.respaldo) ev.target.replaceWith(ev.target.dataset.respaldo);
+}, true);
+
 // Desde el primer clic (el navegador no deja sonar antes) suena el lobby.
 Sonido.lugar('lobby');
 Sonido.ambientar('lobby');
