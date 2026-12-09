@@ -3,24 +3,32 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { randomUUID } = require('node:crypto');
 
-// Almacén en memoria con la misma interfaz que el de Supabase.
-function almacenFalso() {
+// Reloj controlable y almacén en memoria con la misma interfaz que el de Supabase.
+function crearReloj() {
+  let t = Date.parse('2026-01-01T00:00:00Z');
+  return { ahora: () => t, avanzar: (ms) => { t += ms; } };
+}
+
+function almacenFalso(reloj) {
   const filas = new Map();
   const ranking = [];
-  let reloj = 0;
+  const iso = () => new Date(reloj.ahora()).toISOString();
   return {
     ranking,
     filas,
-    async crear(f) { const fila = { id: randomUUID(), ...f, actualizado: String(++reloj) }; filas.set(fila.id, fila); return { id: fila.id }; },
+    async crear(f) { const fila = { id: randomUUID(), ...f, creado: iso(), actualizado: iso() }; filas.set(fila.id, fila); return { id: fila.id }; },
     async leer(id) { const f = filas.get(id); return f ? { ...structuredClone(f), version: f.actualizado } : null; },
     async actualizar(id, version, cambios) {
       const f = filas.get(id);
       if (!f || f.actualizado !== version) return false;
-      Object.assign(f, structuredClone(cambios), { actualizado: String(++reloj) });
+      Object.assign(f, structuredClone(cambios));
       return true;
     },
     async contarRecientes(ip) { return [...filas.values()].filter((f) => f.ip === ip).length; },
-    async registrarPuntaje(f) { ranking.push(f); return ranking.length; },
+    async contarTerminadasRecientes(ip) { return [...filas.values()].filter((f) => f.ip === ip && f.terminada).length; },
+    async mejorDe(nombre, mazmorra) { return ranking.find((r) => r.mazmorra === mazmorra && r.nombre.toLowerCase() === nombre.toLowerCase()) || null; },
+    async registrarPuntaje(f) { const fila = { id: ranking.length + 1, ...f }; ranking.push(fila); return fila.id; },
+    async mejorarPuntaje(id, f) { Object.assign(ranking.find((r) => r.id === id), f); },
   };
 }
 
@@ -28,10 +36,13 @@ async function preparar() {
   const { crearManejador } = await import('../supabase/functions/juego/logica.mjs');
   const { default: Mazmorra } = await import('../supabase/functions/juego/motor.mjs');
   const { default: HEROES } = await import('../supabase/functions/juego/heroes.mjs');
-  const almacen = almacenFalso();
+  const reloj = crearReloj();
+  const almacen = almacenFalso(reloj);
   let semilla = 1000;
-  const manejar = crearManejador({ Mazmorra, HEROES, almacen, semilla: () => ++semilla });
-  return { manejar, almacen, Mazmorra };
+  const manejar = crearManejador({ Mazmorra, HEROES, almacen, semilla: () => ++semilla, ahora: reloj.ahora });
+  // Las pruebas juegan como una persona: cada acción llega un poco después de la anterior.
+  const jugador = async (cuerpo, ip) => { reloj.avanzar(1500); return manejar(cuerpo, ip); };
+  return { manejar: jugador, almacen, Mazmorra, reloj };
 }
 
 const grupo = ['wilsiton', 'sunred', 'david', 'zukoht'];
@@ -132,4 +143,81 @@ test('el estado que vuelve al cliente solo trae los movimientos de la última ac
   almacen.filas.get(cuerpo.id).estado.movidos = [{ id: 'wilsiton', desde: 1, a: 2, texto: 'viejo' }];
   const r = await manejar({ accion: 'jugar', id: cuerpo.id, tipo: 'entrar', indice: 0 }, 'a');
   assert.deepStrictEqual(r.cuerpo.estado.movidos, []);
+});
+
+test('rechaza acciones demasiado rápidas para una persona', async () => {
+  const { almacen, reloj } = await preparar();
+  const { crearManejador } = await import('../supabase/functions/juego/logica.mjs');
+  const { default: Mazmorra } = await import('../supabase/functions/juego/motor.mjs');
+  const { default: HEROES } = await import('../supabase/functions/juego/heroes.mjs');
+  const manejar = crearManejador({ Mazmorra, HEROES, almacen, semilla: () => 7, ahora: reloj.ahora });
+  const { cuerpo } = await manejar(inicio(), 'a');
+  reloj.avanzar(100);
+  assert.strictEqual((await manejar({ accion: 'jugar', id: cuerpo.id, tipo: 'entrar', indice: 0 }, 'a')).estado, 429);
+  reloj.avanzar(400);
+  assert.strictEqual((await manejar({ accion: 'jugar', id: cuerpo.id, tipo: 'entrar', indice: 0 }, 'a')).estado, 200);
+});
+
+// Juega una partida entera como una persona; "ritmo" son los ms que pasan entre acciones.
+async function terminarPartida(ctx, nombre, ip, ritmo, edad) {
+  const { cuerpo: ini } = await ctx.manejar(inicio({ nombre }), ip);
+  let estado = ini.estado;
+  let ultimo = null;
+  const mandar = async (extra) => {
+    ctx.reloj.avanzar(ritmo);
+    if (edad !== undefined) ctx.almacen.filas.get(ini.id).creado = new Date(ctx.reloj.ahora() - edad).toISOString(); // fuerza la edad de la partida
+    return ctx.manejarSinReloj({ accion: 'jugar', id: ini.id, ...extra }, ip); };
+  for (let paso = 0; paso < 4000 && !['victoria', 'derrota'].includes(estado.fase); paso++) {
+    let r;
+    if (estado.fase === 'puertas') r = await mandar({ tipo: 'entrar', indice: 0 });
+    else if (estado.fase === 'hallazgo') r = await mandar({ tipo: 'continuar' });
+    else if (estado.pendiente) r = await mandar({ tipo: 'rival' });
+    else {
+      const actor = estado.heroes.find((h) => h.id === estado.turno);
+      r = null;
+      for (let i = 0; i < actor.ataques.length && !r; i++) {
+        for (const objetivo of [undefined, ...estado.enemigos.map((x) => x.id)]) {
+          const t = await mandar({ tipo: 'usar', indice: i, objetivo });
+          if (t.estado === 200) { r = t; break; }
+        }
+      }
+      if (!r) r = await mandar({ tipo: 'pasar' });
+    }
+    estado = r.cuerpo.estado;
+    ultimo = r.cuerpo;
+  }
+  return ultimo;
+}
+
+async function contexto() {
+  const base = await preparar();
+  const { crearManejador } = await import('../supabase/functions/juego/logica.mjs');
+  const { default: Mazmorra } = await import('../supabase/functions/juego/motor.mjs');
+  const { default: HEROES } = await import('../supabase/functions/juego/heroes.mjs');
+  let semilla = 50;
+  const manejarSinReloj = crearManejador({ Mazmorra, HEROES, almacen: base.almacen, semilla: () => ++semilla, ahora: base.reloj.ahora });
+  return { manejar: manejarSinReloj, manejarSinReloj, almacen: base.almacen, reloj: base.reloj };
+}
+
+test('una partida demasiado corta no entra al ranking', async () => {
+  const ctx = await contexto();
+  const r = await terminarPartida(ctx, 'Rapido', 'ip1', 400, 30_000); // la partida dura solo 30 s
+  assert.ok(['victoria', 'derrota'].includes(r.estado.fase));
+  assert.strictEqual(r.idRanking, null);
+  assert.strictEqual(ctx.almacen.ranking.length, 0);
+});
+
+test('cada nombre conserva solo su mejor puntaje y se limitan las partidas terminadas por IP', async () => {
+  const ctx = await contexto();
+  const a = await terminarPartida(ctx, 'Maria', 'ip2', 2500);
+  assert.strictEqual(ctx.almacen.ranking.length, 1);
+  const b = await terminarPartida(ctx, 'maria', 'ip3', 2500); // mismo nombre, otra IP y otra semilla
+  assert.strictEqual(ctx.almacen.ranking.length, 1, 'no duplica el nombre');
+  assert.strictEqual(b.idRanking, a.idRanking);
+  assert.strictEqual(ctx.almacen.ranking[0].total, Math.max(a.puntaje.total, b.puntaje.total));
+
+  // Límite de partidas terminadas por hora desde una misma IP.
+  for (const f of ctx.almacen.filas.values()) { f.ip = 'ip-llena'; f.terminada = true; }
+  for (let i = ctx.almacen.filas.size; i < 8; i++) await ctx.almacen.crear({ nombre: 'x', mazmorra: 'minotauro', ip: 'ip-llena', terminada: true });
+  assert.strictEqual((await ctx.manejar(inicio(), 'ip-llena')).estado, 429);
 });

@@ -29,7 +29,7 @@ const almacen = {
   },
   async actualizar(id: string, version: string, cambios: any) {
     const r = await rest(`partidas?id=eq.${id}&actualizado=eq.${encodeURIComponent(version)}`, {
-      method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ ...cambios, actualizado: new Date().toISOString() }),
+      method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify(cambios),
     });
     if (!r.ok) throw new Error(`actualizar ${r.status}`);
     return (await r.json()).length === 1;
@@ -39,6 +39,22 @@ const almacen = {
     const r = await rest(`partidas?ip=eq.${encodeURIComponent(ip)}&creado=gte.${encodeURIComponent(desde)}&select=id`);
     if (!r.ok) throw new Error(`contar ${r.status}`);
     return (await r.json()).length;
+  },
+  async contarTerminadasRecientes(ip: string) {
+    const desde = new Date(Date.now() - 3600_000).toISOString();
+    const r = await rest(`partidas?ip=eq.${encodeURIComponent(ip)}&terminada=eq.true&actualizado=gte.${encodeURIComponent(desde)}&select=id`);
+    if (!r.ok) throw new Error(`terminadas ${r.status}`);
+    return (await r.json()).length;
+  },
+  async mejorDe(nombre: string, mazmorra: string) {
+    const patron = nombre.replace(/[\\*%_]/g, (c) => `\\${c}`); // escapa los comodines de ilike
+    const r = await rest(`ranking?mazmorra=eq.${mazmorra}&nombre=ilike.${encodeURIComponent(patron)}&select=id,total&order=total.desc&limit=1`);
+    if (!r.ok) throw new Error(`mejor ${r.status}`);
+    return (await r.json())[0] ?? null;
+  },
+  async mejorarPuntaje(id: number, fila: any) {
+    const r = await rest(`ranking?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify(fila) });
+    if (!r.ok) throw new Error(`mejorar ${r.status}`);
   },
   async registrarPuntaje(fila: any) {
     const r = await rest('ranking', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify(fila) });

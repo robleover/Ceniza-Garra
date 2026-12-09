@@ -1,10 +1,14 @@
 // Reglas del servidor: quien juega solo manda sus decisiones; el servidor aplica las reglas con su propio azar,
 // guarda la partida y, al terminar, calcula y registra el puntaje. No depende de Deno: se prueba con Node.
 //
-// "almacen" es quien guarda: crear(fila), leer(id), actualizar(id, versionAnterior, cambios), contarRecientes(ip), registrarPuntaje(fila) -> id.
+// "almacen" es quien guarda: crear(fila), leer(id), actualizar(id, versionAnterior, cambios), contarRecientes(ip),
+// contarTerminadasRecientes(ip), mejorDe(nombre, mazmorra), registrarPuntaje(fila) -> id, mejorarPuntaje(id, fila).
 
 const LIMITE_PARTIDAS_POR_HORA = 40;
+const LIMITE_TERMINADAS_POR_HORA = 8;
 const LIMITE_ACCIONES = 5000;
+const MIN_MS_ENTRE_ACCIONES = 300;       // más rápido que esto no es una persona
+const MIN_MS_PARA_RANKING = 120_000;      // una partida más corta no entra al ranking
 const MAZMORRAS_VALIDAS = ['minotauro', 'atlantida'];
 const ID_VALIDO = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -16,7 +20,7 @@ function limpiarNombre(texto) {
   return texto.replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, 20);
 }
 
-export function crearManejador({ Mazmorra, HEROES, almacen, semilla }) {
+export function crearManejador({ Mazmorra, HEROES, almacen, semilla, ahora = Date.now }) {
   const heroePorId = new Map(HEROES.map((h) => [h.id, h]));
 
   async function iniciar(cuerpo, ip) {
@@ -28,6 +32,7 @@ export function crearManejador({ Mazmorra, HEROES, almacen, semilla }) {
       return error(400, 'Grupo de héroes inválido.');
     }
     if (await almacen.contarRecientes(ip) >= LIMITE_PARTIDAS_POR_HORA) return error(429, 'Demasiadas partidas seguidas. Espera un rato.');
+    if (await almacen.contarTerminadasRecientes(ip) >= LIMITE_TERMINADAS_POR_HORA) return error(429, 'Ya jugaste muchas partidas completas en esta hora. Descansa un rato.');
 
     const e = Mazmorra.crearPartida(ids.map((id) => heroePorId.get(id)), semilla(), cuerpo.mazmorra);
     e.pausas = true;
@@ -57,6 +62,7 @@ export function crearManejador({ Mazmorra, HEROES, almacen, semilla }) {
     if (!fila) return error(404, 'No existe esa partida.');
     if (fila.terminada) return error(409, 'La partida ya terminó.');
     if (fila.acciones >= LIMITE_ACCIONES) return error(429, 'Demasiadas acciones en esta partida.');
+    if (ahora() - Date.parse(fila.actualizado) < MIN_MS_ENTRE_ACCIONES) return error(429, 'Vas demasiado rápido.');
 
     const e = Mazmorra.importar(fila.estado);
     e.movidos.length = 0; // solo viajan al cliente los de esta acción
@@ -66,14 +72,25 @@ export function crearManejador({ Mazmorra, HEROES, almacen, semilla }) {
     const termino = ['victoria', 'derrota'].includes(e.fase);
     let puntaje = null;
     if (termino) puntaje = Mazmorra.puntaje(e);
-    const guardado = await almacen.actualizar(fila.id, fila.version, { estado: Mazmorra.exportar(e), acciones: fila.acciones + 1, terminada: termino });
+    const guardado = await almacen.actualizar(fila.id, fila.version, { estado: Mazmorra.exportar(e), acciones: fila.acciones + 1, terminada: termino, actualizado: new Date(ahora()).toISOString() });
     if (!guardado) return error(409, 'Otra acción llegó al mismo tiempo. Reintenta.');
     let idRanking = null;
-    if (termino) {
-      idRanking = await almacen.registrarPuntaje({
-        mazmorra: fila.mazmorra, nombre: fila.nombre, total: puntaje.total, gano: e.fase === 'victoria',
-        evento: e.evento, heroes: e.heroes.map((h) => h.id), logros: puntaje.logros.map((l) => l.nombre),
-      });
+    // Solo entran al ranking partidas con una duración humana, y cada nombre conserva su mejor puntaje.
+    if (termino && ahora() - Date.parse(fila.creado) >= MIN_MS_PARA_RANKING) {
+      try {
+        const filaRanking = {
+          mazmorra: fila.mazmorra, nombre: fila.nombre, total: puntaje.total, gano: e.fase === 'victoria',
+          evento: e.evento, heroes: e.heroes.map((h) => h.id), logros: puntaje.logros.map((l) => l.nombre),
+        };
+        const previo = await almacen.mejorDe(fila.nombre, fila.mazmorra);
+        if (!previo) idRanking = await almacen.registrarPuntaje(filaRanking);
+        else {
+          idRanking = previo.id;
+          if (puntaje.total > previo.total) await almacen.mejorarPuntaje(previo.id, filaRanking);
+        }
+      } catch (err) {
+        console.error('ranking', err); // la partida ya terminó: no se le niega el resultado al jugador
+      }
     }
     return { estado: 200, cuerpo: { id: fila.id, estado: Mazmorra.exportar(e, true), puntaje, idRanking } };
   }
