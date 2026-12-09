@@ -182,3 +182,12 @@ body.quieto .arte img, body.quieto .orbe, body.quieto .objetivo, body.quieto .am
 @media (max-width: 900px), (max-height: 520px) { .contador .largo { display: none; } .contador { padding: 0 2px; } }
 .turno { position: relative; }
 .marca-turno { position: absolute; top: 0; right: 0; font-size: .65rem; padding: 0 3px; }
+
+/* Cordura */
+.cordura { display: flex; align-items: center; gap: 8px; font-size: .85rem; font-weight: bold; }
+.barra-cordura { flex: 1; height: 10px; background: #fff; border: 2px solid var(--tinta); }
+.barra-cordura > div { height: 100%; background: #5b3f8c; }
+.cordura.alta { color: #a3231f; }
+.cordura.alta .barra-cordura > div { background: #a3231f; }
+.loco .arte img { filter: drop-shadow(0 0 6px #b04bff) drop-shadow(0 0 16px #b04bff) !important; }
+.loco .placa { border-color: #7a2bb5; }

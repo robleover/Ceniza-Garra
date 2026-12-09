@@ -105,6 +105,7 @@ function luchador(u, enemigo) {
   if (u.protege) estados.push('protegido');
   if (u.trampa) estados.push('red lista');
   if (u.mejoras && u.mejoras.length) estados.push('potenciado');
+  if (u.cordura >= Mazmorra.CORDURA.max) { estados.push('¡enloquecido!'); el.classList.add('loco'); }
 
   const placa = crear('div', 'placa');
   placa.append(crear('strong', '', u.nombre), barraVida(u),
@@ -242,14 +243,26 @@ function seguirRivales() {
       const id = partida.pendiente;
       rivalAnunciado = null;
       const rival = Mazmorra.unidad(partida, id);
-      resolver(() => Mazmorra.turnoRival(partida), { actor: id, estilo: 'cuerpo', sonido: SONIDO_RIVAL[rival.tipo], rival: true });
+      resolver(() => Mazmorra.turnoRival(partida), { actor: id, estilo: 'cuerpo', sonido: rival.base ? 'maldicion' : SONIDO_RIVAL[rival.tipo], rival: true });
     }
   }, anunciado ? PAUSA_ANUNCIO : PAUSA_ANTES);
+}
+
+// Indicador de cordura: al llenarse, el héroe enloquece.
+function barraCordura(h) {
+  const caja = crear('div', h.cordura >= 70 ? 'cordura alta' : 'cordura');
+  const barra = crear('div', 'barra-cordura');
+  const relleno = crear('div');
+  relleno.style.width = `${h.cordura}%`;
+  barra.append(relleno);
+  caja.append(crear('span', '', `🌀 Cordura ${h.cordura}/${Mazmorra.CORDURA.max}`), barra);
+  return caja;
 }
 
 function panelCombate() {
   if (!partida.turno) {
     const rival = rivalAnunciado && Mazmorra.unidad(partida, rivalAnunciado);
+    if (rival && rival.base) return [crear('h2', 'turno-rival', `🌀 ${rival.nombre} ha perdido la cordura`), barraCordura(rival)];
     return [crear('h2', 'turno-rival', rival ? `⚔ Turno de ${rival.nombre}` : 'Turno enemigo…')];
   }
   const actor = Mazmorra.unidad(partida, partida.turno);
@@ -285,7 +298,7 @@ function panelCombate() {
     accion('◀ Retroceder', puesto < enPie, () => Mazmorra.mover(partida, actor.id, 1)),
     accion('Avanzar ▶', puesto > 1, () => Mazmorra.mover(partida, actor.id, -1)),
     accion('Esperar', true, () => Mazmorra.pasar(partida)));
-  return [cabecera, lista];
+  return [cabecera, barraCordura(actor), lista];
 }
 
 function boton(texto, alPulsar) {
@@ -424,6 +437,7 @@ function resumenGrupo() {
     const puesto = h.vida > 0 ? Mazmorra.puesto(partida, h) : 0;
     carta.append(crear('strong', '', puesto ? `${puesto}. ${h.nombre}` : h.nombre), barraVida(h),
       crear('small', '', h.vida > 0 ? `${h.vida}/${h.max}` : 'caído'),
+      crear('small', h.cordura >= 70 ? 'amenaza' : '', `🌀 cordura ${h.cordura}`),
       crear('small', '', `daño ${v('daño') >= 0 ? '+' : ''}${v('daño')} · def ${v('defensa')} · vel ${v('velocidad')}`));
     if (puesto) {
       const flechas = crear('div', 'flechas');

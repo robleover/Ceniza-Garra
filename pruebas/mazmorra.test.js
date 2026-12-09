@@ -182,3 +182,42 @@ test('los monstruos juegan en equipo', () => {
   M.pasar(clan);
   assert.ok(clan.enemigos.some((x) => x.tipo === 'goblin' && x.aturdido));
 });
+
+test('la cordura sube con turnos y golpes, baja entre salas y enloquece a 100', () => {
+  const e = M.crearPartida(HEROES.slice(0, 2), azarFijo(9));
+  e.pausas = true;
+  const azar = e.azar;
+  e.azar = () => 0.01; // combate
+  M.entrar(e, 0);
+  e.azar = azar;
+  while (e.fase === 'combate' && e.pendiente) M.turnoRival(e);
+  if (e.fase !== 'combate') return assert.fail('se esperaba un combate');
+  const h = M.unidad(e, e.turno);
+  const antes = h.cordura;
+  M.pasar(e);
+  assert.strictEqual(h.cordura, antes + M.CORDURA.porTurno);
+  // Al llenarse, ya no se le pide que elija: actúa solo.
+  h.cordura = 100;
+  for (let i = 0; i < 20 && e.fase === 'combate' && e.pendiente !== h.id; i++) {
+    if (e.pendiente) M.turnoRival(e); else M.pasar(e);
+  }
+  assert.strictEqual(e.pendiente, h.id);
+  const n = e.registro.length;
+  M.turnoRival(e);
+  assert.ok(e.registro.slice(n).some((t) => t.includes('enloquecido')));
+  Object.assign(e, { fase: 'hallazgo' });
+  h.cordura = 100;
+  M.continuar(e);
+  assert.strictEqual(h.cordura, 85);
+});
+
+test('no se puede alargar un combate sin fin', () => {
+  const e = M.crearPartida(HEROES.slice(0, 4), azarFijo(21));
+  M.entrar(e, 0);
+  // Aunque nadie ataque y todos se curen, la cordura termina el combate.
+  for (let i = 0; i < 600 && e.fase === 'combate'; i++) {
+    e.enemigos.forEach((x) => { x.ataques = x.ataques.map((a) => ({ ...a, dmg: [0, 0] })); });
+    M.pasar(e);
+  }
+  assert.notStrictEqual(e.fase, 'combate');
+});

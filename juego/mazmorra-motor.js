@@ -2,6 +2,8 @@
 (function (global) {
   const EVENTOS = 10; // eventos antes del jefe
   const DIFICULTAD = 1.15; // multiplica la vida y el daño de los enemigos
+  // Cordura: sube de 0 a 100. Al llegar a 100 el héroe enloquece y ataca a cualquiera.
+  const CORDURA = { max: 100, porTurno: 10, porDano: 0.25, alivio: 15 };
   const PROFUNDO = 4; // desde este evento los enemigos usan estrategia
   const REFUERZO = 5; // desde esta ronda llegan más monstruos, cada 3 rondas
 
@@ -103,6 +105,7 @@
         id: h.id, nombre: h.nombre, color: h.color, ataques: h.ataques,
         vida: h.stats.vida, max: h.stats.vida,
         base: { daño: 0, defensa: h.stats.defensa, velocidad: h.stats.velocidad },
+        cordura: 0,
         ...limpio(),
       })),
     };
@@ -220,6 +223,7 @@
 
   function superar(e) {
     e.evento += 1;
+    e.heroes.forEach((h) => { h.cordura = Math.max(0, h.cordura - CORDURA.alivio); });
     if (e.evento >= EVENTOS) {
       anotar(e, 'El pasillo desemboca en una sala inmensa. El Minotauro los esperaba.');
       empezarCombate(e, ['minotauro']);
@@ -282,13 +286,41 @@
     return true;
   }
 
+  const loco = (u) => u.cordura >= CORDURA.max;
+
+  function perderCordura(e, h, cuanto) {
+    if (loco(h) || h.vida <= 0) return;
+    h.cordura = Math.min(CORDURA.max, h.cordura + cuanto);
+    if (loco(h)) anotar(e, `¡${h.nombre} pierde la cordura!`);
+  }
+
+  // Turno de un héroe enloquecido: golpea a cualquiera, incluso a sí mismo.
+  function delirar(e, h) {
+    const golpes = h.ataques.filter((a) => a.fx.dmg);
+    const ataque = elegir(e.azar, golpes);
+    const blanco = elegir(e.azar, [...vivos(e.heroes), ...vivos(e.enemigos)]);
+    const propio = e.heroes.includes(blanco);
+    const reduccion = propio ? Math.floor(Math.max(0, valor(blanco, 'defensa')) / 3) : blanco.defensa;
+    const dano = Math.max(1, entre(e.azar, ataque.fx.dmg) + valor(h, 'daño') - reduccion);
+    blanco.vida = Math.max(0, blanco.vida - dano);
+    if (propio) e.marcas.herido = true;
+    anotar(e, `${h.nombre}, enloquecido, usa ${ataque.nombre} contra ${blanco === h ? 'sí mismo' : blanco.nombre}: ${dano} de daño.`);
+    if (blanco.vida === 0) anotar(e, `${blanco.nombre} cae.`);
+    if (blanco.jefe && blanco.vida === 0) e.marcas.golpeFinal = dano;
+  }
+
   function finDeTurno(e, actor, usado) {
+    cerrarTurno(e, actor, usado);
+    avanzar(e);
+  }
+
+  function cerrarTurno(e, actor, usado) {
+    perderCordura(e, actor, CORDURA.porTurno);
     if (e.enemigos.some((x) => x.jefe)) e.marcas.turnosJefe += 1;
     Object.keys(actor.recargas).forEach((k) => { actor.recargas[k] -= 1; });
     if (usado && usado.fx.recarga) actor.recargas[usado.nombre] = usado.fx.recarga;
     actor.mejoras = actor.mejoras.filter((m) => (m.nueva ? !(m.nueva = false) : --m.dura > 0));
     e.turno = null;
-    avanzar(e);
   }
 
   const ordenar = (e) => {
@@ -373,7 +405,8 @@
       if (!e.cola.length) { nuevaRonda(e); e.cola = ordenar(e).map((u) => u.id); }
       const u = unidad(e, e.cola.shift());
       if (!u || u.vida <= 0) continue;
-      if (e.pausas && !u.base && e.permitido !== u.id) {
+      // Los héroes enloquecidos actúan solos, igual que los enemigos.
+      if (e.pausas && (!u.base || loco(u)) && e.permitido !== u.id) {
         e.cola.unshift(u.id);
         e.pendiente = u.id;
         return;
@@ -391,6 +424,11 @@
       if (u.aturdido) {
         u.aturdido = false;
         anotar(e, `${u.nombre} pierde el turno.`);
+        continue;
+      }
+      if (u.base && loco(u)) {
+        delirar(e, u);
+        cerrarTurno(e, u);
         continue;
       }
       if (u.base) {
@@ -534,6 +572,7 @@
     const dano = Math.max(1, golpe - Math.floor(Math.max(0, valor(objetivo, 'defensa')) / 3));
     objetivo.vida = Math.max(0, objetivo.vida - dano);
     e.marcas.herido = true;
+    perderCordura(e, objetivo, Math.ceil(dano * CORDURA.porDano));
     anotar(e, `${en.nombre}${ataque.nombre ? ` usa ${ataque.nombre} e` : ''} hiere a ${objetivo.nombre}: ${dano}.`);
     if (ataque.veneno && objetivo.vida > 0 && e.azar() < (ataque.prob ?? 0.5)) {
       objetivo.veneno = { dano: ataque.veneno[0], turnos: ataque.veneno[1], clase: ataque.clase || 'veneno' };
@@ -643,7 +682,7 @@
     if (fx.trampa) { b.trampa = fx.trampa; anotar(e, `${b.nombre} tiende una red: ${fx.trampa} de daño al próximo atacante.`); }
   }
 
-  const Mazmorra = { DIFICULTAD, CONTINUOS, EVENTOS, ENEMIGOS, crearPartida, entrar, continuar, usar, puntaje, turnoRival, mover, pasar, puesto, linea, bloqueo, objetivos, sinObjetivo, unidad, valor };
+  const Mazmorra = { CORDURA, DIFICULTAD, CONTINUOS, EVENTOS, ENEMIGOS, crearPartida, entrar, continuar, usar, puntaje, turnoRival, mover, pasar, puesto, linea, bloqueo, objetivos, sinObjetivo, unidad, valor };
   if (typeof module !== 'undefined') module.exports = Mazmorra;
   else global.Mazmorra = Mazmorra;
 })(this);
