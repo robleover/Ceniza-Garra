@@ -1,7 +1,10 @@
 // Reglas del laberinto del Minotauro. No toca la pantalla, así se prueba con Node.
 (function (global) {
-  const EVENTOS = 7; // eventos antes del jefe
-  const DIFICULTAD = 1.1; // multiplica la vida y el daño de los enemigos
+  const EVENTOS = 10; // eventos antes del jefe
+  const DIFICULTAD = 1.15; // multiplica la vida y el daño de los enemigos
+  const DESCANSO = 0.4; // parte de la vida que se recupera al ganar un combate
+  const PROFUNDO = 4; // desde este evento los enemigos usan estrategia
+  const REFUERZO = 5; // desde esta ronda llegan más monstruos, cada 3 rondas
 
   // desde: puestos desde los que ataca. alcanza: puestos del grupo que puede golpear.
   // frente: cuanto menor, más adelante se coloca al empezar.
@@ -118,7 +121,38 @@
     // Más enemigos cuanto más adentro y cuanto más grande es el grupo.
     const tope = Math.min(4, e.heroes.length, e.evento < 2 ? 2 : e.evento < 4 ? 3 : 4);
     const cuantos = Math.max(1, tope - (e.azar() < 0.4 ? 1 : 0));
-    return Array.from({ length: cuantos }, () => elegir(e.azar, tipos));
+    // En lo profundo no se repiten: cada grupo mezcla monstruos distintos.
+    const bolsa = tipos.slice();
+    return Array.from({ length: cuantos }, () => (e.evento < PROFUNDO ? elegir(e.azar, tipos)
+      : bolsa.splice(Math.floor(e.azar() * bolsa.length), 1)[0]));
+  }
+
+  function crearEnemigo(e, tipo, id) {
+    const base = ENEMIGOS[tipo];
+    // El jefe se ajusta al tamaño del grupo.
+    const escala = base.jefe ? 0.35 + 0.1625 * e.heroes.length : 1;
+    const vida = Math.round(base.vida * escala * DIFICULTAD);
+    return { ...base, id, tipo, vida, max: vida, fuerza: 0, marca: 0, ciego: 0, aturdido: false, veneno: null, turnos: 0 };
+  }
+
+  // Al empezar cada ronda: se alzan los esqueletos y, si la pelea se alarga, llegan refuerzos.
+  function nuevaRonda(e) {
+    e.ronda += 1;
+    if (e.enemigos.some((x) => x.jefe) || !vivos(e.enemigos).length) return;
+    if (e.evento >= PROFUNDO) {
+      e.enemigos.filter((x) => x.tipo === 'esqueleto' && x.vida <= 0 && !x.alzado).forEach((x) => {
+        if (vivos(e.enemigos).length >= 4) return;
+        Object.assign(x, { vida: Math.ceil(x.max / 2), alzado: true, veneno: null, aturdido: false, marca: 0, ciego: 0 });
+        anotar(e, `${x.nombre} surge de los huesos.`);
+      });
+    }
+    if (e.ronda >= REFUERZO && (e.ronda - REFUERZO) % 3 === 0 && vivos(e.enemigos).length < Math.min(4, e.heroes.length)) {
+      const presentes = vivos(e.enemigos).map((x) => x.tipo);
+      const otros = ['esqueleto', 'arana', 'sectario'].filter((t) => !presentes.includes(t));
+      const nuevo = crearEnemigo(e, elegir(e.azar, otros.length ? otros : ['arana']), `refuerzo-${e.ronda}`);
+      e.enemigos.push(nuevo);
+      anotar(e, `El ruido atrae refuerzos: ${nuevo.nombre}.`);
+    }
   }
 
   function hallar(e, tipo) {
@@ -161,13 +195,9 @@
     e.fase = 'combate';
     e.siervo = 0;
     e.marcas.herido = false;
-    e.enemigos = tipos.slice().sort((x, y) => ENEMIGOS[x].frente - ENEMIGOS[y].frente).map((tipo, i) => {
-      const base = ENEMIGOS[tipo];
-      // El jefe se ajusta al tamaño del grupo.
-      const escala = base.jefe ? 0.35 + 0.1625 * e.heroes.length : 1;
-      const vida = Math.round(base.vida * escala * DIFICULTAD);
-      return { ...base, id: `${tipo}-${i}`, tipo, vida, max: vida, fuerza: 0, marca: 0, ciego: 0, aturdido: false, veneno: null, turnos: 0 };
-    });
+    e.ronda = 0;
+    e.enemigos = tipos.slice().sort((x, y) => ENEMIGOS[x].frente - ENEMIGOS[y].frente)
+      .map((tipo, i) => crearEnemigo(e, tipo, `${tipo}-${i}`));
     anotar(e, `¡Combate! ${e.enemigos.map((x) => x.nombre).join(', ')}.`);
     e.cola = [];
     avanzar(e);
@@ -282,7 +312,7 @@
       contar(e);
       if (!jefe && !e.marcas.herido) e.marcas.intocable = true;
       e.heroes.forEach((h) => {
-        const vida = h.vida > 0 ? Math.min(h.max, h.vida + Math.ceil(h.max * 0.15)) : 0;
+        const vida = h.vida > 0 ? Math.min(h.max, h.vida + Math.ceil(h.max * DESCANSO)) : 0;
         Object.assign(h, limpio(), { vida });
       });
       if (jefe) {
@@ -300,7 +330,7 @@
   // Resuelve turnos hasta que le toque elegir a un héroe.
   function avanzar(e) {
     while (e.fase === 'combate' && !terminarSiCorresponde(e)) {
-      if (!e.cola.length) e.cola = ordenar(e).map((u) => u.id);
+      if (!e.cola.length) { nuevaRonda(e); e.cola = ordenar(e).map((u) => u.id); }
       const u = unidad(e, e.cola.shift());
       if (!u || u.vida <= 0) continue;
       if (e.pausas && !u.base && e.permitido !== u.id) {
@@ -371,7 +401,19 @@
     let blancos = vivos(e.heroes).filter((h) => alAlcance(e, h, ataque.alcanza));
     // Si el grupo es tan chico que no hay nadie en esos puestos, va por el último.
     if (!blancos.length) blancos = vivos(e.heroes).slice(-1);
-    golpear(e, en, elegir(e.azar, blancos), ataque);
+    golpear(e, en, apuntar(e, blancos), ataque);
+  }
+
+  const cura = (h) => h.ataques.some((a) => a.fx.cura && a.fx.t !== 'yo');
+
+  // Al principio atacan al azar; en lo profundo cazan a quien cura y rematan al más herido.
+  function apuntar(e, blancos) {
+    if (e.evento >= PROFUNDO) {
+      const sanador = blancos.find(cura);
+      if (sanador && e.azar() < 0.7) return sanador;
+      if (e.azar() < 0.5) return blancos.reduce((a, b) => (b.vida < a.vida ? b : a));
+    }
+    return elegir(e.azar, blancos);
   }
 
   function golpear(e, en, objetivo, ataque) {
@@ -470,6 +512,8 @@
       if (b.jefe && b.vida === 0) e.marcas.golpeFinal = dano;
       if (fx.drena) actor.vida = Math.min(actor.max, actor.vida + dano);
       if (b.vida === 0) anotar(e, `${b.nombre} cae.`);
+      // Un golpe sagrado rompe los huesos: ese esqueleto no vuelve a alzarse.
+      if (b.vida === 0 && fx.contraMuerto) b.alzado = true;
     }
     if (fx.cura) b.vida = Math.min(b.max, b.vida + entre(e.azar, fx.cura));
     if (fx.limpia) b.veneno = null;

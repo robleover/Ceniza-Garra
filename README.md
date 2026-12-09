@@ -1,7 +1,7 @@
 # Ceniza & Garra
 
 Juego por turnos en el navegador, estilo roguelike, con estética de tinta tipo cómic.
-Elige hasta 4 héroes y atraviesa el laberinto del Minotauro: puertas al azar, 7 eventos y el jefe final.
+Elige hasta 4 héroes y atraviesa el laberinto del Minotauro: puertas al azar, 10 eventos y el jefe final.
 
 ## Jugar
 

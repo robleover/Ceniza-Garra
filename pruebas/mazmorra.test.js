@@ -14,7 +14,7 @@ function jugar(grupo, azar, listo) {
   const e = M.crearPartida(grupo, azar);
   const uno = (l) => l[Math.floor(azar() * l.length)];
   let llegoAlJefe = false;
-  for (let paso = 0; paso < 1000 && !['victoria', 'derrota'].includes(e.fase); paso++) {
+  for (let paso = 0; paso < 3000 && !['victoria', 'derrota'].includes(e.fase); paso++) {
     if (e.fase === 'puertas') {
       assert.ok(e.puertas.length >= 2 && e.puertas.length <= 4);
       M.entrar(e, 0);
@@ -51,7 +51,7 @@ function jugar(grupo, azar, listo) {
   return { gano: e.fase === 'victoria', llegoAlJefe, evento: e.evento };
 }
 
-test('las partidas terminan y el jefe aparece tras 7 eventos', () => {
+test('las partidas terminan y el jefe aparece tras 10 eventos', () => {
   for (const listo of [false, true]) {
     for (const tam of [1, 2, 3, 4]) {
       let gano = 0;
@@ -114,4 +114,22 @@ test('el puntaje suma eventos, jefe, logros y riesgo', () => {
   const r = M.puntaje(e);
   assert.strictEqual(r.total, Math.round(base * 1.8));
   assert.deepStrictEqual(r.logros.map((l) => l.nombre), ['Sin bajas', 'Maldito y vencedor', 'Matadioses']);
+});
+
+test('en lo profundo los esqueletos vuelven y las peleas largas traen refuerzos', () => {
+  const e = M.crearPartida(HEROES.slice(0, 4), azarFijo(3));
+  Object.assign(e, { evento: 6, puertas: [{}] });
+  const azar = e.azar;
+  e.azar = () => 0.01; // combate
+  M.entrar(e, 0);
+  e.azar = azar;
+  const primero = e.enemigos.length;
+  const hueso = e.enemigos[0];
+  Object.assign(hueso, { tipo: 'esqueleto', vida: 0 });
+  for (let i = 0; i < 80 && e.fase === 'combate'; i++) {
+    e.heroes.forEach((h) => { h.vida = h.max; });
+    M.pasar(e);
+  }
+  assert.ok(hueso.alzado && hueso.vida > 0);
+  assert.ok(e.enemigos.length > primero || e.enemigos.filter((x) => x.vida > 0).length === 4);
 });

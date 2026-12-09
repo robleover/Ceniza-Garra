@@ -13,7 +13,7 @@ const HEROES = [
     ],
   },
   {
-    id: 'suazini', puesto: 3, nombre: 'Suazini', clase: 'Ladrón', color: '#4be38a', rol: 'Velocidad y sabotaje',
+    id: 'suazini', puesto: 3, nombre: 'Suazini', clase: 'Pícaro', color: '#4be38a', rol: 'Velocidad y sabotaje',
     epica: 'Ninguna puerta se ha cerrado jamás ante Suazini. Entra por donde nadie mira, se lleva lo que nadie debía tocar y desaparece antes de que suene la alarma. Dicen que una vez le robó un secreto a una inteligencia artificial, y que ella todavía lo busca.',
     stats: { vida: 24, daño: 7, defensa: 3, velocidad: 10, poder: 5 },
     ataques: [

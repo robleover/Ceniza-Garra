@@ -1,0 +1,97 @@
+/* Pantallas pequeñas y táctiles. Se carga al final para ganar a los otros estilos. */
+.sumar, .con-dedo { display: none; }
+@media (hover: none) {
+  .con-raton { display: none; }
+  .con-dedo { display: inline; }
+  .sumar { display: block; background: var(--oro); color: var(--tinta); border: 4px solid var(--tinta); padding: 10px; font-weight: bold; }
+  .sumar:disabled { opacity: .45; }
+  .carta:hover { transform: none; }
+}
+
+/* Selector y mazmorra en celular vertical o ventanas angostas */
+@media (max-width: 900px) {
+  #pantalla-heroes { padding: 8px; gap: 8px; min-height: 100dvh; }
+  header h2 { font-size: 1.25rem; padding-right: 48px; }
+  header p { font-size: .85rem; padding-right: 48px; }
+  #lista { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: clamp(120px, 21dvh, 240px); gap: 6px; }
+  .carta { padding: 3px; border-width: 3px; }
+  .carta strong { font-size: .9rem; }
+  .carta small { font-size: .7rem; }
+  #ficha { overflow: visible; padding: 12px; }
+  #ficha h3 { font-size: 1.6rem; }
+  footer { position: sticky; bottom: 0; z-index: 5; margin: 0 -8px -8px; padding: 8px; gap: 6px; background: var(--fondo); border-top: 3px solid var(--oro); }
+  #grupo { width: 100%; gap: 6px; }
+  .hueco { flex: 1; width: auto; min-width: 0; height: 62px; font-size: .75rem; }
+  .hueco img { height: 38px; }
+  #confirmar { width: 100%; }
+
+  #pantalla-mazmorra { padding: 6px; gap: 6px; min-height: 100dvh; }
+  #barra-mazmorra { padding-right: 46px; min-height: 32px; }
+  #barra-mazmorra h2 { display: none; }
+  #progreso { gap: 3px; flex-wrap: wrap; }
+  .punto { width: 23px; height: 23px; font-size: .7rem; }
+  #linea { min-height: 50px; flex-shrink: 0; }
+  .turno { flex-basis: 46px; height: 50px; }
+  .turno .arte { height: 30px; }
+  #panel-mazmorra { max-height: none; overflow: visible; min-height: 0; }
+  .cabecera h3 { width: 100%; font-size: 1.05rem; }
+  .accion { flex: 1; min-height: 38px; }
+  .ataque { padding: 5px 6px; font-size: .88rem; min-height: 64px; }
+  .ataque small { display: none; }
+  .ataque .alcance { font-size: .66rem; }
+  .resumen { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mini { min-width: 0; }
+  #registro-mazmorra { height: 110px; flex-shrink: 0; }
+  .cartel { max-width: 94%; width: max-content; font-size: .78rem; padding: 4px 8px; }
+  #ayuda { width: 96vw; height: 92dvh; }
+  #ayuda nav { padding: 6px 8px; gap: 4px; }
+  #ayuda nav button { font-size: .78rem; padding: 2px 6px; }
+  .ayuda-texto { padding: 2px 10px 20px; font-size: .9rem; }
+  .ayuda-texto table { font-size: .78rem; }
+  .ayuda-texto th, .ayuda-texto td { padding: 3px 4px; }
+}
+
+/* Vertical: enemigos arriba y tu grupo abajo, para que las figuras se vean. */
+@media (max-width: 700px) and (orientation: portrait) {
+  #escena-mazmorra { height: 52dvh; min-height: 340px; flex-shrink: 0; padding: 4px; gap: 4px; overflow: hidden; }
+  #escena-mazmorra.combate, #escena-mazmorra.victoria, #escena-mazmorra.derrota { flex-direction: column-reverse; align-items: stretch; }
+  .bando { width: 100%; height: auto; flex: 1; min-height: 0; justify-content: center; gap: 3px; }
+  .luchador, .vacio { flex: 1; width: 0; min-width: 0; }
+  .luchador { height: 100%; }
+  .luchador.jefe { flex: 0 0 72%; width: 72%; }
+  .placa { font-size: .66rem; padding: 1px; border-width: 2px; line-height: 1.15; overflow: hidden; }
+  .placa strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .placa .amenaza { display: none; }
+  .estados { min-height: 0; }
+  .vida { height: 6px; border-width: 1px; }
+  .orbe { width: 28px; height: 28px; margin-bottom: 4px; }
+  .vacio { gap: 2px; padding-bottom: 2px; }
+  .vacio::after { height: 14px; }
+  .vacio small { font-size: .62rem; padding: 0 3px; }
+  .puerta { max-width: none; min-width: 0; font-size: .75rem; padding: 2px; }
+  .hallazgo { padding: 10px; }
+  #escena-mazmorra:has(.jefe) .luchador:not(.jefe) .arte { flex: 1; }
+}
+
+/* Celular acostado: poca altura. */
+@media (orientation: landscape) and (max-height: 520px) {
+  #pantalla-mazmorra { display: flex; flex-direction: column; height: auto; overflow: visible; padding: 4px 8px; gap: 4px; }
+  #escena-mazmorra { height: calc(100dvh - 100px); min-height: 230px; flex-shrink: 0; padding: 4px; gap: 4px; overflow: hidden; }
+  .bando { flex: 1; min-width: 0; gap: 2px; }
+  .luchador, .vacio { flex: 1; width: 0; min-width: 0; }
+  .luchador.jefe { flex: 1; width: auto; }
+  .placa { font-size: .66rem; padding: 1px; border-width: 2px; line-height: 1.15; }
+  .placa strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .placa .amenaza { display: none; }
+  .estados { min-height: 0; }
+  .botones { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  #linea { min-height: 44px; }
+  .turno { flex-basis: 42px; height: 44px; }
+  .turno .arte { height: 25px; }
+  #pantalla-heroes { height: auto; min-height: 100dvh; display: flex; flex-direction: column; }
+  #lista { grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: none; grid-auto-rows: 150px; }
+  #ficha { overflow: visible; }
+  footer { position: sticky; bottom: 0; flex-direction: row; background: var(--fondo); padding: 4px; }
+  .hueco { height: 52px; width: 70px; }
+  .hueco img { height: 30px; }
+}

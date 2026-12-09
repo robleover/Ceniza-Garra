@@ -5,6 +5,7 @@ let jugador = '';
 let enVista = HEROES[0];
 
 const $ = (id) => document.getElementById(id);
+const tactil = matchMedia('(hover: none)');
 
 function crear(etiqueta, clase, texto) {
   const el = document.createElement(etiqueta);
@@ -54,9 +55,16 @@ function describir(h) {
     ataques.append(li);
   });
 
+  // En pantallas táctiles no hay "pasar por encima": se suma desde la ficha.
+  const sumar = crear('button', 'sumar');
+  sumar.onclick = () => { alternar(h); describir(h); };
+  sumar.disabled = !elegidos.includes(h) && elegidos.length >= MAXIMO;
+  sumar.textContent = elegidos.includes(h) ? '✖ Quitar del grupo' : sumar.disabled ? 'Grupo completo' : '✚ Sumar al grupo';
+
   ficha.replaceChildren(
     crear('h3', '', h.nombre),
     crear('p', 'clase', `${h.clase} · ${h.rol}`),
+    sumar,
     crear('p', 'epica', h.epica),
     stats,
     crear('h4', '', 'Ataques'),
@@ -91,7 +99,7 @@ function actualizar() {
     if (h) {
       hueco.title = `Quitar a ${h.nombre}`;
       hueco.append(retrato(h), crear('span', '', h.nombre));
-      hueco.onclick = () => alternar(h);
+      hueco.onclick = () => { alternar(h); describir(enVista); };
     }
     huecos.push(hueco);
   }
@@ -108,7 +116,10 @@ function crearCartas() {
     carta.append(retrato(h), crear('strong', '', h.nombre), crear('small', '', h.clase));
     carta.onmouseenter = () => describir(h);
     carta.onfocus = () => describir(h);
-    carta.onclick = () => { describir(h); alternar(h); };
+    carta.onclick = () => {
+      if (!tactil.matches) alternar(h);
+      describir(h);
+    };
     return carta;
   }));
 }
