@@ -35,6 +35,8 @@
 .luchador.jefe { width: clamp(220px, 28vw, 520px); }
 .luchador .arte { flex: 1; width: 100%; }
 .luchador .arte img { filter: drop-shadow(0 0 4px #000); }
+/* Chelito es más ancho que alto (el hacha): se deja sobresalir para igualar la altura de los demás. */
+.luchador .arte img[src$="/chelito.png"] { width: 145%; max-width: none; left: -22.5%; }
 .luchador .icono { color: var(--papel); }
 .placa, .mini { background: var(--papel); color: var(--tinta); border: 3px solid var(--tinta); padding: 3px; display: flex; flex-direction: column; gap: 2px; text-align: center; font-size: .85rem; }
 .estados { min-height: 1.2em; color: #5b3f8c; }
