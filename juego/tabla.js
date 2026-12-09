@@ -127,7 +127,8 @@ const Tabla = (() => {
       const img = retratos[i];
       const x = inicio + i * ancho + ancho / 2;
       if (img) {
-        const escala = Math.min(ancho / img.width, 440 / img.height);
+        // Todos del mismo alto: un héroe ancho (Chelito) puede pasarse un poco de su casilla en vez de encogerse.
+        const escala = Math.min((ancho * 1.4) / img.width, 440 / img.height);
         g.drawImage(img, x - (img.width * escala) / 2, 880 - img.height * escala, img.width * escala, img.height * escala);
       }
       texto(h.nombre, x, 928, 40, h.color, titulo, ancho - 10);
