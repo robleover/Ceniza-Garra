@@ -25,7 +25,7 @@ function retrato(h) {
 function mostrar(pantalla) {
   // Fuera de la mazmorra suena la música del lobby; al entrar, la mazmorra pone la suya.
   if (pantalla !== 'pantalla-mazmorra') { Sonido.lugar('lobby'); Sonido.ambientar('lobby'); }
-  ['pantalla-nombre', 'pantalla-heroes', 'pantalla-listo', 'pantalla-mazmorra'].forEach((id) => { $(id).hidden = id !== pantalla; });
+  ['pantalla-nombre', 'pantalla-heroes', 'pantalla-listo', 'pantalla-duelo', 'pantalla-mazmorra'].forEach((id) => { $(id).hidden = id !== pantalla; });
 }
 
 // Si falta la imagen de una entrada, se muestra su emoji (sin manejadores inline, por la política de seguridad).

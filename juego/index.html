@@ -5,8 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Ceniza &amp; Garra</title>
   <link rel="stylesheet" href="inicio.css?v=2">
-  <link rel="stylesheet" href="mazmorra.css?v=5">
+  <link rel="stylesheet" href="mazmorra.css?v=6">
   <link rel="stylesheet" href="bestiario.css">
+  <link rel="stylesheet" href="duelo.css">
   <link rel="stylesheet" href="movil.css">
 </head>
 <body>
@@ -19,6 +20,7 @@
       <button>Comenzar</button>
     </form>
     <button id="ver-tabla" type="button">🏆 Tabla de posiciones</button>
+    <button id="ver-duelo" type="button">⚔ Duelo PvP</button>
   </section>
 
   <section id="pantalla-heroes" hidden>
@@ -52,6 +54,10 @@
       <small>Ruinas bajo el océano y un tridente que aún nadie ha reclamado.</small>
     </button>
     <button id="volver">Cambiar héroes</button>
+  </section>
+
+  <section id="pantalla-duelo" hidden>
+    <div id="duelo-sala"></div>
   </section>
 
   <section id="pantalla-mazmorra" hidden>
@@ -112,6 +118,8 @@
   <script src="inicio.js"></script>
   <script src="mazmorra-motor.js"></script>
   <script src="mazmorra.js"></script>
+  <script src="duelo-motor.js"></script>
+  <script src="duelo.js"></script>
   <script src="tabla.js"></script>
   <script src="opciones.js"></script>
   <script src="bestiario.js"></script>

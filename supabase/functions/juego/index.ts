@@ -1,8 +1,10 @@
 // Servidor del juego (Supabase Edge Function). Las reglas están en logica.mjs.
 // Despliegue: node herramientas/preparar-servidor.js && supabase functions deploy juego --no-verify-jwt
 import { crearManejador } from './logica.mjs';
+import { crearManejadorDuelo } from './logica-duelo.mjs';
 import Mazmorra from './motor.mjs';
 import HEROES from './heroes.mjs';
+import Duelo from './duelo-motor.mjs';
 
 const URL_BASE = Deno.env.get('SUPABASE_URL')!;
 const CLAVE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -63,6 +65,44 @@ const almacen = {
   },
 };
 
+const filtrosDuelos = (ip: string, desde: string) => `or=(ip_a.eq.${encodeURIComponent(ip)},ip_b.eq.${encodeURIComponent(ip)})&creado=gte.${encodeURIComponent(desde)}`;
+
+const almacenDuelos = {
+  async crear(fila: any) {
+    const r = await rest('duelos', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify(fila) });
+    if (!r.ok) throw new Error(`duelo crear ${r.status}`);
+    return (await r.json())[0];
+  },
+  async leer(id: string) {
+    const r = await rest(`duelos?id=eq.${id}&select=*`);
+    if (!r.ok) throw new Error(`duelo leer ${r.status}`);
+    return aFila((await r.json())[0]);
+  },
+  async actualizar(id: string, version: string, cambios: any) {
+    const r = await rest(`duelos?id=eq.${id}&actualizado=eq.${encodeURIComponent(version)}`, {
+      method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify(cambios),
+    });
+    if (!r.ok) throw new Error(`duelo actualizar ${r.status}`);
+    return (await r.json()).length === 1;
+  },
+  async listarEsperando(desdeMs: number) {
+    const r = await rest(`duelos?fase=eq.esperando&creado=gte.${encodeURIComponent(new Date(desdeMs).toISOString())}&order=creado.desc&limit=30&select=id,nombre_a,creado`);
+    if (!r.ok) throw new Error(`duelo salas ${r.status}`);
+    return await r.json();
+  },
+  async contarSalasRecientes(ip: string) {
+    const r = await rest(`duelos?${filtrosDuelos(ip, new Date(Date.now() - 3600_000).toISOString())}&select=id`);
+    if (!r.ok) throw new Error(`duelo contar ${r.status}`);
+    return (await r.json()).length;
+  },
+};
+
+const manejarDuelo = crearManejadorDuelo({
+  Duelo, HEROES, almacen: almacenDuelos,
+  semilla: () => crypto.getRandomValues(new Uint32Array(1))[0],
+  token: () => crypto.randomUUID() + crypto.randomUUID(),
+});
+
 const manejar = crearManejador({
   Mazmorra, HEROES, almacen,
   semilla: () => crypto.getRandomValues(new Uint32Array(1))[0],
@@ -82,7 +122,8 @@ Deno.serve(async (req) => {
   try { cuerpo = await req.json(); } catch { /* cuerpo inválido */ }
   const ip = (req.headers.get('x-forwarded-for') || 'desconocida').split(',')[0].trim();
   try {
-    const { estado, cuerpo: salida } = await manejar(cuerpo, ip);
+    const esDuelo = typeof cuerpo?.accion === 'string' && cuerpo.accion.startsWith('duelo-');
+    const { estado, cuerpo: salida } = await (esDuelo ? manejarDuelo : manejar)(cuerpo, ip);
     return new Response(JSON.stringify(salida), { status: estado, headers: { ...cors, 'Content-Type': 'application/json' } });
   } catch (e) {
     console.error(e);
