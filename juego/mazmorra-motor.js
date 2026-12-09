@@ -3,7 +3,7 @@
   const EVENTOS = 10; // eventos antes del jefe
   const DIFICULTAD = 1.15; // multiplica la vida y el daño de los enemigos
   // Cordura: sube de 0 a 100. Al llegar a 100 el héroe enloquece y ataca a cualquiera.
-  const CORDURA = { max: 100, porTurno: 10, porDano: 0.25, alivio: 50 };
+  const CORDURA = { max: 100, porTurno: 10, porDano: 0.25, alivio: 50, factorJefe: 0.7 };
   const PROFUNDO = 4; // desde este evento los enemigos usan estrategia
   const REFUERZO = 5; // desde esta ronda llegan más monstruos, cada 3 rondas
 
@@ -290,6 +290,8 @@
 
   function perderCordura(e, h, cuanto) {
     if (loco(h) || h.vida <= 0) return;
+    // Contra un jefe final la cordura sube un 30 % más despacio.
+    if (e.enemigos.some((x) => x.jefe)) cuanto = Math.max(1, Math.round(cuanto * CORDURA.factorJefe));
     h.cordura = Math.min(CORDURA.max, h.cordura + cuanto);
     if (loco(h)) anotar(e, `¡${h.nombre} pierde la cordura!`);
   }
