@@ -30,7 +30,7 @@
 #escena-mazmorra.combate, #escena-mazmorra.victoria, #escena-mazmorra.derrota { justify-content: space-between; }
 #escena-mazmorra.hallazgo { align-items: center; }
 
-.puerta { height: 92%; flex: 1; max-width: 280px; display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; background: rgba(0,0,0,.35); color: var(--papel); border: 3px solid transparent; transition: .15s; }
+.puerta { height: 92%; flex: 1; max-width: 400px; display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; background: rgba(0,0,0,.35); color: var(--papel); border: 3px solid transparent; transition: .15s; }
 .puerta .arte { flex: 1; }
 .puerta .arte img, .luchador .arte img { position: absolute; bottom: 0; width: 100%; height: 100%; object-fit: contain; object-position: bottom; }
 .puerta .icono { align-self: center; }
