@@ -46,7 +46,7 @@ const HEROES = [
       { nombre: 'Plegaria sanadora', desde: [2, 3, 4], dato: 'Cura 8–11', texto: 'Restaura la vida de un aliado.' , fx: { t: 'aliado', cura: [8, 11] } },
       { nombre: 'Incienso purificador', desde: [1, 2, 3, 4], dato: 'Apoyo', texto: 'Limpia venenos y cura un poco a todo el grupo.' , fx: { t: 'grupo', limpia: true, cura: [2, 4] } },
       { nombre: 'Escudo de luz', desde: [1, 2, 3, 4], dato: 'Defensa', texto: 'Envuelve a un aliado en una barrera que absorbe el próximo daño.' , fx: { t: 'aliado', escudo: 1 } },
-      { nombre: 'Milagro', super: true, desde: [1, 2, 3, 4], dato: 'Supremo', texto: 'Una luz absoluta: levanta a los caídos con el 40 % de su vida y cura 12–16 a todo el grupo, lo limpia de venenos y le da un escudo.', fx: { t: 'grupo', revive: true, cura: [12, 16], limpia: true, escudo: 1 } },
+      { nombre: 'Milagro', super: true, alFondo: true, desde: [1, 2, 3, 4], dato: 'Supremo', texto: 'Solo se puede usar desde el último puesto, al fondo, lejos de los enemigos. Una luz absoluta: levanta a los caídos con el 40 % de su vida y cura 12–16 a todo el grupo, lo limpia de venenos y le da un escudo.', fx: { t: 'grupo', revive: true, cura: [12, 16], limpia: true, escudo: 1 } },
     ],
   },
   {

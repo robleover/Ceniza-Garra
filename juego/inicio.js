@@ -125,10 +125,15 @@ function crearCartas() {
   }));
 }
 
+// El nombre se recuerda en este navegador (localStorage); si está bloqueado, simplemente no se guarda.
+const CLAVE_NOMBRE = 'ceniza-garra:nombre';
+try { $('nombre').value = localStorage.getItem(CLAVE_NOMBRE) || ''; } catch { /* sin almacenamiento */ }
+
 $('form-nombre').onsubmit = (evento) => {
   evento.preventDefault();
   jugador = $('nombre').value.trim();
   if (!jugador) return;
+  try { localStorage.setItem(CLAVE_NOMBRE, jugador); } catch { /* sin almacenamiento */ }
   $('saludo').textContent = `${jugador}, elige a tus héroes`;
   mostrar('pantalla-heroes');
   describir(enVista);

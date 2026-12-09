@@ -860,6 +860,7 @@
     const actor = unidad(e, e.turno);
     if (ataque.super && actor.super < SUPER.max) return `Carga ${actor.super}/${SUPER.max}`;
     if (actor.recargas[ataque.nombre] > 0) return 'Recargando';
+    if (ataque.alFondo && puesto(e, actor) !== vivos(e.heroes).length) return 'Solo desde el último puesto, al fondo';
     if (!ataque.desde.includes(puesto(e, actor))) return `Solo desde el puesto ${ataque.desde.join(', ')}`;
     if (!['yo', 'grupo'].includes(ataque.fx.t) && !objetivos(e, ataque).length) return 'Nadie a su alcance';
     return null;

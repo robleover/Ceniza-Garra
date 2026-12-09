@@ -413,6 +413,22 @@ test('el supremo se carga con turnos y golpes, se gasta al usarlo y Milagro leva
   M.usar(e2, milagro);
   assert.ok(otro.vida > 0, 'Milagro levanta al caído');
   assert.strictEqual(david.super <= 15, true);
+
+  // Milagro solo se usa desde el último puesto, al fondo.
+  const e3 = M.crearPartida(grupo, () => 0.5);
+  M.entrar(e3, 0);
+  const d3 = e3.heroes.find((x) => x.id === 'david');
+  d3.super = 100;
+  e3.turno = 'david';
+  const m3 = d3.ataques.find((a) => a.nombre === 'Milagro');
+  const ultimo = e3.heroes.filter((h) => h.vida > 0).length;
+  const listo = () => { d3.super = 100; e3.turno = 'david'; };
+  while (M.puesto(e3, d3) > 1) { listo(); M.mover(e3, 'david', -1); } // al frente
+  listo();
+  assert.match(M.bloqueo(e3, m3), /último puesto/);
+  while (M.puesto(e3, d3) < ultimo) { listo(); M.mover(e3, 'david', 1); }
+  listo();
+  assert.strictEqual(M.bloqueo(e3, m3), null);
 });
 
 test('el especial del jefe se carga al azar y se lanza al llenarse: furia del Minotauro y Maremoto', () => {
