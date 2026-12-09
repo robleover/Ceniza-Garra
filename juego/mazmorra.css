@@ -5,6 +5,12 @@
 .entrada .arte img { width: 100%; height: 100%; object-fit: cover; }
 .entrada strong, .entrada small { display: block; padding: 4px 12px; }
 .entrada strong { font-size: 1.5rem; }
+/* Mazmorra aún no disponible: se ve en gris y no se puede elegir. */
+.entrada.proximamente { cursor: not-allowed; }
+.entrada.proximamente:hover { box-shadow: none; }
+.entrada.proximamente .arte { position: relative; }
+.entrada.proximamente .arte img { filter: grayscale(1) brightness(.55); }
+.entrada.proximamente .sello { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-6deg); padding: 6px 18px; font-size: 1.6rem; letter-spacing: .08em; text-transform: uppercase; color: var(--oro); background: rgba(0,0,0,.75); border: 3px solid var(--oro); }
 
 .arte { display: flex; align-items: flex-end; justify-content: center; min-height: 0; position: relative; }
 .arte img { max-width: 100%; max-height: 100%; }
