@@ -216,3 +216,19 @@ body.quieto .arte img, body.quieto .orbe, body.quieto .objetivo, body.quieto .am
 .loco .placa { border-color: #7a2bb5; }
 .pestanas { display: flex; flex-wrap: wrap; gap: 8px; }
 .pestanas .activa { outline: 3px solid var(--oro); }
+
+/* Supremos y especiales de jefe */
+.titulo-supremo { font: clamp(2.6rem, 9vw, 7rem) "New Rocker", Georgia, serif; white-space: nowrap; color: #fff; letter-spacing: .04em; text-shadow: 0 0 18px var(--color), 0 0 48px var(--color), 5px 5px 0 #000; }
+.fx-barra { transform-origin: 50% 50%; border-radius: 4px; box-shadow: 0 0 12px 2px rgba(255,255,255,.55); }
+.fx-onda { width: 120px; height: 120px; border-radius: 50%; border: 10px solid var(--color); background: radial-gradient(circle, rgba(255,255,255,.35), transparent 70%); box-shadow: 0 0 40px var(--color); }
+.fx-alma { width: 22px; height: 30px; border-radius: 50% 50% 40% 40%; background: radial-gradient(circle at 50% 35%, #fff, var(--color) 60%, transparent 75%); box-shadow: 0 0 16px 4px var(--color); }
+.fx-haz { width: 90px; background: linear-gradient(90deg, transparent, var(--color), #fff, var(--color), transparent); box-shadow: 0 0 40px 10px var(--color); opacity: .9; }
+.fx-mira { font: 4rem/1 Georgia, serif; text-shadow: 0 0 10px #000, 0 0 18px currentColor; }
+.fx-llama { width: 160px; height: 160px; border-radius: 50%; background: radial-gradient(circle, #fff3b0 0%, #ff7a1a 40%, #c1121f 70%, transparent 75%); }
+.fx-marea { width: 100vw; height: 55vh; top: auto !important; bottom: 0; background: linear-gradient(180deg, rgba(127,216,255,0) 0%, rgba(40,130,200,.55) 25%, rgba(10,60,130,.8) 100%); }
+
+/* Jefe que ya lanzó su Furia: queda con un resplandor rojo permanente */
+.luchador.enfurecido .arte img { filter: drop-shadow(0 0 10px #ff3b2f) drop-shadow(0 0 26px #b3140f); }
+.cordura.especial-jefe .barra-cordura > div { background: #6f3fbf; }
+.cordura.especial-jefe.lista { color: #6f3fbf; }
+.cordura.especial-jefe.lista .barra-cordura > div { background: #a066ff; box-shadow: 0 0 8px #a066ff; }

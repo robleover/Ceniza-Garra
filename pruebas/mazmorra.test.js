@@ -414,3 +414,45 @@ test('el supremo se carga con turnos y golpes, se gasta al usarlo y Milagro leva
   assert.ok(otro.vida > 0, 'Milagro levanta al caído');
   assert.strictEqual(david.super <= 15, true);
 });
+
+test('el especial del jefe se carga al azar y se lanza al llenarse: furia del Minotauro y Maremoto', () => {
+  const grupo = HEROES.slice(0, 4).map((h) => ({ ...h, stats: { ...h.stats, vida: 500 } }));
+  const jefeEn = (mazmorra, tipo) => {
+    const e = M.crearPartida(grupo, () => 0.1, mazmorra);
+    e.fase = 'combate';
+    e.enemigos = [{ ...M.ENEMIGOS[tipo], id: 'jefe', tipo, vida: 900, max: 900, fuerza: 0, marca: 0, ciego: 0, aturdido: false, veneno: null, turnos: 0, danoMult: 1, especial: 0 }];
+    e.pausas = true;
+    return e;
+  };
+  const turnosHasta = (e, suceso) => {
+    let n = 0;
+    while (!e.especiales.length && n < 20) { e.pendiente = 'jefe'; e.cola = ['jefe']; M.turnoRival(e); n += 1; }
+    return n;
+  };
+  // Con el azar al mínimo tarda 9 turnos; con el máximo, 5. Nunca menos de 5 ni más de 9.
+  let e = jefeEn('minotauro', 'minotauro');
+  e.azar = () => 0.99;
+  assert.strictEqual(turnosHasta(e), 5);
+  e = jefeEn('minotauro', 'minotauro');
+  e.azar = () => 0;
+  assert.strictEqual(turnosHasta(e), 9);
+
+  // Furia: +20 % de daño permanente, y se nota en los golpes.
+  e = jefeEn('minotauro', 'minotauro');
+  e.azar = () => 0.99;
+  turnosHasta(e);
+  assert.strictEqual(e.especiales[0].tipo, 'furia');
+  assert.strictEqual(e.enemigos[0].danoMult, 1.2);
+  assert.strictEqual(e.enemigos[0].especial, 0, 'la carga se reinicia');
+
+  // Maremoto: cada héroe pierde el 20 % de su vida actual.
+  e = jefeEn('atlantida', 'rey-triton');
+  e.heroes[0].vida = 300;
+  e.azar = () => 0.99;
+  e.enemigos[0].especial = 90; // a punto de llenarse
+  turnosHasta(e);
+  assert.strictEqual(e.especiales[0].tipo, 'maremoto');
+  assert.strictEqual(e.heroes[0].vida, 240);
+  assert.strictEqual(e.heroes[1].vida, 400);
+  assert.ok(e.registro.some((t) => /Maremoto/.test(t)));
+});

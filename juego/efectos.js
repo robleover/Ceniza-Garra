@@ -1,7 +1,7 @@
 // Animaciones con GSAP. Solo cambian lo que se ve: las reglas viven en mazmorra-motor.js.
 const Efectos = (() => {
   const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const ajustes = { temblor: !quieto, movimiento: !quieto };
+  const ajustes = { temblor: !quieto, movimiento: !quieto, destellos: !quieto };
   let trauma = 0;
 
   const capa = document.createElement('div');
@@ -181,5 +181,196 @@ const Efectos = (() => {
     }, 620);
   }
 
-  return { ajustes, preparar, herir, sanar, anillo, centro, sacudir, foto, caer, titulo, aparecer, cruzar, movido };
+  // ---- Supremos y especiales de jefe ---------------------------------------------------
+  // Solo es presentación: las reglas ya se resolvieron en el motor. Todo respeta "reducir movimiento".
+  const FX = Object.freeze({
+    introMs: 1600,        // pausa con la pantalla oscurecida y el nombre en grande
+    introQuietoMs: 800,   // con "reducir movimiento": solo el cartel, sin temblor ni destellos
+    oscuro: 0.62,         // opacidad de la pantalla oscurecida
+    sacudidaIntro: 1,     // trauma al caer el nombre
+    sacudidaImpacto: 0.9, // trauma del golpe final de un supremo
+    destello: 0.5,        // opacidad del destello (uno por intro y uno por efecto, a más de 1 s entre ellos)
+    cortes: 3,            // tajos de Mil cortes por enemigo
+    almas: 4,             // almas de Legión de almas por enemigo
+    lluvia: 5,            // disparos de Cacería total por enemigo
+    llamas: 26,           // chispas de Inferno
+    estelas: 4,           // imágenes residuales de Furia sin freno
+  });
+
+  function flash(color, opacidad = FX.destello) {
+    if (!ajustes.destellos) return;
+    const d = pieza('destello', 0, 0);
+    gsap.set(d, { xPercent: 0, yPercent: 0 });
+    d.style.background = color;
+    gsap.fromTo(d, { opacity: opacidad }, { opacity: 0, duration: 0.35, onComplete: quitar(d) });
+  }
+
+  // Cartel de un supremo o de un especial de jefe. Devuelve cuántos ms esperar antes de resolver.
+  function intro(nombre, color) {
+    const t = pieza('titulo-supremo', window.innerWidth / 2, window.innerHeight * 0.42, nombre);
+    t.style.setProperty('--color', color);
+    if (!ajustes.movimiento) {
+      gsap.timeline({ onComplete: quitar(t) }).fromTo(t, { opacity: 0 }, { opacity: 1, duration: 0.2 }).to(t, { opacity: 0, duration: 0.3 }, '+=0.3');
+      return FX.introQuietoMs;
+    }
+    const negro = pieza('destello', 0, 0);
+    gsap.set(negro, { xPercent: 0, yPercent: 0, opacity: 0 });
+    negro.style.background = '#000';
+    gsap.timeline({ onComplete: () => { t.remove(); negro.remove(); } })
+      .to(negro, { opacity: FX.oscuro, duration: 0.25 })
+      .fromTo(t, { scale: 3.2, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.3, ease: 'power3.in' }, 0.15)
+      .call(() => { sacudir(FX.sacudidaIntro); flash(color); })
+      .to(t, { scale: 1.07, duration: 0.8, ease: 'none' })
+      .to([t, negro], { opacity: 0, duration: 0.3 });
+    return FX.introMs;
+  }
+
+  const azar = (a, b) => a + Math.random() * (b - a);
+  const barra = (x, y, ancho, alto, fondo, angulo = 0) => {
+    const b = pieza('fx-barra', x, y);
+    Object.assign(b.style, { width: `${ancho}px`, height: `${alto}px`, background: fondo });
+    gsap.set(b, { rotation: angulo });
+    return b;
+  };
+
+  const EFECTOS_SUPREMOS = {
+    'Baluarte sagrado': ({ actor, aliados, color }) => {
+      const ola = pieza('fx-onda', centro(actor).x, centro(actor).y);
+      ola.style.setProperty('--color', color);
+      gsap.fromTo(ola, { scale: 0.3, opacity: 0.9 }, { scale: 16, opacity: 0, duration: 1.2, ease: 'power2.out', onComplete: quitar(ola) });
+      aliados.map(centro).forEach((c, i) => gsap.delayedCall(0.15 + i * 0.12, () => { anillo(c, color); chispas(c, color, 12); }));
+    },
+    'Mil cortes': ({ enemigos, color }) => {
+      enemigos.forEach((en, i) => {
+        const c = centro(en);
+        for (let k = 0; k < FX.cortes; k++) {
+          const tajo = barra(c.x + azar(-30, 30), c.y + azar(-40, 40), 280, 5, `linear-gradient(90deg, transparent, #fff, ${color}, transparent)`, (k % 2 ? 1 : -1) * azar(20, 55));
+          gsap.timeline({ delay: i * 0.05 + k * 0.09, onComplete: quitar(tajo) })
+            .fromTo(tajo, { scaleX: 0, opacity: 1 }, { scaleX: 1, duration: 0.08, ease: 'power2.out' })
+            .call(() => chispas(c, color, 5))
+            .to(tajo, { opacity: 0, duration: 0.25 });
+        }
+      });
+    },
+    'Legión de almas': ({ enemigos, color }) => {
+      enemigos.forEach((en, i) => {
+        const c = centro(en);
+        for (let k = 0; k < FX.almas; k++) {
+          const alma = pieza('fx-alma', c.x + azar(-220, 220), window.innerHeight + 30);
+          alma.style.setProperty('--color', color);
+          const medio = { x: c.x + azar(-90, 90), y: (window.innerHeight + c.y) / 2 };
+          gsap.timeline({ delay: i * 0.08 + k * 0.1, onComplete: quitar(alma) })
+            .to(alma, { x: medio.x, y: medio.y, duration: 0.45, ease: 'sine.out' })
+            .to(alma, { x: c.x, y: c.y, scale: 1.5, duration: 0.35, ease: 'power2.in' })
+            .call(() => chispas(c, color, 6))
+            .to(alma, { opacity: 0, duration: 0.15 });
+        }
+      });
+    },
+    'Milagro': ({ aliados, color }) => {
+      aliados.forEach((a, i) => {
+        const c = centro(a);
+        const haz = pieza('fx-haz', c.x, 0);
+        haz.style.setProperty('--color', color);
+        gsap.set(haz, { yPercent: 0, height: c.y + 60 });
+        gsap.timeline({ delay: i * 0.15, onComplete: quitar(haz) })
+          .fromTo(haz, { scaleX: 0, opacity: 0 }, { scaleX: 1, opacity: 1, duration: 0.25, ease: 'power2.out' })
+          .call(() => { anillo(c, color); chispas(c, color, 14); })
+          .to(haz, { opacity: 0, duration: 0.6 }, '+=0.25');
+      });
+    },
+    'Cacería total': ({ enemigos, color }) => {
+      enemigos.forEach((en, i) => {
+        const c = centro(en);
+        for (let k = 0; k < FX.lluvia; k++) {
+          const tiro = barra(c.x + azar(-170, -60), -50, 70, 4, `linear-gradient(90deg, transparent, ${color}, #fff)`, 62);
+          const meta = { x: c.x + azar(-40, 40), y: c.y + azar(-30, 30) };
+          gsap.timeline({ delay: i * 0.06 + k * 0.07, onComplete: quitar(tiro) })
+            .to(tiro, { x: meta.x, y: meta.y, duration: 0.22, ease: 'power1.in' })
+            .call(() => chispas(meta, color, 3))
+            .to(tiro, { opacity: 0, duration: 0.05 });
+        }
+        const mira = pieza('fx-mira', c.x, c.y, '✛');
+        mira.style.color = color;
+        gsap.timeline({ delay: 0.3 + i * 0.06, onComplete: quitar(mira) })
+          .fromTo(mira, { scale: 2.4, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.2, ease: 'power3.in' })
+          .to(mira, { opacity: 0, duration: 0.4 }, '+=0.5');
+      });
+    },
+    'Inferno': ({ enemigos, color }) => {
+      enemigos.forEach((en) => {
+        const c = centro(en);
+        const bola = pieza('fx-llama', c.x, c.y);
+        gsap.fromTo(bola, { scale: 0.3, opacity: 1 }, { scale: 3.4, opacity: 0, duration: 0.7, ease: 'power2.out', onComplete: quitar(bola) });
+        chispas(c, '#ffb23d', FX.llamas);
+        chispas(c, color, FX.llamas);
+      });
+      sacudir(FX.sacudidaImpacto);
+      flash('#ffb347');
+    },
+    'Furia sin freno': ({ actor, enemigos, color }) => {
+      const origen = centro(actor);
+      const f = foto(actor);
+      enemigos.forEach((en) => {
+        const c = centro(en);
+        const dx = c.x - origen.x;
+        const dy = c.y - origen.y;
+        const estela = barra(origen.x, origen.y, Math.hypot(dx, dy), 22, `linear-gradient(90deg, transparent, ${color})`, Math.atan2(dy, dx) * 180 / Math.PI);
+        gsap.set(estela, { xPercent: 0, transformOrigin: '0% 50%' });
+        gsap.timeline({ onComplete: quitar(estela) })
+          .fromTo(estela, { scaleX: 0, opacity: 1 }, { scaleX: 1, duration: 0.14, ease: 'power3.out' })
+          .call(() => chispas(c, color, 12))
+          .to(estela, { opacity: 0, duration: 0.35 });
+        if (f) {
+          for (let k = 1; k <= FX.estelas; k++) {
+            const img = new Image();
+            img.src = f.src;
+            img.className = 'fantasma';
+            Object.assign(img.style, { left: `${f.caja.left}px`, top: `${f.caja.top}px`, width: `${f.caja.width}px`, height: `${f.caja.height}px`, filter: 'sepia(1) saturate(8) hue-rotate(-30deg)', opacity: 0 });
+            capa.append(img);
+            gsap.timeline({ delay: k * 0.03, onComplete: quitar(img) })
+              .to(img, { opacity: 0.45, x: dx * (k / (FX.estelas + 1)), y: dy * (k / (FX.estelas + 1)) * 0.6, duration: 0.1 })
+              .to(img, { opacity: 0, duration: 0.3 });
+          }
+        }
+      });
+      sacudir(FX.sacudidaImpacto * 0.8);
+    },
+  };
+
+  // Efecto propio de cada supremo; si no hay uno, no pasa nada (el golpe normal ya se ve).
+  function efectoSupremo(nombre, datos) {
+    if (!ajustes.movimiento) return;
+    const hacer = EFECTOS_SUPREMOS[nombre];
+    if (hacer) hacer(datos);
+  }
+
+  // Especiales de jefe: Furia (el Minotauro) y Maremoto (el Rey Tritón).
+  function especialJefe(tipo, jefe, heroes) {
+    if (!jefe || !ajustes.movimiento) return;
+    const c = centro(jefe);
+    if (tipo === 'furia') {
+      const cuerpo = arte(jefe);
+      gsap.timeline({ onComplete: () => gsap.set(cuerpo, { clearProps: 'filter,transform' }) })
+        .to(cuerpo, { filter: 'brightness(1.5) sepia(1) saturate(7) hue-rotate(-40deg)', duration: 0.25 })
+        .to(cuerpo, { scale: 1.12, transformOrigin: '50% 100%', duration: 0.2, yoyo: true, repeat: 3 })
+        .to(cuerpo, { filter: 'brightness(1) sepia(0) saturate(1) hue-rotate(0deg)', duration: 0.4 });
+      for (let i = 0; i < 3; i++) gsap.delayedCall(i * 0.22, () => anillo(c, '#ff3b2f'));
+      chispas(c, '#ff3b2f', 34);
+      sacudir(FX.sacudidaImpacto);
+      flash('#ff3b2f', 0.4);
+    } else {
+      const marea = pieza('fx-marea', 0, 0);
+      gsap.set(marea, { xPercent: 0, yPercent: 0, y: window.innerHeight * 0.6, opacity: 1 });
+      gsap.timeline({ onComplete: quitar(marea) })
+        .to(marea, { y: 0, duration: 0.55, ease: 'power2.out' })
+        .to(marea, { x: 30, duration: 0.25, yoyo: true, repeat: 3, ease: 'sine.inOut' }, '<')
+        .to(marea, { y: window.innerHeight * 0.6, opacity: 0, duration: 0.7, ease: 'power1.in' }, '+=0.2');
+      heroes.map(centro).forEach((p, i) => gsap.delayedCall(0.4 + i * 0.08, () => chispas(p, '#7fd8ff', 12)));
+      sacudir(FX.sacudidaImpacto);
+      flash('#7fd8ff', 0.4);
+    }
+  }
+
+  return { ajustes, FX, preparar, intro, efectoSupremo, especialJefe, herir, sanar, anillo, centro, sacudir, foto, caer, titulo, aparecer, cruzar, movido };
 })();

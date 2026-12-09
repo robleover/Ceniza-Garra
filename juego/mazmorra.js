@@ -104,6 +104,7 @@ function luchador(u, enemigo) {
   if (marcable) el.classList.add('objetivo');
   if (u.vida <= 0) el.classList.add('caido');
   if (u.jefe) el.classList.add('jefe');
+  if (u.danoMult > 1) el.classList.add('enfurecido');
   el.disabled = !marcable && !enemigo;
   el.onclick = () => { if (marcable) atacar(u.id); };
 
@@ -140,6 +141,17 @@ function luchador(u, enemigo) {
     const info = u.ataques.map((a) => `${a.nombre}: desde ${a.desde.join(',')} · golpea puestos ${a.alcanza.join(',')} · ${a.dmg.join('–')}`);
     el.title = info.join('\n');
     placa.append(crear('small', 'amenaza', `golpea puesto ${[...new Set(u.ataques.flatMap((a) => a.alcanza))].sort().join(' ')}`));
+  }
+  // El especial del jefe se carga solo: la barra avisa cuándo está por llegar.
+  if (enemigo && u.jefe && u.vida > 0) {
+    const lista = u.especial >= Mazmorra.ESPECIAL.max;
+    const caja = crear('div', lista ? 'cordura especial-jefe lista' : 'cordura especial-jefe');
+    const barra = crear('div', 'barra-cordura');
+    const relleno = crear('div');
+    relleno.style.width = `${u.especial}%`;
+    barra.append(relleno);
+    caja.append(crear('span', '', `💢 ${u.especialNombre}${lista ? ' · ¡ahora!' : ''}`), barra);
+    placa.append(caja);
   }
   el.append(arte, placa);
   return el;
@@ -189,18 +201,24 @@ function atacar(objetivoId) {
   ataqueElegido = null;
   const actor = Mazmorra.unidad(partida, partida.turno);
   const ataque = actor.ataques[indice];
-  const [estilo, sonido] = ESTILOS[ataque.nombre] || ['cuerpo', 'tajo'];
+  let [estilo, sonido] = ESTILOS[ataque.nombre] || ['cuerpo', 'tajo'];
+  if (ataque.super && estilo !== 'cuerpo') estilo = 'apoyo'; // el supremo trae su propio efecto: el actor solo se concentra
   let blancos = [];
   if (objetivoId) blancos = [objetivoId];
   else if (ataque.fx.t === 'grupo') blancos = partida.heroes.filter((h) => h.vida > 0).map((h) => h.id);
   else if (ataque.fx.t === 'enemigos') blancos = Mazmorra.objetivos(partida, ataque).slice(0, ataque.fx.maximo);
-  resolver(() => Mazmorra.usar(partida, indice, objetivoId), { actor: actor.id, blancos, estilo, sonido, color: actor.color });
+  resolver(() => Mazmorra.usar(partida, indice, objetivoId), { actor: actor.id, blancos, estilo, sonido, color: actor.color, supremo: ataque.super ? ataque.nombre : null });
 }
 
 // Primero se ve el movimiento; al llegar el impacto se aplica la jugada y se muestran sus efectos.
 function resolver(jugada, golpe = {}) {
   if (preparando) return;
-  const { actor, blancos = [], estilo, sonido, color, rival } = golpe;
+  const { actor, blancos = [], estilo, sonido, color, rival, supremo, especial } = golpe;
+  // Un supremo o un especial de jefe empieza con una pausa: pantalla oscura y su nombre en grande.
+  const pausa = supremo ? Efectos.intro(supremo, color) : especial ? Efectos.intro(especial.nombre, especial.color) : 0;
+  preparando = setTimeout(() => iniciar(), pausa);
+
+  function iniciar() {
   const dobles = blancos.filter((id) => id !== actor).map(nodoDe).filter(Boolean);
   // Los apoyos brillan en quien los recibe; los ataques viajan hacia el blanco.
   const espera = actor ? Efectos.preparar(nodoDe(actor), dobles, estilo, color || '#ff4a3d', !rival) : 0;
@@ -213,11 +231,18 @@ function resolver(jugada, golpe = {}) {
     const fotos = new Map(todos.map((u) => [u.id, nodoDe(u.id) && Efectos.foto(nodoDe(u.id))]));
     const izquierda = new Map(partida.heroes.map((h) => [h.id, nodoDe(h.id)?.getBoundingClientRect().left]));
     const lineas = partida.registro.length;
+    // Los efectos propios se lanzan justo antes de aplicar la jugada, mientras las figuras siguen en su sitio.
+    if (supremo) {
+      const vivosNodos = (lista) => lista.map((u) => nodoDe(u.id)).filter(Boolean);
+      Efectos.efectoSupremo(supremo, { actor: nodoDe(actor), aliados: vivosNodos(partida.heroes), enemigos: blancos.map(nodoDe).filter(Boolean), color });
+    }
+    if (especial) Efectos.especialJefe(especial.tipo, nodoDe(actor), partida.heroes.filter((h) => h.vida > 0).map((h) => nodoDe(h.id)).filter(Boolean));
     jugada();
     pintar();
     // Si una habilidad movió a un héroe, se ve cómo se desliza y por qué.
     if (actor) partida.movidos.splice(0).forEach((m) => Efectos.movido(nodoDe(m.id), m, izquierda.get(m.id)));
     else partida.movidos.length = 0;
+    partida.especiales.length = 0; // ya se mostraron antes de aplicar la jugada
 
     let danados = 0;
     todos.forEach((u) => {
@@ -250,6 +275,7 @@ function resolver(jugada, golpe = {}) {
       $('escena-mazmorra').append(cartel);
     }
   }, espera);
+  }
 }
 
 // Si le toca a un enemigo: primero se lo señala y después actúa.
@@ -265,7 +291,11 @@ function seguirRivales() {
       const id = partida.pendiente;
       rivalAnunciado = null;
       const rival = Mazmorra.unidad(partida, id);
-      resolver(() => Mazmorra.turnoRival(partida), { actor: id, estilo: 'cuerpo', sonido: rival.base ? 'maldicion' : SONIDO_RIVAL[rival.tipo], rival: true });
+      const listo = rival.jefe && rival.especial >= Mazmorra.ESPECIAL.max;
+      resolver(() => Mazmorra.turnoRival(partida), {
+        actor: id, estilo: listo ? 'apoyo' : 'cuerpo', sonido: rival.base ? 'maldicion' : SONIDO_RIVAL[rival.tipo], rival: true,
+        especial: listo ? { tipo: rival.tipo === 'minotauro' ? 'furia' : 'maremoto', nombre: rival.especialNombre, color: rival.tipo === 'minotauro' ? '#ff3b2f' : '#7fd8ff' } : null,
+      });
     }
   }, anunciado ? PAUSA_ANUNCIO : PAUSA_ANTES);
 }

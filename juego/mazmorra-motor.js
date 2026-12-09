@@ -8,6 +8,8 @@
   // a 100 el héroe pierde 2 turnos subiendo a tomar aire y regresa con el indicador a la mitad.
   // Supremo: la quinta habilidad de cada héroe. Se carga con los turnos y los golpes recibidos, y se gasta al usarla.
   const SUPER = { max: 100, porTurno: 16, porDano: 0.1 };
+  // Ataque especial del jefe: se carga con cada turno suyo una cantidad al azar (de 5 a 9 turnos para llenarse).
+  const ESPECIAL = { max: 100, minimo: 12, maximo: 22, furia: 1.2, maremoto: 0.2 };
   const OXIGENO = { turnosPerdidos: 2, alRegresar: 50 };
   const PROFUNDO = 4; // desde este evento los enemigos usan estrategia
   const REFUERZO = 5; // desde esta ronda llegan más monstruos, cada 3 rondas
@@ -37,7 +39,7 @@
       ataques: [{ nombre: 'Colmillos', desde: [1, 2, 3], alcanza: [1, 2, 3], dmg: [4, 8], veneno: [2, 2] }] },
     arpia: { nombre: 'Arpía', icono: '🦅', vida: 17, defensa: 0, vel: 9, frente: 3,
       ataques: [{ nombre: 'Garras que arrastran', desde: [1, 2, 3, 4], alcanza: [3, 4], dmg: [3, 6], arrastra: true }] },
-    minotauro: { nombre: 'El Minotauro', icono: '🐂', vida: 190, defensa: 2, vel: 5, jefe: true, frente: 1,
+    minotauro: { nombre: 'El Minotauro', especialNombre: 'Furia', icono: '🐂', vida: 190, defensa: 2, vel: 5, jefe: true, frente: 1,
       ataques: [
         { nombre: 'Hachazo', desde: [1], alcanza: [1, 2], dmg: [12, 18] },
         { nombre: 'Cornada', desde: [1], alcanza: [3, 4], dmg: [10, 14] }] },
@@ -67,7 +69,7 @@
       ataques: [{ nombre: 'Señuelo luminoso', desde: [1, 2, 3, 4], alcanza: [1, 2, 3, 4], dmg: [2, 3], deslumbra: true }] },
     tiburon: { nombre: 'Tiburón mecánico', icono: '🦈', mazmorra: 'atlantida', vida: 22, defensa: 1, vel: 8, frente: 2,
       ataques: [{ nombre: 'Mordisco de sierra', desde: [1, 2, 3], alcanza: [1, 2], dmg: [7, 11] }] },
-    'rey-triton': { nombre: 'El Rey Tritón', icono: '👑', mazmorra: 'atlantida', vida: 190, defensa: 2, vel: 5, jefe: true, frente: 1,
+    'rey-triton': { nombre: 'El Rey Tritón', especialNombre: 'Maremoto', icono: '👑', mazmorra: 'atlantida', vida: 190, defensa: 2, vel: 5, jefe: true, frente: 1,
       ataques: [
         { nombre: 'Tridente real', desde: [1], alcanza: [1, 2], dmg: [12, 17] },
         { nombre: 'Rayo del tridente', desde: [1], alcanza: [3, 4], dmg: [9, 13] }] },
@@ -182,6 +184,7 @@
     const e = {
       azar,
       mazmorra: MAZMORRAS[mazmorra] || MAZMORRAS.minotauro, // reglas y textos de esta mazmorra
+      especiales: [],   // ataques especiales de jefe ya lanzados, para que la pantalla los muestre
       movidos: [],      // héroes cambiados de puesto por una habilidad, con su causa (la pantalla lo muestra)
       corriente: 0,     // daño extra que deja un tritón al siguiente enemigo que ataque
       evento: 0, // eventos ya superados
@@ -259,7 +262,7 @@
     // El jefe se ajusta al tamaño del grupo.
     const escala = base.jefe ? 0.35 + 0.1625 * e.heroes.length : 1;
     const vida = Math.round(base.vida * escala * DIFICULTAD);
-    return { ...base, id, tipo, vida, max: vida, fuerza: 0, marca: 0, ciego: 0, aturdido: false, veneno: null, turnos: 0 };
+    return { ...base, id, tipo, vida, max: vida, fuerza: 0, marca: 0, ciego: 0, aturdido: false, veneno: null, turnos: 0, danoMult: 1, especial: base.jefe ? 0 : null };
   }
 
   // Suma un monstruo al fondo, si queda alguno de los 4 puestos libre.
@@ -549,6 +552,7 @@
       if (!u || u.vida <= 0) continue;
       // Los héroes enloquecidos actúan solos, igual que los enemigos.
       if (e.pausas && (!u.base || descontrol(u)) && e.permitido !== u.id) {
+        if (u.jefe) cargarJefe(e, u);
         e.cola.unshift(u.id);
         e.pendiente = u.id;
         return;
@@ -566,6 +570,7 @@
       if (u.base && u.respirando > 0) { respirar(e, u); continue; }
       if (u.aturdido) {
         u.aturdido = false;
+        u.cargaHecha = false;
         anotar(e, `${u.nombre} pierde el turno.`);
         continue;
       }
@@ -591,8 +596,42 @@
     return true;
   }
 
+  // El jefe junta carga cada turno; al llenarse, en vez de atacar lanza su especial.
+  // La carga se suma una vez por turno, ya sea al anunciarlo (la pantalla necesita saberlo) o al actuar.
+  function cargarJefe(e, en) {
+    if (en.cargaHecha) return;
+    en.cargaHecha = true;
+    en.especial = Math.min(ESPECIAL.max, en.especial + entre(e.azar, [ESPECIAL.minimo, ESPECIAL.maximo]));
+  }
+
+  function especialDelJefe(e, en) {
+    cargarJefe(e, en);
+    en.cargaHecha = false;
+    if (en.especial < ESPECIAL.max) return false;
+    en.especial = 0;
+    if (en.tipo === 'minotauro') {
+      en.danoMult = Math.round(en.danoMult * ESPECIAL.furia * 100) / 100;
+      e.especiales.push({ id: en.id, tipo: 'furia' });
+      anotar(e, `Furia del Minotauro: sus ojos se inyectan de rojo y su daño aumenta un 20 % para siempre (x${en.danoMult}).`);
+    } else {
+      e.especiales.push({ id: en.id, tipo: 'maremoto' });
+      anotar(e, 'Maremoto: el Rey Tritón levanta una ola gigante que golpea a todo el grupo.');
+      vivos(e.heroes).forEach((h) => {
+        const dano = Math.max(1, Math.round(h.vida * ESPECIAL.maremoto));
+        h.vida = Math.max(0, h.vida - dano);
+        e.marcas.herido = true;
+        perderCordura(e, h, Math.ceil(dano * CORDURA.porDano));
+        cargarSuper(h, Math.ceil(dano * SUPER.porDano));
+        anotar(e, `El maremoto arrastra a ${h.nombre}: ${dano} (el 20 % de su vida actual).`);
+        if (h.vida === 0) anotar(e, `${h.nombre} cae.`);
+      });
+    }
+    return true;
+  }
+
   function turnoEnemigo(e, en) {
     en.turnos += 1;
+    if (en.jefe && especialDelJefe(e, en)) return;
     if (en.cura) {
       const herido = vivos(e.enemigos).find((x) => x.vida < x.max - 5);
       if (herido && e.azar() < 0.5) {
@@ -750,7 +789,7 @@
     const presa = marino && objetivo.atrapado > 0 ? 2 : 0;
     const luz = marino && objetivo.deslumbrado && hayLinterna(e) ? 3 : 0;
     const frenesi = en.tipo === 'tiburon' && objetivo.vida < objetivo.max / 2 ? 4 : 0;
-    const golpe = Math.round((entre(e.azar, ataque.dmg) + en.fuerza + corriente + remate + presa + luz + frenesi) * DIFICULTAD);
+    const golpe = Math.round((entre(e.azar, ataque.dmg) + en.fuerza + corriente + remate + presa + luz + frenesi) * DIFICULTAD * (en.danoMult || 1));
     const dano = Math.max(1, golpe - Math.floor(Math.max(0, valor(objetivo, 'defensa')) / 3));
     objetivo.vida = Math.max(0, objetivo.vida - dano);
     e.marcas.herido = true;
@@ -914,7 +953,7 @@
     if (fx.trampa) { b.trampa = fx.trampa; anotar(e, `${b.nombre} tiende una red: ${fx.trampa} de daño al próximo atacante.`); }
   }
 
-  const Mazmorra = { CORDURA, SUPER, OXIGENO, MAZMORRAS, DIFICULTAD, CONTINUOS, EVENTOS, ENEMIGOS, crearPartida, entrar, continuar, usar, puntaje, turnoRival, mover, pasar, puesto, linea, bloqueo, objetivos, sinObjetivo, unidad, valor };
+  const Mazmorra = { CORDURA, SUPER, ESPECIAL, OXIGENO, MAZMORRAS, DIFICULTAD, CONTINUOS, EVENTOS, ENEMIGOS, crearPartida, entrar, continuar, usar, puntaje, turnoRival, mover, pasar, puesto, linea, bloqueo, objetivos, sinObjetivo, unidad, valor };
   if (typeof module !== 'undefined') module.exports = Mazmorra;
   else global.Mazmorra = Mazmorra;
 })(this);
