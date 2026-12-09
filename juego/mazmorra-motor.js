@@ -643,7 +643,7 @@
     if (fx.trampa) { b.trampa = fx.trampa; anotar(e, `${b.nombre} tiende una red: ${fx.trampa} de daño al próximo atacante.`); }
   }
 
-  const Mazmorra = { CONTINUOS, EVENTOS, ENEMIGOS, crearPartida, entrar, continuar, usar, puntaje, turnoRival, mover, pasar, puesto, linea, bloqueo, objetivos, sinObjetivo, unidad, valor };
+  const Mazmorra = { DIFICULTAD, CONTINUOS, EVENTOS, ENEMIGOS, crearPartida, entrar, continuar, usar, puntaje, turnoRival, mover, pasar, puesto, linea, bloqueo, objetivos, sinObjetivo, unidad, valor };
   if (typeof module !== 'undefined') module.exports = Mazmorra;
   else global.Mazmorra = Mazmorra;
 })(this);

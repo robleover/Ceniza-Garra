@@ -6,6 +6,7 @@
   <title>Ceniza &amp; Garra</title>
   <link rel="stylesheet" href="inicio.css">
   <link rel="stylesheet" href="mazmorra.css">
+  <link rel="stylesheet" href="bestiario.css">
   <link rel="stylesheet" href="movil.css">
 </head>
 <body>
@@ -24,7 +25,10 @@
     <header>
       <h2 id="saludo"></h2>
       <p><span class="con-raton">Pasa sobre un héroe para conocerlo. Haz clic para sumarlo: máximo 4.</span><span class="con-dedo">Toca un héroe para conocerlo y súmalo con el botón: máximo 4.</span></p>
-      <button type="button" id="como-jugar">❓ Cómo jugar</button>
+      <div id="botones-guia">
+        <button type="button" id="como-jugar">❓ Cómo jugar</button>
+        <button type="button" id="ver-bestiario">📖 Bestiario</button>
+      </div>
     </header>
     <div id="lista"></div>
     <aside id="ficha" aria-live="polite"></aside>
@@ -87,6 +91,11 @@
     </div>
   </dialog>
 
+  <dialog id="bestiario" aria-label="Bestiario">
+    <div class="ayuda-cabecera"><h2>Bestiario</h2><button type="button" id="cerrar-bestiario">✕ Cerrar</button></div>
+    <div id="bestia-cuerpo"><div id="bestia-lista"></div><article id="bestia-ficha" aria-live="polite"></article></div>
+  </dialog>
+
   <script src="lib/gsap.min.js"></script>
   <script src="sonido.js"></script>
   <script src="efectos.js"></script>
@@ -96,5 +105,6 @@
   <script src="mazmorra.js"></script>
   <script src="tabla.js"></script>
   <script src="opciones.js"></script>
+  <script src="bestiario.js"></script>
 </body>
 </html>

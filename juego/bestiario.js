@@ -1,0 +1,68 @@
+// Bestiario: las cifras salen de las reglas, así siempre coinciden con el combate.
+(() => {
+  const { ENEMIGOS, DIFICULTAD, CONTINUOS } = Mazmorra;
+  const FICHAS = {
+    esqueleto: ['Guerreros que nunca hallaron la salida.', ['No muerto: el Tajo consagrado le hace más daño.', 'Desde el 5.º evento surge de los huesos una vez, con la mitad de su vida, salvo que lo remate el Tajo consagrado.']],
+    arana: ['Cazan en la oscuridad y caen sobre los de atrás.', ['Envenena el 30 % de las veces; con la Madre araña viva, el 85 %.']],
+    sectario: ['Adora al toro y mantiene en pie a los suyos.', ['A veces cura 6 de vida a un aliado herido en lugar de atacar.', 'Su fuego no sirve si queda al frente: usa una daga débil.']],
+    golem: ['Un trozo del propio laberinto que echó a andar.', ['Mucha vida y defensa. Es el muro que protege a los de atrás.']],
+    goblin: ['Pequeños, ruidosos y nunca vienen con las manos vacías.', ['Jauría: +2 de daño junto a otro goblin o a su jefe.', 'Entra en pánico y pierde el turno si cae su jefe.']],
+    'jefe-goblin': ['Corona de chatarra y la voz más fuerte del clan.', ['Cada 3 turnos llama a un goblin, si hay un puesto libre.', '+2 de daño por cada goblin en juego.', 'Si muere, sus goblins pierden el turno.']],
+    'chaman-goblin': ['Llega solo. No lo estará por mucho tiempo.', ['Al empezar el combate invoca 3 aliados al azar.', 'A veces cura 7 de vida a un aliado herido.']],
+    sepulturero: ['Entierra a unos y desentierra a otros.', ['Cada 2 turnos excava un esqueleto, si hay un puesto libre.']],
+    'madre-arana': ['Su lomo está cubierto de huevos.', ['Cada 3 turnos nace una cría, si hay un puesto libre.', 'Mientras viva, las arañas pequeñas casi siempre envenenan.']],
+    arpia: ['Se lanza desde el techo y rompe tu formación.', ['Arrastra al frente a quien golpea.', '+2 de daño por cada otra arpía.']],
+    minotauro: ['El dueño del laberinto. Te estaba esperando.', ['Es tan grande que cualquier alcance lo toca.', 'Cada 3 turnos embiste a todo el grupo y manda al fondo a quien iba delante.', 'Cada 4 turnos brama y gana 1 de daño.', 'Es muy difícil aturdirlo.']],
+  };
+
+  const dano = (d) => d.map((x) => Math.round(x * DIFICULTAD)).join('–');
+  const puestos = (l) => (l.length === 4 ? 'cualquiera' : l.join(', '));
+  const imagen = (tipo) => dibujo(`img/minotauro/${tipo}.png`, ENEMIGOS[tipo].icono, ENEMIGOS[tipo].nombre);
+
+  function ver(tipo) {
+    const en = ENEMIGOS[tipo];
+    const [lema, habilidades] = FICHAS[tipo];
+    const vida = en.jefe
+      ? `${[0.5125, 1].map((f) => Math.round(en.vida * f * DIFICULTAD)).join(' a ')} (según tu grupo)`
+      : Math.round(en.vida * DIFICULTAD);
+
+    const stats = crear('dl', 'bestia-stats');
+    [['Vida', vida], ['Defensa', en.defensa], ['Velocidad', en.vel]].forEach(([k, v]) => stats.append(crear('dt', '', k), crear('dd', '', v)));
+
+    const ataques = crear('ul', 'ataques');
+    en.ataques.forEach((a) => {
+      const li = crear('li');
+      li.append(crear('strong', '', a.nombre), crear('em', '', `${dano(a.dmg)} de daño`),
+        crear('small', '', `Desde puestos: ${puestos(a.desde)} · Golpea a tus puestos: ${puestos(a.alcanza)}`));
+      if (a.veneno) li.append(crear('span', '', `Puede dejar ${CONTINUOS[a.clase || 'veneno']}: ${a.veneno[0]} por turno durante ${a.veneno[1]} turnos.`));
+      ataques.append(li);
+    });
+
+    const lista = crear('ul', 'bestia-habilidades');
+    lista.append(...habilidades.map((t) => crear('li', '', t)));
+
+    const ficha = $('bestia-ficha');
+    ficha.replaceChildren(imagen(tipo), crear('h3', '', en.nombre), crear('p', 'epica', lema), stats,
+      crear('h4', '', 'Habilidades'), lista, crear('h4', '', 'Ataques'), ataques,
+      crear('p', 'bestia-nota', 'El daño es antes de restar tu defensa.'));
+    ficha.scrollTop = 0;
+    $('bestia-lista').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.tipo === tipo));
+  }
+
+  $('bestia-lista').append(...Object.keys(ENEMIGOS).map((tipo) => {
+    const b = crear('button', 'bestia');
+    b.type = 'button';
+    b.dataset.tipo = tipo;
+    b.append(imagen(tipo), crear('strong', '', ENEMIGOS[tipo].nombre));
+    b.onclick = () => {
+      ver(tipo);
+      // En celular la ficha queda debajo de la lista.
+      if (matchMedia('(max-width: 700px)').matches) $('bestia-ficha').scrollIntoView({ block: 'start' });
+    };
+    return b;
+  }));
+
+  $('ver-bestiario').onclick = () => { $('bestiario').showModal(); ver('esqueleto'); $('bestia-cuerpo').scrollTop = 0; };
+  $('cerrar-bestiario').onclick = () => $('bestiario').close();
+  $('bestiario').onclick = (e) => { if (e.target === $('bestiario')) $('bestiario').close(); };
+})();
