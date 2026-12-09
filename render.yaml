@@ -1,0 +1,7 @@
+# Sitio estático en Render: publica la carpeta juego/ tal cual, sin compilar.
+services:
+  - type: web
+    name: ceniza-garra
+    runtime: static
+    buildCommand: echo "sin compilacion"
+    staticPublishPath: ./juego
