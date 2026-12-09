@@ -29,7 +29,7 @@ const HEROES = [
     stats: { vida: 26, daño: 7, defensa: 4, velocidad: 4, poder: 10 },
     ataques: [
       { nombre: 'Fuego fatuo', desde: [1, 2, 3, 4], alcanza: [1, 2, 3, 4], dato: '6–9 de daño', texto: 'Llama espectral que atraviesa cualquier armadura.' , fx: { t: 'enemigo', dmg: [6, 9], perfora: true } },
-      { nombre: 'Levantar caídos', desde: [1, 2, 3, 4], dato: 'Invocación', texto: 'Alza un siervo de hueso que recibe los próximos dos golpes contra el grupo.' , fx: { t: 'yo', siervo: 2, recarga: 2 } },
+      { nombre: 'Levantar caídos', desde: [1, 2, 3, 4], dato: 'Una vez por partida', texto: 'Alza a un héroe caído como zombi, con la mitad de su vida, para que siga luchando.', fx: { t: 'aliado', revivir: 0.5 } },
       { nombre: 'Marchitar', desde: [2, 3, 4], alcanza: [2, 3, 4], dato: '3 por turno', texto: 'Maldición que consume al enemigo durante tres turnos.' , fx: { t: 'enemigo', veneno: [3, 3] } },
       { nombre: 'Cosecha de almas', desde: [1, 2, 3], alcanza: [1, 2], dato: '5–7 + cura', texto: 'Arranca vida al enemigo y la devuelve a Zukoht.' , fx: { t: 'enemigo', dmg: [5, 7], drena: true } },
     ],

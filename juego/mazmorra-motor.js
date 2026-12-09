@@ -2,7 +2,6 @@
 (function (global) {
   const EVENTOS = 10; // eventos antes del jefe
   const DIFICULTAD = 1.15; // multiplica la vida y el daño de los enemigos
-  const DESCANSO = 0.4; // parte de la vida que se recupera al ganar un combate
   const PROFUNDO = 4; // desde este evento los enemigos usan estrategia
   const REFUERZO = 5; // desde esta ronda llegan más monstruos, cada 3 rondas
 
@@ -70,7 +69,7 @@
       turno: null,
       pausas: false,    // si es true, cada turno enemigo espera a que la pantalla llame a turnoRival()
       pendiente: null,  // enemigo que está por actuar
-      siervo: 0,
+      revivio: false, // Levantar caídos se usa una sola vez por partida
       registro: [],
       // Lo que se va anotando para el puntaje.
       marcas: { enemigos: 0, golems: 0, bajas: false, intocable: false, maldiciones: 0, turnosJefe: 0, golpeFinal: 0, herido: false },
@@ -193,7 +192,6 @@
 
   function empezarCombate(e, tipos) {
     e.fase = 'combate';
-    e.siervo = 0;
     e.marcas.herido = false;
     e.ronda = 0;
     e.enemigos = tipos.slice().sort((x, y) => ENEMIGOS[x].frente - ENEMIGOS[y].frente)
@@ -312,15 +310,14 @@
       contar(e);
       if (!jefe && !e.marcas.herido) e.marcas.intocable = true;
       e.heroes.forEach((h) => {
-        const vida = h.vida > 0 ? Math.min(h.max, h.vida + Math.ceil(h.max * DESCANSO)) : 0;
-        Object.assign(h, limpio(), { vida });
+        Object.assign(h, limpio()); // la vida no se recupera entre fases
       });
       if (jefe) {
         e.fase = 'victoria';
         anotar(e, 'El Minotauro se desploma. El laberinto, por fin, calla.');
       } else {
         e.fase = 'hallazgo';
-        e.hallazgo = { tipo: 'triunfo', titulo: 'Victoria', texto: 'Toman aliento: los que siguen en pie recuperan algo de vida.' };
+        e.hallazgo = { tipo: 'triunfo', titulo: 'Victoria', texto: 'Siguen adelante con sus heridas: aquí nadie se recupera solo.' };
       }
       return true;
     }
@@ -431,11 +428,6 @@
       trampero.trampa = 0;
       if (en.vida <= 0) return;
     }
-    if (e.siervo > 0) {
-      e.siervo -= 1;
-      anotar(e, `El siervo de hueso recibe el golpe de ${en.nombre}.`);
-      return;
-    }
     if (objetivo.protege > 0) {
       const p = unidad(e, objetivo.protector);
       objetivo.protege -= 1;
@@ -465,6 +457,7 @@
   function objetivos(e, ataque) {
     const t = ataque.fx.t;
     if (t === 'enemigo' || t === 'enemigos') return vivos(e.enemigos).filter((x) => alAlcance(e, x, ataque.alcanza)).map((x) => x.id);
+    if (ataque.fx.revivir) return e.heroes.filter((h) => h.vida <= 0).map((h) => h.id);
     if (t === 'aliado') return vivos(e.heroes).filter((h) => !ataque.fx.proteger || h.id !== e.turno).map((h) => h.id);
     return [];
   }
@@ -474,6 +467,8 @@
   function bloqueo(e, ataque) {
     const actor = unidad(e, e.turno);
     if (actor.recargas[ataque.nombre] > 0) return 'Recargando';
+    if (ataque.fx.revivir && e.revivio) return 'Ya se usó en esta partida';
+    if (ataque.fx.revivir && !objetivos(e, ataque).length) return 'Nadie ha caído';
     if (!ataque.desde.includes(puesto(e, actor))) return `Solo desde el puesto ${ataque.desde.join(', ')}`;
     if (!['yo', 'grupo'].includes(ataque.fx.t) && !objetivos(e, ataque).length) return 'Nadie a su alcance';
     return null;
@@ -530,7 +525,12 @@
     if (fx.escudo) b.escudo = fx.escudo;
     if (fx.proteger) { b.protector = actor.id; b.protege = fx.proteger; }
     if (fx.trampa) b.trampa = fx.trampa;
-    if (fx.siervo) e.siervo = fx.siervo;
+    if (fx.revivir) {
+      Object.assign(b, limpio(), { vida: Math.ceil(b.max * fx.revivir), zombi: true });
+      e.revivio = true;
+      e.marcas.bajas = true;
+      anotar(e, `${b.nombre} se levanta como zombi.`);
+    }
   }
 
   const Mazmorra = { EVENTOS, ENEMIGOS, crearPartida, entrar, continuar, usar, puntaje, turnoRival, mover, pasar, puesto, linea, bloqueo, objetivos, sinObjetivo, unidad, valor };

@@ -28,7 +28,7 @@ function mostrar(pantalla) {
 // Desde dónde se usa un ataque y a quién llega. El puesto 1 es el del frente.
 function alcanceEnPalabras(a) {
   const puestos = (l) => (l.length === 4 ? 'cualquier puesto' : `puesto${l.length > 1 ? 's' : ''} ${l.join(', ').replace(/, (\d)$/, ' y $1')}`);
-  const aQuien = { aliado: 'un aliado', yo: 'uno mismo', grupo: 'todo el grupo' }[a.fx.t]
+  const aQuien = a.fx.revivir ? 'un héroe caído' : { aliado: 'un aliado', yo: 'uno mismo', grupo: 'todo el grupo' }[a.fx.t]
     || `enemigos en ${puestos(a.alcanza)}`;
   return `Se usa desde ${puestos(a.desde)} · Alcanza: ${aQuien}`;
 }

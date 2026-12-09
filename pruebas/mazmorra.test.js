@@ -34,7 +34,9 @@ function jugar(grupo, azar, listo) {
       if (listo) {
         const herido = e.heroes.filter((h) => h.vida > 0 && h.vida < h.max * 0.5)[0];
         const cura = herido && opciones.find(({ a }) => a.fx.cura && a.fx.t === 'aliado');
-        if (cura) { elegida = cura; objetivo = herido.id; }
+        const alzar = opciones.find(({ a }) => a.fx.revivir);
+        if (alzar) { elegida = alzar; objetivo = M.objetivos(e, alzar.a)[0]; }
+        else if (cura) { elegida = cura; objetivo = herido.id; }
         else {
           const danan = opciones.filter(({ a }) => a.fx.dmg).sort((x, y) => y.a.fx.dmg[1] - x.a.fx.dmg[1]);
           elegida = danan[0] || uno(opciones);
@@ -132,4 +134,28 @@ test('en lo profundo los esqueletos vuelven y las peleas largas traen refuerzos'
   }
   assert.ok(hueso.alzado && hueso.vida > 0);
   assert.ok(e.enemigos.length > primero || e.enemigos.filter((x) => x.vida > 0).length === 4);
+});
+
+test('Levantar caídos solo alza a un caído, una vez, y la vida se conserva', () => {
+  const grupo = HEROES.filter((h) => ['zukoht', 'wilsiton', 'david'].includes(h.id));
+  const e = M.crearPartida(grupo, () => 0.01);
+  M.entrar(e, 0);
+  const z = M.unidad(e, 'zukoht');
+  const alzar = z.ataques.findIndex((a) => a.fx.revivir);
+  e.turno = 'zukoht';
+  assert.strictEqual(M.bloqueo(e, z.ataques[alzar]), 'Nadie ha caído');
+  const w = M.unidad(e, 'wilsiton');
+  w.vida = 0;
+  assert.ok(M.usar(e, alzar, 'wilsiton'));
+  assert.ok(w.zombi && w.vida === Math.ceil(w.max / 2));
+  M.unidad(e, 'david').vida = 0;
+  e.turno = 'zukoht';
+  assert.strictEqual(M.bloqueo(e, z.ataques[alzar]), 'Ya se usó en esta partida');
+  // Al ganar, las heridas se quedan.
+  w.vida = 5;
+  e.enemigos.forEach((x) => { x.vida = 0; });
+  e.turno = 'zukoht';
+  M.pasar(e);
+  assert.strictEqual(e.fase, 'hallazgo');
+  assert.strictEqual(w.vida, 5);
 });
