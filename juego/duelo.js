@@ -5,7 +5,7 @@ const CLAVE_SALA = 'ceniza-garra:duelo';
 const SONDEO_MS = 1500;       // cada cuánto se pregunta al servidor mientras se está en una sala
 const SONDEO_SALAS_MS = 2500; // cada cuánto se refresca la lista de salas
 const PAUSA_RESULTADO = 2400; // se deja ver el final antes del cartel de resultado
-const FONDO_DUELO = 'img/minotauro/fondo-combate.jpg';
+const FONDO_DUELO = 'img/fondo-duelo.jpg';
 
 let sala = null;            // { id, token, lado } de la sala en la que estoy
 let salasAbiertas = [];     // lista del lobby
