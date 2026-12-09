@@ -88,3 +88,12 @@ h1, h2, h3 { font-family: "New Rocker", Georgia, serif; font-weight: normal; let
 .ayuda-texto p, .ayuda-texto ul, .ayuda-texto ol { margin: 6px 0; }
 .ayuda-texto table { border-collapse: collapse; width: 100%; font-size: .92rem; }
 .ayuda-texto th, .ayuda-texto td { border: 1px solid #9a917f; padding: 4px 8px; text-align: left; vertical-align: top; background: #fff; }
+
+/* Portada: el dragón de espaldas detrás del título. El texto va en el cielo y los controles sobre un velo oscuro. */
+#pantalla-nombre {
+  background: linear-gradient(180deg, rgba(8, 6, 5, .1) 0%, rgba(8, 6, 5, .1) 35%, rgba(8, 6, 5, .72) 100%),
+    url("img/portada.jpg") center bottom / cover no-repeat, #0b0908;
+}
+@media (max-aspect-ratio: 4/5) {
+  #pantalla-nombre { background-image: linear-gradient(180deg, rgba(8, 6, 5, .1) 0%, rgba(8, 6, 5, .1) 35%, rgba(8, 6, 5, .72) 100%), url("img/portada-movil.jpg"); }
+}
