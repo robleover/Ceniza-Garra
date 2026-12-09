@@ -1,7 +1,7 @@
 // Tabla de posiciones (se guarda en este navegador) y la imagen para compartir.
 const Tabla = (() => {
   const CLAVE = 'ceniza-garra-tabla';
-  const MAXIMO = 20;
+  const MAXIMO = 10;
   let imagen = null; // Blob PNG de la partida que se está mostrando
   let mensaje = '';
 
