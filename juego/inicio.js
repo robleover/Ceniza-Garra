@@ -50,8 +50,8 @@ function describir(h) {
 
   const ataques = crear('ul', 'ataques');
   h.ataques.forEach((a) => {
-    const li = crear('li');
-    li.append(crear('strong', '', a.nombre), crear('em', '', a.dato), crear('span', '', a.texto),
+    const li = crear('li', a.super ? 'super' : '');
+    li.append(crear('strong', '', a.super ? `⚡ ${a.nombre}` : a.nombre), crear('em', '', a.dato), crear('span', '', a.texto),
       crear('small', '', alcanceEnPalabras(a)), crear('small', 'puntos', textoAlcance(a)));
     ataques.append(li);
   });

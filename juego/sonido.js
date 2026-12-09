@@ -164,8 +164,35 @@ const Sonido = (() => {
   // Música por capas: un zumbido de fondo, notas sueltas y, al pelear, tambores.
   const ESCALA = [146.8, 155.6, 174.6, 196, 220, 233.1, 261.6, 293.7];
 
+  // Cada mazmorra tiene su propio paisaje sonoro: 'laberinto' (por defecto) o 'atlantida'.
+  let paisaje = 'laberinto';
+
+  // Atlántida: marea grave, campanas de cristal con eco, burbujas y un latido sordo, como bajo el agua.
+  const ESCALA_MAR = [164.8, 196, 220, 246.9, 293.7, 329.6]; // mi menor pentatónica
+  function pulsoMarino() {
+    const t = ctx.currentTime + 0.05;
+    const jefe = ambiente === 'jefe';
+    if (compas % 8 === 0) {
+      [55, 82.4, jefe ? 77.8 : 110].forEach((f) => tono({ t, f, dura: 5.4, pico: 0.1, ataque: 2, filtro: 420, destino: musica }));
+    }
+    if (compas % 4 === 2 && Math.random() < 0.75) {
+      const f = ESCALA_MAR[Math.floor(Math.random() * ESCALA_MAR.length)] * 2;
+      [0, 0.55, 1.1].forEach((d, i) => tono({ t: t + d, f, dura: 3, pico: 0.09 / (i + 1), ataque: 0.03, destino: musica }));
+    }
+    if (Math.random() < 0.25) {
+      const f = 500 + Math.random() * 700;
+      tono({ t: t + Math.random() * 0.4, f, fin: f * 1.6, dura: 0.14, pico: 0.04, destino: musica });
+    }
+    if (ambiente !== 'calma') {
+      tono({ t, f: compas % 4 === 0 ? 70 : 55, fin: 32, dura: 0.4, pico: compas % 2 ? 0.16 : 0.3, filtro: 220, destino: musica });
+      if (jefe && compas % 8 === 4) tono({ t, f: 880, dura: 2.4, pico: 0.06, ataque: 0.01, destino: musica }); // sonar
+    }
+    compas += 1;
+  }
+
   function pulso() {
     if (!ctx || !ambiente || ctx.state !== 'running' || !volumen.musica) return;
+    if (paisaje === 'atlantida') { pulsoMarino(); return; }
     const t = ctx.currentTime + 0.05;
     const jefe = ambiente === 'jefe';
     if (compas % 8 === 0) {
@@ -186,6 +213,7 @@ const Sonido = (() => {
   }
 
   function ambientar(modo) { ambiente = modo; }
+  function lugar(id) { paisaje = id === 'atlantida' ? 'atlantida' : 'laberinto'; }
 
-  return { iniciar, ajustar, tocar, ambientar, volumen, nombres: Object.keys(EFECTOS) };
+  return { iniciar, ajustar, tocar, ambientar, lugar, volumen, nombres: Object.keys(EFECTOS) };
 })();

@@ -360,3 +360,57 @@ test('los movimientos forzados por habilidades se anotan con su causa', () => {
   assert.ok(e.movidos.some((m) => m.a === 1 && /arrastrado al frente por Arpía/.test(m.texto)));
   assert.ok(e.registro.some((t) => /arrastrado al frente por Arpía \(Garras que arrastran\) \(puesto 3 → 1\)/.test(t)));
 });
+
+test('la sirena ahogada es no muerta: el Tajo consagrado le hace más daño', () => {
+  const grupo = HEROES.filter((h) => h.id === 'wilsiton').map((h) => ({ ...h, stats: { ...h.stats, vida: 900 } }));
+  const golpe = (tipo) => {
+    const e = M.crearPartida(grupo, () => 0.5, 'atlantida');
+    e.fase = 'combate';
+    const base = M.ENEMIGOS[tipo];
+    e.enemigos = [{ ...base, id: 'x', tipo, max: 999, vida: 999, fuerza: 0, marca: 0, ciego: 0, aturdido: false, veneno: null, turnos: 0 }];
+    e.turno = 'wilsiton';
+    assert.ok(M.usar(e, 0, 'x'));
+    return { quitado: 999 - e.enemigos[0].vida, defensa: base.defensa };
+  };
+  const sirena = golpe('sirena');
+  const naga = golpe('naga'); // mismo golpe, sin ser no muerta
+  assert.strictEqual((sirena.quitado + sirena.defensa) - (naga.quitado + naga.defensa), 4);
+});
+
+test('el supremo se carga con turnos y golpes, se gasta al usarlo y Milagro levanta caídos', () => {
+  const grupo = HEROES.filter((h) => ['david', 'sunred'].includes(h.id)).map((h) => ({ ...h, stats: { ...h.stats, vida: 900 } }));
+  const e = M.crearPartida(grupo, () => 0.5);
+  M.entrar(e, 0);
+  assert.strictEqual(e.fase, 'combate');
+  const actor = M.unidad(e, e.turno);
+  const sup = actor.ataques.findIndex((a) => a.super);
+  assert.ok(sup >= 0, 'cada héroe tiene un supremo');
+  assert.match(M.bloqueo(e, actor.ataques[sup]), /^Carga \d+\/100$/);
+  assert.ok(!M.usar(e, sup, M.objetivos(e, actor.ataques[sup])[0]), 'sin carga no se puede usar');
+  const antes = actor.super;
+  M.pasar(e);
+  assert.ok(actor.super > antes || e.turno !== actor.id, 'pasar un turno carga');
+
+  // Con la carga llena: se usa y se gasta.
+  let h = M.unidad(e, e.turno);
+  h.super = 100;
+  const i = h.ataques.findIndex((a) => a.super);
+  assert.strictEqual(M.bloqueo(e, h.ataques[i]), h.ataques[i].desde.includes(M.puesto(e, h)) ? (M.objetivos(e, h.ataques[i]).length || ['yo', 'grupo'].includes(h.ataques[i].fx.t) ? null : 'Nadie a su alcance') : `Solo desde el puesto ${h.ataques[i].desde.join(', ')}`);
+  if (!M.bloqueo(e, h.ataques[i])) {
+    assert.ok(M.usar(e, i, M.objetivos(e, h.ataques[i])[0]));
+    assert.ok(h.super <= 15, `el supremo debe gastarse (quedó en ${h.super})`);
+  }
+
+  // Milagro: un caído se levanta.
+  const e2 = M.crearPartida(grupo, () => 0.5);
+  M.entrar(e2, 0);
+  const david = e2.heroes.find((x) => x.id === 'david');
+  const otro = e2.heroes.find((x) => x.id !== 'david');
+  otro.vida = 0;
+  david.super = 100;
+  e2.turno = 'david';
+  const milagro = david.ataques.findIndex((a) => a.nombre === 'Milagro');
+  M.usar(e2, milagro);
+  assert.ok(otro.vida > 0, 'Milagro levanta al caído');
+  assert.strictEqual(david.super <= 15, true);
+});

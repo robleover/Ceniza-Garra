@@ -56,6 +56,8 @@ const ESTILOS = {
   'Maza solar': ['cuerpo', 'metal'], 'Plegaria sanadora': ['apoyo', null], 'Incienso purificador': ['apoyo', 'bendicion'], 'Escudo de luz': ['apoyo', 'metal'],
   'Disparo certero': ['rayo', 'disparo'], 'Cepo de hierro': ['orbe', 'metal'], 'Red de láseres': ['apoyo', 'laser'], 'Marcar presa': ['rayo', 'laser'],
   'Furia roja': ['apoyo', 'mugido'],
+  'Baluarte sagrado': ['apoyo', 'metal'], 'Mil cortes': ['rayo', 'laser'], 'Legión de almas': ['orbe', 'magia'], 'Milagro': ['apoyo', 'bendicion'],
+  'Cacería total': ['rayo', 'disparo'], 'Inferno': ['cuerpo', 'golpeFuerte'], 'Furia sin freno': ['cuerpo', 'golpeFuerte'],
 };
 const SONIDO_RIVAL = { esqueleto: 'tajo', arana: 'mordida', sectario: 'fuego', golem: 'golpeFuerte', minotauro: 'mugido',
   goblin: 'tajo', 'jefe-goblin': 'golpeFuerte', 'chaman-goblin': 'magia', sepulturero: 'golpe', 'madre-arana': 'mordida', arpia: 'tajo',
@@ -73,6 +75,7 @@ function iniciarMazmorra(heroes, mazmorra = 'minotauro') {
   rivalAnunciado = null;
   partida = Mazmorra.crearPartida(heroes, Math.random, mazmorra);
   cargarFondos(partida.mazmorra);
+  Sonido.lugar(partida.mazmorra.id);
   document.querySelector('#barra-mazmorra h2').textContent = partida.mazmorra.nombre;
   partida.pausas = true;
   escenaVista = '';
@@ -280,6 +283,18 @@ function barraCordura(h) {
   return caja;
 }
 
+// Carga del supremo: al llegar a 100 se puede usar la quinta habilidad.
+function barraSuper(h) {
+  const lista = h.super >= Mazmorra.SUPER.max;
+  const caja = crear('div', lista ? 'cordura supremo lista' : 'cordura supremo');
+  const barra = crear('div', 'barra-cordura');
+  const relleno = crear('div');
+  relleno.style.width = `${h.super}%`;
+  barra.append(relleno);
+  caja.append(crear('span', '', `⚡ Supremo ${h.super}/${Mazmorra.SUPER.max}${lista ? ' · ¡listo!' : ''}`), barra);
+  return caja;
+}
+
 function panelCombate() {
   if (!partida.turno) {
     const rival = rivalAnunciado && Mazmorra.unidad(partida, rivalAnunciado);
@@ -293,7 +308,7 @@ function panelCombate() {
   const lista = crear('div', 'botones');
   actor.ataques.forEach((a, i) => {
     const motivo = Mazmorra.bloqueo(partida, a);
-    const boton = crear('button', 'ataque');
+    const boton = crear('button', a.super ? 'ataque super' : 'ataque');
     if (ataqueElegido === i) boton.classList.add('elegido');
     boton.disabled = Boolean(motivo);
     boton.append(crear('strong', '', a.nombre), crear('em', '', motivo || a.dato),
@@ -319,7 +334,7 @@ function panelCombate() {
     accion('◀ Retroceder', puesto < enPie && !actor.atrapado, () => Mazmorra.mover(partida, actor.id, 1)),
     accion('Avanzar ▶', puesto > 1 && !actor.atrapado, () => Mazmorra.mover(partida, actor.id, -1)),
     accion('Esperar', true, () => Mazmorra.pasar(partida)));
-  return [cabecera, barraCordura(actor), lista];
+  return [cabecera, barraCordura(actor), barraSuper(actor), lista];
 }
 
 function boton(texto, alPulsar) {
@@ -459,6 +474,7 @@ function resumenGrupo() {
     carta.append(crear('strong', '', puesto ? `${puesto}. ${h.nombre}` : h.nombre), barraVida(h),
       crear('small', '', h.vida > 0 ? `${h.vida}/${h.max}` : 'caído'),
       crear('small', h.cordura >= 70 ? 'amenaza' : '', `${conAire() ? '🫧 oxígeno' : '🌀 cordura'} ${h.cordura}`),
+      crear('small', h.super >= Mazmorra.SUPER.max ? 'listo' : '', `⚡ supremo ${h.super}`),
       crear('small', '', `daño ${v('daño') >= 0 ? '+' : ''}${v('daño')} · def ${v('defensa')} · vel ${v('velocidad')}`));
     if (puesto) {
       const flechas = crear('div', 'flechas');

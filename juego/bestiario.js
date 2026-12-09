@@ -16,7 +16,7 @@
     naga: ['Cazadora paciente de las ruinas inundadas.', ['Remata a los envenenados: +3 de daño contra quien sufra veneno, sangrado, quemadura o maldición.', 'Sus colmillos pueden envenenar.']],
     medusa: ['Flota sin prisa entre las columnas rotas.', ['Su picadura paraliza un 30 % de las veces: el héroe pierde su próximo turno.', 'Deja veneno: prepara el golpe de la naga.']],
     cangrejo: ['Coral, bronce y paciencia.', ['Coraza de coral: mientras viva, los demás enemigos de Atlántida ganan +1 de defensa.', 'Derríbalo primero.']],
-    sirena: ['Su canto roba el aire a los vivos.', ['Cada canto suma 15 de oxígeno gastado a su víctima.']],
+    sirena: ['Su canto roba el aire a los vivos.', ['Cada canto suma 15 de oxígeno gastado a su víctima.', 'No muerto: el Tajo consagrado le hace más daño.']],
     anguila: ['Una tormenta con dientes.', ['Descarga en cadena: el arco salta al héroe de al lado con la mitad del daño.']],
     rastreador: ['Sigue el rastro de sangre hasta el final.', ['Siempre ataca al héroe más herido a su alcance.']],
     pulpo: ['Un coloso de bronce que abraza lo que encuentra.', ['Abrazo de tentáculos: atrapa a un héroe 2 turnos: no puede moverse y pierde 2 de defensa.', 'Presa fácil: los enemigos de Atlántida hacen +2 de daño a los atrapados.']],

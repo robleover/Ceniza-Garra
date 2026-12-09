@@ -6,6 +6,8 @@
   const CORDURA = { max: 100, porTurno: 10, porDano: 0.25, alivio: 50, factorJefe: 0.7 };
   // Atlántida cambia la cordura por el oxígeno: sube igual (el campo sigue llamándose "cordura"), pero al llegar
   // a 100 el héroe pierde 2 turnos subiendo a tomar aire y regresa con el indicador a la mitad.
+  // Supremo: la quinta habilidad de cada héroe. Se carga con los turnos y los golpes recibidos, y se gasta al usarla.
+  const SUPER = { max: 100, porTurno: 16, porDano: 0.1 };
   const OXIGENO = { turnosPerdidos: 2, alRegresar: 50 };
   const PROFUNDO = 4; // desde este evento los enemigos usan estrategia
   const REFUERZO = 5; // desde esta ronda llegan más monstruos, cada 3 rondas
@@ -49,7 +51,7 @@
       ataques: [{ nombre: 'Picadura paralizante', desde: [1, 2, 3, 4], alcanza: [1, 2, 3, 4], dmg: [2, 4], veneno: [2, 3], aturde: 0.3 }] },
     cangrejo: { nombre: 'Cangrejo de coral', icono: '🦀', mazmorra: 'atlantida', vida: 34, defensa: 4, vel: 2, frente: 1,
       ataques: [{ nombre: 'Pinzazo', desde: [1, 2], alcanza: [1, 2], dmg: [7, 10] }] },
-    sirena: { nombre: 'Sirena ahogada', icono: '🧜', mazmorra: 'atlantida', vida: 15, defensa: 0, vel: 8, frente: 3.5,
+    sirena: { nombre: 'Sirena ahogada', icono: '🧜', mazmorra: 'atlantida', muerto: true, vida: 15, defensa: 0, vel: 8, frente: 3.5,
       ataques: [{ nombre: 'Canto ahogado', desde: [1, 2, 3, 4], alcanza: [2, 3, 4], dmg: [3, 5], aire: 15 }] },
     anguila: { nombre: 'Anguila eléctrica', icono: '⚡', mazmorra: 'atlantida', vida: 17, defensa: 0, vel: 9, frente: 3,
       ataques: [
@@ -200,6 +202,7 @@
         vida: h.stats.vida, max: h.stats.vida,
         base: { daño: 0, defensa: h.stats.defensa, velocidad: h.stats.velocidad },
         cordura: 0,
+        super: 0,
         ...limpio(),
       })),
     };
@@ -403,6 +406,10 @@
   // Héroe que no juega su turno: enloquecido (laberinto) o subiendo a tomar aire (Atlántida).
   const descontrol = (u) => loco(u) || u.respirando > 0;
 
+  function cargarSuper(h, cuanto) {
+    if (h.vida > 0) h.super = Math.min(SUPER.max, h.super + cuanto);
+  }
+
   function perderCordura(e, h, cuanto) {
     if (loco(h) || h.respirando > 0 || h.vida <= 0) return;
     // Contra un jefe final la cordura sube un 30 % más despacio.
@@ -428,7 +435,7 @@
 
   // Turno de un héroe enloquecido: golpea a cualquiera, incluso a sí mismo.
   function delirar(e, h) {
-    const golpes = h.ataques.filter((a) => a.fx.dmg);
+    const golpes = h.ataques.filter((a) => a.fx.dmg && !a.super);
     const ataque = elegir(e.azar, golpes);
     const blanco = elegir(e.azar, [...vivos(e.heroes), ...vivos(e.enemigos)]);
     const propio = e.heroes.includes(blanco);
@@ -448,6 +455,8 @@
 
   function cerrarTurno(e, actor, usado) {
     perderCordura(e, actor, CORDURA.porTurno);
+    if (usado && usado.super) actor.super = 0;
+    else cargarSuper(actor, SUPER.porTurno);
     if (e.enemigos.some((x) => x.jefe)) e.marcas.turnosJefe += 1;
     if (actor.atrapado > 0) actor.atrapado -= 1;
     Object.keys(actor.recargas).forEach((k) => { actor.recargas[k] -= 1; });
@@ -746,6 +755,7 @@
     objetivo.vida = Math.max(0, objetivo.vida - dano);
     e.marcas.herido = true;
     perderCordura(e, objetivo, Math.ceil(dano * CORDURA.porDano));
+    cargarSuper(objetivo, Math.ceil(dano * SUPER.porDano));
     anotar(e, `${en.nombre}${ataque.nombre ? ` usa ${ataque.nombre} e` : ''} hiere a ${objetivo.nombre}: ${dano}.`);
     if (corriente) anotar(e, `La corriente del tridente carga el golpe: +${corriente}.`);
     if (remate) anotar(e, `${en.nombre} remata al envenenado: +${remate}.`);
@@ -809,6 +819,7 @@
   // null si el héroe de turno puede usarlo; si no, el motivo.
   function bloqueo(e, ataque) {
     const actor = unidad(e, e.turno);
+    if (ataque.super && actor.super < SUPER.max) return `Carga ${actor.super}/${SUPER.max}`;
     if (actor.recargas[ataque.nombre] > 0) return 'Recargando';
     if (!ataque.desde.includes(puesto(e, actor))) return `Solo desde el puesto ${ataque.desde.join(', ')}`;
     if (!['yo', 'grupo'].includes(ataque.fx.t) && !objetivos(e, ataque).length) return 'Nadie a su alcance';
@@ -826,7 +837,7 @@
 
     let blancos;
     if (fx.t === 'yo') blancos = [actor];
-    else if (fx.t === 'grupo') blancos = vivos(e.heroes);
+    else if (fx.t === 'grupo') blancos = fx.revive ? e.heroes.slice() : vivos(e.heroes);
     else if (fx.t === 'enemigos') blancos = objetivos(e, ataque).slice(0, fx.maximo).map((id) => unidad(e, id));
     else blancos = [unidad(e, objetivoId)];
 
@@ -840,6 +851,12 @@
   }
 
   function aplicar(e, actor, b, fx) {
+    // Milagro: los caídos se levantan con parte de su vida.
+    if (fx.revive && b.vida <= 0) {
+      b.vida = Math.max(1, Math.ceil(b.max * 0.4));
+      Object.assign(b, { ...limpio(), mejoras: [] });
+      anotar(e, `${b.nombre} se levanta con ${b.vida} de vida.`);
+    }
     if (fx.dmg) {
       let dano = entre(e.azar, fx.dmg) + valor(actor, 'daño') + (b.marca || 0);
       if (b.muerto && fx.contraMuerto) dano += fx.contraMuerto;
@@ -897,7 +914,7 @@
     if (fx.trampa) { b.trampa = fx.trampa; anotar(e, `${b.nombre} tiende una red: ${fx.trampa} de daño al próximo atacante.`); }
   }
 
-  const Mazmorra = { CORDURA, OXIGENO, MAZMORRAS, DIFICULTAD, CONTINUOS, EVENTOS, ENEMIGOS, crearPartida, entrar, continuar, usar, puntaje, turnoRival, mover, pasar, puesto, linea, bloqueo, objetivos, sinObjetivo, unidad, valor };
+  const Mazmorra = { CORDURA, SUPER, OXIGENO, MAZMORRAS, DIFICULTAD, CONTINUOS, EVENTOS, ENEMIGOS, crearPartida, entrar, continuar, usar, puntaje, turnoRival, mover, pasar, puesto, linea, bloqueo, objetivos, sinObjetivo, unidad, valor };
   if (typeof module !== 'undefined') module.exports = Mazmorra;
   else global.Mazmorra = Mazmorra;
 })(this);

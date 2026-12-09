@@ -10,6 +10,7 @@ const HEROES = [
       { nombre: 'Muro de fe', desde: [1, 2, 3, 4], dato: 'Defensa', texto: 'Recibe los próximos dos golpes dirigidos a un aliado.' , fx: { t: 'aliado', proteger: 2 } },
       { nombre: 'Juicio', desde: [1, 2], alcanza: [1, 2], dato: '5–7 + aturde', texto: 'Golpe de escudo que casi siempre aturde. Turno por medio.' , fx: { t: 'enemigo', dmg: [5, 7], aturde: 0.8, recarga: 1 } },
       { nombre: 'Juramento', desde: [1, 2, 3, 4], dato: 'Apoyo', texto: 'Su voz sostiene al grupo: todos ganan defensa durante tres turnos.' , fx: { t: 'grupo', mejora: { defensa: 3 }, dura: 3 } },
+      { nombre: 'Baluarte sagrado', super: true, desde: [1, 2, 3, 4], dato: 'Supremo', texto: 'Una muralla de luz cubre al grupo: todos curan 8–12, se limpian de venenos, ganan un escudo y +4 de defensa durante tres turnos.', fx: { t: 'grupo', cura: [8, 12], limpia: true, escudo: 1, mejora: { defensa: 4 }, dura: 3 } },
     ],
   },
   {
@@ -21,6 +22,7 @@ const HEROES = [
       { nombre: 'Hurto', desde: [1, 2], alcanza: [1, 2], dato: 'Utilidad', texto: 'Debilita al enemigo y Suazini gana ese daño.' , fx: { t: 'enemigo', hurto: 2 } },
       { nombre: 'Puñalada en la sombra', desde: [1, 2], alcanza: [2, 3, 4], dato: '10–14 de daño', texto: 'El golpe que nadie ve venir. Turno por medio.' , fx: { t: 'enemigo', dmg: [10, 14], recarga: 1 } },
       { nombre: 'Cortocircuito', desde: [2, 3, 4], alcanza: [1, 2, 3, 4], dato: '3–5 + ciega', texto: 'Descontrola al enemigo: su próximo ataque puede fallar.' , fx: { t: 'enemigo', dmg: [3, 5], ciega: 1 } },
+      { nombre: 'Mil cortes', super: true, desde: [1, 2, 3, 4], alcanza: [1, 2, 3, 4], dato: 'Supremo · 10–14 a todos', texto: 'Una tormenta de filos láser que atraviesa armaduras y golpea a todos los enemigos. Muchos críticos.', fx: { t: 'enemigos', dmg: [10, 14], critico: 0.5, perfora: true } },
     ],
   },
   {
@@ -32,6 +34,7 @@ const HEROES = [
       { nombre: 'Nube pestilente', desde: [1, 2, 3, 4], alcanza: [1, 2, 3, 4], dato: 'Veneno a todos', texto: 'Una niebla podrida envenena a todos los enemigos durante tres turnos. Turno por medio.', fx: { t: 'enemigos', veneno: [3, 3], recarga: 2 } },
       { nombre: 'Marchitar', desde: [2, 3, 4], alcanza: [2, 3, 4], dato: '3 por turno', texto: 'Maldición que consume al enemigo durante tres turnos.' , fx: { t: 'enemigo', veneno: [3, 3], clase: 'maldicion' } },
       { nombre: 'Cosecha de almas', desde: [1, 2, 3], alcanza: [1, 2], dato: '5–7 + cura', texto: 'Arranca vida al enemigo y la devuelve a Zukoht.' , fx: { t: 'enemigo', dmg: [5, 7], drena: true } },
+      { nombre: 'Legión de almas', super: true, desde: [1, 2, 3, 4], alcanza: [1, 2, 3, 4], dato: 'Supremo · 8–12 a todos', texto: 'Las almas atrapadas se alzan: hieren a todos los enemigos sin importar la armadura, los maldicen y devuelven vida a Zukoht por cada golpe.', fx: { t: 'enemigos', dmg: [8, 12], perfora: true, veneno: [3, 3], clase: 'maldicion', drena: true } },
     ],
   },
   {
@@ -43,6 +46,7 @@ const HEROES = [
       { nombre: 'Plegaria sanadora', desde: [2, 3, 4], dato: 'Cura 8–11', texto: 'Restaura la vida de un aliado.' , fx: { t: 'aliado', cura: [8, 11] } },
       { nombre: 'Incienso purificador', desde: [1, 2, 3, 4], dato: 'Apoyo', texto: 'Limpia venenos y cura un poco a todo el grupo.' , fx: { t: 'grupo', limpia: true, cura: [2, 4] } },
       { nombre: 'Escudo de luz', desde: [1, 2, 3, 4], dato: 'Defensa', texto: 'Envuelve a un aliado en una barrera que absorbe el próximo daño.' , fx: { t: 'aliado', escudo: 1 } },
+      { nombre: 'Milagro', super: true, desde: [1, 2, 3, 4], dato: 'Supremo', texto: 'Una luz absoluta: levanta a los caídos con el 40 % de su vida y cura 12–16 a todo el grupo, lo limpia de venenos y le da un escudo.', fx: { t: 'grupo', revive: true, cura: [12, 16], limpia: true, escudo: 1 } },
     ],
   },
   {
@@ -54,6 +58,7 @@ const HEROES = [
       { nombre: 'Cepo de hierro', desde: [1, 2, 3], alcanza: [1, 2], dato: '4 + sangrado', texto: 'Los dientes de acero hacen sangrar durante tres turnos.' , fx: { t: 'enemigo', dmg: [4, 4], veneno: [2, 3], clase: 'sangrado' } },
       { nombre: 'Red de láseres', desde: [1, 2, 3, 4], dato: 'Trampa', texto: 'El próximo enemigo que ataque recibe 9 de daño.' , fx: { t: 'yo', trampa: 9 } },
       { nombre: 'Marcar presa', desde: [1, 2, 3, 4], alcanza: [1, 2, 3, 4], dato: 'Apoyo', texto: 'Señala un blanco: todo el grupo le hace más daño.' , fx: { t: 'enemigo', marca: 3 } },
+      { nombre: 'Cacería total', super: true, desde: [1, 2, 3, 4], alcanza: [1, 2, 3, 4], dato: 'Supremo · 6–9 a todos', texto: 'Una lluvia de disparos sobre todos los enemigos que los deja marcados: todo el grupo les hace 4 más de daño.', fx: { t: 'enemigos', dmg: [6, 9], marca: 4 } },
     ],
   },
   {
@@ -65,6 +70,7 @@ const HEROES = [
       { nombre: 'Barrido brutal', desde: [1, 2], alcanza: [1, 2], dato: '5–8 a dos', texto: 'Golpea a los dos enemigos más cercanos.' , fx: { t: 'enemigos', dmg: [5, 8], maximo: 2 } },
       { nombre: 'Embestida', desde: [2, 3, 4], alcanza: [1, 2], dato: '6–8 + aturde', texto: 'Carga desde atrás, avanza un puesto y puede aturdir.' , fx: { t: 'enemigo', dmg: [6, 8], aturde: 0.4, avanza: true } },
       { nombre: 'Furia roja', desde: [1, 2, 3, 4], dato: 'Potencia', texto: 'Sacrifica defensa para aumentar su daño durante tres turnos.' , fx: { t: 'yo', mejora: { daño: 4, defensa: -3 }, dura: 3 } },
+      { nombre: 'Inferno', super: true, desde: [1, 2], alcanza: [1, 2], dato: 'Supremo · 22–28 de daño', texto: 'Un hachazo al rojo blanco que parte al enemigo, lo deja ardiendo y casi siempre lo aturde.', fx: { t: 'enemigo', dmg: [22, 28], veneno: [4, 3], clase: 'quemadura', aturde: 0.8 } },
     ],
   },
   {
@@ -76,6 +82,7 @@ const HEROES = [
       { nombre: 'Cabezazo', desde: [1, 2], alcanza: [1, 2], dato: '4–6 + aturde', texto: 'Golpe de cráneo que casi siempre aturde. Turno por medio.', fx: { t: 'enemigo', dmg: [4, 6], aturde: 0.7, recarga: 1 } },
       { nombre: 'Sed de sangre', desde: [1, 2, 3], alcanza: [1, 2], dato: '6–8 + cura', texto: 'Muerde la herida del enemigo y recupera vida con cada golpe.', fx: { t: 'enemigo', dmg: [6, 8], drena: true } },
       { nombre: 'Grito de guerra', desde: [1, 2, 3, 4], dato: 'Apoyo', texto: 'Su rugido enciende al grupo: todos ganan daño durante tres turnos.', fx: { t: 'grupo', mejora: { daño: 2 }, dura: 3 } },
+      { nombre: 'Furia sin freno', super: true, desde: [1, 2], alcanza: [1, 2], dato: 'Supremo · 12–16 a dos', texto: 'Se lanza sin guardia contra los dos enemigos más cercanos, bebe su sangre y puede aturdirlos.', fx: { t: 'enemigos', dmg: [12, 16], maximo: 2, drena: true, aturde: 0.5 } },
     ],
   },
 ];
