@@ -30,7 +30,7 @@ const HEROES = [
     ataques: [
       { nombre: 'Fuego fatuo', desde: [1, 2, 3, 4], alcanza: [1, 2, 3, 4], dato: '6–9 de daño', texto: 'Llama espectral que atraviesa cualquier armadura.' , fx: { t: 'enemigo', dmg: [6, 9], perfora: true } },
       { nombre: 'Nube pestilente', desde: [1, 2, 3, 4], alcanza: [1, 2, 3, 4], dato: 'Veneno a todos', texto: 'Una niebla podrida envenena a todos los enemigos durante tres turnos. Turno por medio.', fx: { t: 'enemigos', veneno: [3, 3], recarga: 2 } },
-      { nombre: 'Marchitar', desde: [2, 3, 4], alcanza: [2, 3, 4], dato: '3 por turno', texto: 'Maldición que consume al enemigo durante tres turnos.' , fx: { t: 'enemigo', veneno: [3, 3] } },
+      { nombre: 'Marchitar', desde: [2, 3, 4], alcanza: [2, 3, 4], dato: '3 por turno', texto: 'Maldición que consume al enemigo durante tres turnos.' , fx: { t: 'enemigo', veneno: [3, 3], clase: 'maldicion' } },
       { nombre: 'Cosecha de almas', desde: [1, 2, 3], alcanza: [1, 2], dato: '5–7 + cura', texto: 'Arranca vida al enemigo y la devuelve a Zukoht.' , fx: { t: 'enemigo', dmg: [5, 7], drena: true } },
     ],
   },
@@ -51,7 +51,7 @@ const HEROES = [
     stats: { vida: 30, daño: 7, defensa: 5, velocidad: 6, poder: 5 },
     ataques: [
       { nombre: 'Disparo certero', desde: [3, 4], alcanza: [2, 3, 4], dato: '7–11 de daño', texto: 'Su rifle no perdona.' , fx: { t: 'enemigo', dmg: [7, 11] } },
-      { nombre: 'Cepo de hierro', desde: [1, 2, 3], alcanza: [1, 2], dato: '4 + sangrado', texto: 'Los dientes de acero hacen sangrar durante tres turnos.' , fx: { t: 'enemigo', dmg: [4, 4], veneno: [2, 3] } },
+      { nombre: 'Cepo de hierro', desde: [1, 2, 3], alcanza: [1, 2], dato: '4 + sangrado', texto: 'Los dientes de acero hacen sangrar durante tres turnos.' , fx: { t: 'enemigo', dmg: [4, 4], veneno: [2, 3], clase: 'sangrado' } },
       { nombre: 'Red de láseres', desde: [1, 2, 3, 4], dato: 'Trampa', texto: 'El próximo enemigo que ataque recibe 9 de daño.' , fx: { t: 'yo', trampa: 9 } },
       { nombre: 'Marcar presa', desde: [1, 2, 3, 4], alcanza: [1, 2, 3, 4], dato: 'Apoyo', texto: 'Señala un blanco: todo el grupo le hace más daño.' , fx: { t: 'enemigo', marca: 3 } },
     ],
@@ -61,7 +61,7 @@ const HEROES = [
     epica: 'Hay guerras que se ganan con estrategia. Las otras las gana Sunred. Con el hacha al rojo vivo y el acero marcado por cien batallas, avanza cuando todos retroceden. No pelea por gloria: pelea porque alguien tiene que quedarse de pie.',
     stats: { vida: 36, daño: 10, defensa: 7, velocidad: 4, poder: 2 },
     ataques: [
-      { nombre: 'Hachazo ígneo', desde: [1, 2], alcanza: [1, 2], dato: '9–13 de daño', texto: 'La hoja incandescente deja quemaduras.' , fx: { t: 'enemigo', dmg: [9, 13], veneno: [2, 2] } },
+      { nombre: 'Hachazo ígneo', desde: [1, 2], alcanza: [1, 2], dato: '9–13 de daño', texto: 'La hoja incandescente deja quemaduras.' , fx: { t: 'enemigo', dmg: [9, 13], veneno: [2, 2], clase: 'quemadura' } },
       { nombre: 'Barrido brutal', desde: [1, 2], alcanza: [1, 2], dato: '5–8 a dos', texto: 'Golpea a los dos enemigos más cercanos.' , fx: { t: 'enemigos', dmg: [5, 8], maximo: 2 } },
       { nombre: 'Embestida', desde: [2, 3, 4], alcanza: [1, 2], dato: '6–8 + aturde', texto: 'Carga desde atrás, avanza un puesto y puede aturdir.' , fx: { t: 'enemigo', dmg: [6, 8], aturde: 0.4, avanza: true } },
       { nombre: 'Furia roja', desde: [1, 2, 3, 4], dato: 'Potencia', texto: 'Sacrifica defensa para aumentar su daño durante tres turnos.' , fx: { t: 'yo', mejora: { daño: 4, defensa: -3 }, dura: 3 } },

@@ -51,6 +51,7 @@ LABERINTO = IMG / 'minotauro'
 for origen in sorted(LABERINTO.glob('*.jpeg')):
     nombre = origen.stem.lower().replace('ñ', 'n').replace(' ', '-').replace('fondo-puerta', 'fondo-puertas')
     nombre = nombre.replace('fondo-puertass', 'fondo-puertas')
+    nombre = nombre.replace('gobling', 'goblin').replace('arana-madre', 'madre-arana')
     imagen = Image.open(origen)
     if imagen.width > imagen.height:
         w, h = imagen.size

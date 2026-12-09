@@ -50,7 +50,8 @@ const ESTILOS = {
   'Disparo certero': ['rayo', 'disparo'], 'Cepo de hierro': ['orbe', 'metal'], 'Red de láseres': ['apoyo', 'laser'], 'Marcar presa': ['rayo', 'laser'],
   'Furia roja': ['apoyo', 'mugido'],
 };
-const SONIDO_RIVAL = { esqueleto: 'tajo', arana: 'mordida', sectario: 'fuego', golem: 'golpeFuerte', minotauro: 'mugido' };
+const SONIDO_RIVAL = { esqueleto: 'tajo', arana: 'mordida', sectario: 'fuego', golem: 'golpeFuerte', minotauro: 'mugido',
+  goblin: 'tajo', 'jefe-goblin': 'golpeFuerte', 'chaman-goblin': 'magia', sepulturero: 'golpe', 'madre-arana': 'mordida', arpia: 'tajo' };
 let preparando = null;
 
 const nodoDe = (id) => document.querySelector(`#escena-mazmorra [data-id="${id}"]`);
@@ -97,7 +98,6 @@ function luchador(u, enemigo) {
     : dibujo(`img/heroes/${u.id}.png`, u.nombre[0], u.nombre);
 
   const estados = [];
-  if (u.veneno) estados.push('sangrando');
   if (u.aturdido) estados.push('aturdido');
   if (u.marca) estados.push('marcado');
   if (u.ciego) estados.push('cegado');
@@ -110,6 +110,14 @@ function luchador(u, enemigo) {
   placa.append(crear('strong', '', u.nombre), barraVida(u),
     crear('small', '', u.vida > 0 ? `${u.vida}/${u.max} · puesto ${Mazmorra.puesto(partida, u)}` : 'caído'),
     crear('small', 'estados', estados.join(' · ')));
+  // Contador de veneno y sangrado: daño por turno y turnos que quedan.
+  if (u.veneno && u.vida > 0) {
+    const [icono, nombre] = Mazmorra.CONTINUOS[u.veneno.clase].split(' ');
+    const contador = crear('small', `contador ${u.veneno.clase}`);
+    contador.title = `${nombre}: ${u.veneno.dano} de daño por turno, quedan ${u.veneno.turnos}`;
+    contador.append(`${icono} `, crear('span', 'largo', `${nombre} `), `−${u.veneno.dano} ⏳${u.veneno.turnos}`);
+    placa.append(contador);
+  }
   if (enemigo) {
     const info = u.ataques.map((a) => `${a.nombre}: desde ${a.desde.join(',')} · golpea puestos ${a.alcanza.join(',')} · ${a.dmg.join('–')}`);
     el.title = info.join('\n');
@@ -138,6 +146,7 @@ function lineaDeTiempo() {
       enemigo ? dibujo(`${ARTE}/${u.tipo}.png`, u.icono, u.nombre) : dibujo(`img/heroes/${u.id}.png`, u.nombre[0], u.nombre),
       crear('small', '', `${u.aturdido ? '💫 ' : ''}${u.nombre.replace(/^El /, '').split(' ')[0]}`),
     );
+    if (u.veneno) el.append(crear('b', `marca-turno contador ${u.veneno.clase}`, `${Mazmorra.CONTINUOS[u.veneno.clase].split(' ')[0]}${u.veneno.turnos}`));
     return el;
   };
   $('linea').replaceChildren(
@@ -214,7 +223,7 @@ function resolver(jugada, golpe = {}) {
     if (!rival && estilo === 'apoyo') blancos.map(nodoDe).filter(Boolean).forEach((el) => Efectos.anillo(Efectos.centro(el), color));
     if (nuevas.length && partida.fase === 'combate') {
       const cartel = crear('div', rival ? 'cartel rival' : 'cartel');
-      cartel.append(...nuevas.slice(-4).map((t) => crear('p', '', t)));
+      cartel.append(...nuevas.slice(-7).map((t) => crear('p', '', t)));
       $('escena-mazmorra').append(cartel);
     }
   }, espera);
@@ -330,6 +339,14 @@ function ambientar(e, jefe) {
   }
 }
 
+// Color de cada línea del detalle: daño, debilidad o ayuda.
+function tipoDeLinea(t) {
+  if (/de daño por |queda (aturdido|cegado|marcado|envenenado)|sufre |pierde/.test(t)) return 'debil';
+  if (/recibe \d|hiere a|cae|red de .*de daño|crítico/.test(t)) return 'dano';
+  if (/recupera|absorbe|gana|protege|durante|limpia/.test(t)) return 'ayuda';
+  return '';
+}
+
 function pintar() {
   const e = partida;
   const jefe = e.enemigos.some((x) => x.jefe) && ['combate', 'victoria', 'derrota'].includes(e.fase);
@@ -390,7 +407,7 @@ function pintar() {
   if (e.fase === 'combate') lineaDeTiempo();
 
   const registro = $('registro-mazmorra');
-  registro.replaceChildren(...e.registro.slice(-60).map((t) => crear('p', '', t)));
+  registro.replaceChildren(...e.registro.slice(-60).map((t) => crear('p', tipoDeLinea(t), t)));
   registro.scrollTop = registro.scrollHeight;
   ambientar(e, jefe);
   seguirRivales();

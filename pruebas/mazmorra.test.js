@@ -151,3 +151,34 @@ test('la Nube pestilente envenena a todos y la vida se conserva entre fases', ()
   assert.strictEqual(e.fase, 'hallazgo');
   assert.strictEqual(w.vida, 5);
 });
+
+test('los monstruos juegan en equipo', () => {
+  // Se fuerza la secuencia de azar al cruzar la puerta.
+  const combate = (tiradas) => {
+    const e = M.crearPartida(HEROES.slice(0, 4), () => 0.5);
+    e.pausas = true;
+    e.evento = 4;
+    e.azar = () => (tiradas.length ? tiradas.shift() : 0.5);
+    M.entrar(e, 0);
+    return e;
+  };
+  const chaman = combate([0.01, 0.9, 0.05]);
+  assert.strictEqual(chaman.enemigos.length, 4);
+  assert.strictEqual(chaman.enemigos[3].tipo, 'chaman-goblin');
+
+  const clan = combate([0.01, 0.9, 0.9, 0.1, 0.01]);
+  const jefe = clan.enemigos.find((x) => x.tipo === 'jefe-goblin');
+  assert.ok(jefe);
+  const antes = clan.enemigos.length;
+  clan.pendiente = jefe.id;
+  clan.turno = null;
+  clan.cola = [jefe.id, clan.heroes[0].id];
+  M.turnoRival(clan);
+  assert.strictEqual(clan.enemigos.length, antes + 1);
+  jefe.vida = 0;
+  clan.turno = clan.heroes[0].id;
+  clan.pendiente = null;
+  clan.cola = [clan.heroes[1].id];
+  M.pasar(clan);
+  assert.ok(clan.enemigos.some((x) => x.tipo === 'goblin' && x.aturdido));
+});

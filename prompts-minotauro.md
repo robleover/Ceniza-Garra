@@ -177,3 +177,61 @@ La guarida del Minotauro: sala circular inmensa, columnas agrietadas, cadenas co
 
 Composición: formato horizontal panorámico 16:9, vista lateral como en un videojuego, suelo despejado en la parte inferior para colocar personajes, tonos apagados y poco contraste en el centro. Sin personas, sin criaturas, sin texto, sin marco.
 ```
+
+## 5. Enemigos nuevos
+
+Van en la misma carpeta y con el mismo método. Después ejecuta `python herramientas/recortar.py`. Escribe `arpia` sin tilde. Para los tres goblins conviene generar primero el saqueador y pedir que los otros dos sean "de la misma raza".
+
+### goblin.jpeg
+```
+Ilustración de cómic en tinta: trazos negros gruesos, sombras duras en grandes manchas negras, textura de tramas, paleta muy limitada (negro, hueso, gris y un solo color de acento), fantasía oscura mitológica con detalles tecnológicos, estética de novela gráfica.
+
+Goblin saqueador: pequeño, encorvado, orejas largas y rotas, armadura de retazos de chatarra y cables, dos dagas melladas, saco robado a la espalda. Color de acento: verde ácido en la piel.
+
+Composición: un solo personaje de cuerpo entero, de pies a cabeza, centrado, vista tres cuartos mirando hacia la IZQUIERDA, formato vertical 2:3, fondo completamente blanco y liso, sin sombra en el suelo. Sin texto, sin marco, sin firma.
+```
+
+### jefe-goblin.jpeg
+```
+Ilustración de cómic en tinta: trazos negros gruesos, sombras duras en grandes manchas negras, textura de tramas, paleta muy limitada (negro, hueso, gris y un solo color de acento), fantasía oscura mitológica con detalles tecnológicos, estética de novela gráfica.
+
+Jefe goblin: más grande y gordo que los demás goblins, corona hecha de engranajes y huesos, capa raída, un garrote con clavos y piezas metálicas, gesto de estar gritando órdenes. Color de acento: verde ácido en la piel.
+
+Composición: un solo personaje de cuerpo entero, de pies a cabeza, centrado, vista tres cuartos mirando hacia la IZQUIERDA, formato vertical 2:3, fondo completamente blanco y liso, sin sombra en el suelo. Sin texto, sin marco, sin firma.
+```
+
+### chaman-goblin.jpeg
+```
+Ilustración de cómic en tinta: trazos negros gruesos, sombras duras en grandes manchas negras, textura de tramas, paleta muy limitada (negro, hueso, gris y un solo color de acento), fantasía oscura mitológica con detalles tecnológicos, estética de novela gráfica.
+
+Chamán goblin: viejo y flaco, máscara de hueso pequeña levantada sobre la frente, collares de dientes y circuitos, bastón torcido con un cráneo de rata que brilla. Color de acento: verde ácido en la piel y en el brillo del bastón.
+
+Composición: un solo personaje de cuerpo entero, de pies a cabeza, centrado, vista tres cuartos mirando hacia la IZQUIERDA, formato vertical 2:3, fondo completamente blanco y liso, sin sombra en el suelo. Sin texto, sin marco, sin firma.
+```
+
+### sepulturero.jpeg
+```
+Ilustración de cómic en tinta: trazos negros gruesos, sombras duras en grandes manchas negras, textura de tramas, paleta muy limitada (negro, hueso, gris y un solo color de acento), fantasía oscura mitológica con detalles tecnológicos, estética de novela gráfica.
+
+Sepulturero del laberinto: figura alta y encorvada con abrigo largo manchado de tierra, rostro oculto bajo un sombrero ancho, una pala grande y un farol colgando de la cintura. Color de acento: verde pálido en el farol.
+
+Composición: un solo personaje de cuerpo entero, de pies a cabeza, centrado, vista tres cuartos mirando hacia la IZQUIERDA, formato vertical 2:3, fondo completamente blanco y liso, sin sombra en el suelo. Sin texto, sin marco, sin firma.
+```
+
+### madre-arana.jpeg
+```
+Ilustración de cómic en tinta: trazos negros gruesos, sombras duras en grandes manchas negras, textura de tramas, paleta muy limitada (negro, hueso, gris y un solo color de acento), fantasía oscura mitológica con detalles tecnológicos, estética de novela gráfica.
+
+Madre araña: araña enorme y abultada, mucho más grande y gruesa que una araña común, con sacos de huevos en el lomo y telarañas colgando, colmillos grandes. Color de acento: violeta en los huevos y los ojos.
+
+Composición: un solo personaje de cuerpo entero, de pies a cabeza, centrado, vista tres cuartos mirando hacia la IZQUIERDA, formato vertical 2:3, fondo completamente blanco y liso, sin sombra en el suelo. Sin texto, sin marco, sin firma.
+```
+
+### arpia.jpeg
+```
+Ilustración de cómic en tinta: trazos negros gruesos, sombras duras en grandes manchas negras, textura de tramas, paleta muy limitada (negro, hueso, gris y un solo color de acento), fantasía oscura mitológica con detalles tecnológicos, estética de novela gráfica.
+
+Arpía: mujer ave de pesadilla con grandes alas desplegadas de plumas negras, garras largas como ganchos, cabello enmarañado, suspendida en el aire en pleno ataque. Color de acento: ámbar en los ojos y las garras.
+
+Composición: un solo personaje de cuerpo entero, de pies a cabeza, centrado, vista tres cuartos mirando hacia la IZQUIERDA, formato vertical 2:3, fondo completamente blanco y liso, sin sombra en el suelo. Sin texto, sin marco, sin firma.
+```

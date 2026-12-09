@@ -18,11 +18,33 @@
         { nombre: 'Daga ritual', desde: [1], alcanza: [1], dmg: [2, 5] }] },
     golem: { nombre: 'Gólem del muro', icono: '🗿', vida: 32, defensa: 3, vel: 2, frente: 1,
       ataques: [{ nombre: 'Puño de piedra', desde: [1, 2], alcanza: [1, 2], dmg: [7, 11] }] },
+    goblin: { nombre: 'Goblin saqueador', icono: '👺', vida: 13, defensa: 0, vel: 7, frente: 2, goblin: true,
+      ataques: [{ nombre: 'Puñalada sucia', desde: [1, 2, 3], alcanza: [1, 2], dmg: [3, 6] }] },
+    'jefe-goblin': { nombre: 'Jefe goblin', icono: '👑', vida: 26, defensa: 1, vel: 8, frente: 1.5,
+      ataques: [{ nombre: 'Garrote', desde: [1, 2, 3], alcanza: [1, 2], dmg: [5, 9] }] },
+    'chaman-goblin': { nombre: 'Chamán goblin', icono: '🪄', vida: 15, defensa: 0, vel: 6, cura: 7, rezo: 'agita sus amuletos', frente: 4,
+      ataques: [{ nombre: 'Mal de ojo', desde: [1, 2, 3, 4], alcanza: [1, 2, 3, 4], dmg: [2, 4], veneno: [2, 2], clase: 'maldicion' }] },
+    sepulturero: { nombre: 'Sepulturero', icono: '⚰', vida: 22, defensa: 1, vel: 3, frente: 3.5,
+      ataques: [{ nombre: 'Palazo', desde: [1, 2, 3, 4], alcanza: [1, 2, 3], dmg: [4, 7] }] },
+    'madre-arana': { nombre: 'Madre araña', icono: '🕸', vida: 30, defensa: 1, vel: 4, frente: 1.5,
+      ataques: [{ nombre: 'Colmillos', desde: [1, 2, 3], alcanza: [1, 2, 3], dmg: [4, 8], veneno: [2, 2] }] },
+    arpia: { nombre: 'Arpía', icono: '🦅', vida: 17, defensa: 0, vel: 9, frente: 3,
+      ataques: [{ nombre: 'Garras que arrastran', desde: [1, 2, 3, 4], alcanza: [3, 4], dmg: [3, 6], arrastra: true }] },
     minotauro: { nombre: 'El Minotauro', icono: '🐂', vida: 190, defensa: 2, vel: 5, jefe: true, frente: 1,
       ataques: [
         { nombre: 'Hachazo', desde: [1], alcanza: [1, 2], dmg: [12, 18] },
         { nombre: 'Cornada', desde: [1], alcanza: [3, 4], dmg: [10, 14] }] },
   };
+
+  // Cuadrillas que pelean en equipo. El primero es el que manda: nunca se queda fuera.
+  const CUADRILLAS = [
+    { desde: 0, tipos: ['jefe-goblin', 'goblin', 'goblin'] },
+    { desde: 2, tipos: ['arpia', 'arpia', 'arpia'] },
+    { desde: 3, tipos: ['sepulturero', 'esqueleto', 'esqueleto'] },
+    { desde: 3, tipos: ['madre-arana', 'arana', 'arana'] },
+  ];
+  // El Chamán goblin llega solo y al empezar llama a tres aliados cualesquiera.
+  const INVOCABLES = ['esqueleto', 'arana', 'sectario', 'golem', 'goblin', 'arpia'];
 
   const PUERTAS = [
     { arte: 'puerta-piedra', nombre: 'Arco de piedra' },
@@ -51,6 +73,10 @@
     { texto: 'Un escudo de bronce para cada uno: +1 de defensa.', cambio: { defensa: 1 } },
     { texto: 'Frascos de ambrosía: todos recuperan 12 de vida.', cura: 12 },
   ];
+
+  // Daños que se repiten cada turno. Solo se lleva uno a la vez: el nuevo reemplaza al anterior.
+  const CONTINUOS = { veneno: '☠ Veneno', sangrado: '🩸 Sangrado', quemadura: '🔥 Quemadura', maldicion: '🕯 Maldición' };
+  const nombreContinuo = (v) => CONTINUOS[v.clase].slice(CONTINUOS[v.clase].indexOf(' ') + 1).toLowerCase();
 
   const entre = (azar, [a, b]) => a + Math.floor(azar() * (b - a + 1));
   const elegir = (azar, lista) => lista[Math.floor(azar() * lista.length)];
@@ -115,10 +141,13 @@
   }
 
   function grupoAlAzar(e) {
-    const tipos = ['esqueleto', 'arana', 'sectario', 'golem'];
+    const tipos = ['esqueleto', 'arana', 'sectario', 'golem', 'goblin', 'arpia'];
     // Más enemigos cuanto más adentro y cuanto más grande es el grupo.
     const tope = Math.min(4, e.heroes.length, e.evento < 2 ? 2 : e.evento < 4 ? 3 : 4);
     const cuantos = Math.max(1, tope - (e.azar() < 0.4 ? 1 : 0));
+    if (e.evento >= 3 && e.azar() < 0.12) return ['chaman-goblin'];
+    const posibles = CUADRILLAS.filter((c) => c.desde <= e.evento);
+    if (cuantos > 1 && e.azar() < 0.4) return elegir(e.azar, posibles).tipos.slice(0, cuantos);
     // En lo profundo no se repiten: cada grupo mezcla monstruos distintos.
     const bolsa = tipos.slice();
     return Array.from({ length: cuantos }, () => (e.evento < PROFUNDO ? elegir(e.azar, tipos)
@@ -131,6 +160,14 @@
     const escala = base.jefe ? 0.35 + 0.1625 * e.heroes.length : 1;
     const vida = Math.round(base.vida * escala * DIFICULTAD);
     return { ...base, id, tipo, vida, max: vida, fuerza: 0, marca: 0, ciego: 0, aturdido: false, veneno: null, turnos: 0 };
+  }
+
+  // Suma un monstruo al fondo, si queda alguno de los 4 puestos libre.
+  function invocar(e, tipo) {
+    if (vivos(e.enemigos).length >= 4) return null;
+    const nuevo = crearEnemigo(e, tipo, `invocado-${e.enemigos.length}`);
+    e.enemigos.push(nuevo);
+    return nuevo;
   }
 
   // Al empezar cada ronda: se alzan los esqueletos y, si la pelea se alarga, llegan refuerzos.
@@ -196,6 +233,12 @@
     e.enemigos = tipos.slice().sort((x, y) => ENEMIGOS[x].frente - ENEMIGOS[y].frente)
       .map((tipo, i) => crearEnemigo(e, tipo, `${tipo}-${i}`));
     anotar(e, `¡Combate! ${e.enemigos.map((x) => x.nombre).join(', ')}.`);
+    if (tipos.length === 1 && tipos[0] === 'chaman-goblin') {
+      const chaman = e.enemigos.pop();
+      for (let i = 0; i < 3; i++) invocar(e, elegir(e.azar, INVOCABLES));
+      anotar(e, `El Chamán goblin invoca: ${e.enemigos.map((x) => x.nombre).join(', ')}.`);
+      e.enemigos.sort((x, y) => x.frente - y.frente).push(chaman);
+    }
     e.cola = [];
     avanzar(e);
   }
@@ -326,6 +369,7 @@
   // Resuelve turnos hasta que le toque elegir a un héroe.
   function avanzar(e) {
     while (e.fase === 'combate' && !terminarSiCorresponde(e)) {
+      panico(e);
       if (!e.cola.length) { nuevaRonda(e); e.cola = ordenar(e).map((u) => u.id); }
       const u = unidad(e, e.cola.shift());
       if (!u || u.vida <= 0) continue;
@@ -338,8 +382,9 @@
 
       if (u.veneno) {
         u.vida = Math.max(0, u.vida - u.veneno.dano);
-        anotar(e, `${u.nombre} sufre ${u.veneno.dano} de daño continuo.`);
         u.veneno.turnos -= 1;
+        const quedan = u.veneno.turnos;
+        anotar(e, `${u.nombre} sufre ${u.veneno.dano} de daño por ${nombreContinuo(u.veneno)} (${quedan ? `quedan ${quedan}` : 'se disipa'}).`);
         if (!u.veneno.turnos) u.veneno = null;
         if (u.vida <= 0) { anotar(e, `${u.nombre} cae.`); continue; }
       }
@@ -371,10 +416,11 @@
       const herido = vivos(e.enemigos).find((x) => x.vida < x.max - 5);
       if (herido && e.azar() < 0.5) {
         herido.vida = Math.min(herido.max, herido.vida + en.cura);
-        anotar(e, `${en.nombre} reza al toro y cura a ${herido.nombre}.`);
+        anotar(e, `${en.nombre} ${en.rezo || 'reza al toro'} y cura a ${herido.nombre}.`);
         return;
       }
     }
+    if (habilidadDeEquipo(e, en)) return;
     if (en.jefe && en.turnos % 4 === 0) {
       en.fuerza += 1;
       anotar(e, 'El Minotauro brama: su furia crece.');
@@ -393,7 +439,11 @@
       anotar(e, `${en.nombre} avanza.`);
       return;
     }
-    const ataque = elegir(e.azar, posibles);
+    let ataque = elegir(e.azar, posibles);
+    const extra = bonoDeEquipo(e, en);
+    if (extra) ataque = { ...ataque, dmg: ataque.dmg.map((d) => d + extra) };
+    // Las crías envenenan poco por sí solas y mucho con su madre presente.
+    if (en.tipo === 'arana') ataque = { ...ataque, prob: vivos(e.enemigos).some((x) => x.tipo === 'madre-arana') ? 0.85 : 0.3 };
     let blancos = vivos(e.heroes).filter((h) => alAlcance(e, h, ataque.alcanza));
     // Si el grupo es tan chico que no hay nadie en esos puestos, va por el último.
     if (!blancos.length) blancos = vivos(e.heroes).slice(-1);
@@ -410,6 +460,46 @@
       if (e.azar() < 0.5) return blancos.reduce((a, b) => (b.vida < a.vida ? b : a));
     }
     return elegir(e.azar, blancos);
+  }
+
+  // Daño extra según los compañeros en pie.
+  function bonoDeEquipo(e, en) {
+    const otros = vivos(e.enemigos).filter((x) => x !== en);
+    if (en.tipo === 'jefe-goblin') return 2 * otros.filter((x) => x.goblin).length;
+    if (en.goblin) return otros.some((x) => x.goblin || x.tipo === 'jefe-goblin') ? 2 : 0;
+    if (en.tipo === 'arpia') return 2 * otros.filter((x) => x.tipo === 'arpia').length;
+    return 0;
+  }
+
+  // Lo que algunos monstruos hacen por los suyos en vez de atacar.
+  function habilidadDeEquipo(e, en) {
+    if (vivos(e.enemigos).length >= 4) return false;
+    if (en.tipo === 'jefe-goblin' && en.turnos % 3 === 1) {
+      invocar(e, 'goblin');
+      anotar(e, `${en.nombre} silba: acude otro goblin.`);
+      return true;
+    }
+    if (en.tipo === 'sepulturero' && en.turnos % 2 === 1) {
+      invocar(e, 'esqueleto');
+      anotar(e, `${en.nombre} excava y desentierra un esqueleto.`);
+      return true;
+    }
+    if (en.tipo === 'madre-arana' && en.turnos % 3 === 0) {
+      invocar(e, 'arana');
+      anotar(e, `${en.nombre} rompe un saco de huevos: aparece una cría.`);
+      return true;
+    }
+    return false;
+  }
+
+  // Si cae el jefe goblin, su tropa entra en pánico.
+  function panico(e) {
+    e.enemigos.filter((x) => x.tipo === 'jefe-goblin' && x.vida <= 0 && !x.llorado).forEach((jefe) => {
+      jefe.llorado = true;
+      const tropa = vivos(e.enemigos).filter((x) => x.goblin);
+      tropa.forEach((x) => { x.aturdido = true; });
+      if (tropa.length) anotar(e, 'Sin su jefe, los goblins entran en pánico y pierden el turno.');
+    });
   }
 
   function golpear(e, en, objetivo, ataque) {
@@ -445,9 +535,13 @@
     objetivo.vida = Math.max(0, objetivo.vida - dano);
     e.marcas.herido = true;
     anotar(e, `${en.nombre}${ataque.nombre ? ` usa ${ataque.nombre} e` : ''} hiere a ${objetivo.nombre}: ${dano}.`);
-    if (ataque.veneno && objetivo.vida > 0 && e.azar() < 0.5) {
-      objetivo.veneno = { dano: ataque.veneno[0], turnos: ataque.veneno[1] };
-      anotar(e, `${objetivo.nombre} queda envenenado.`);
+    if (ataque.veneno && objetivo.vida > 0 && e.azar() < (ataque.prob ?? 0.5)) {
+      objetivo.veneno = { dano: ataque.veneno[0], turnos: ataque.veneno[1], clase: ataque.clase || 'veneno' };
+      anotar(e, `${objetivo.nombre} sufre ${nombreContinuo(objetivo.veneno)}: −${ataque.veneno[0]} por turno, ${ataque.veneno[1]} turnos.`);
+    }
+    if (ataque.arrastra && objetivo.vida > 0 && puesto(e, objetivo) > 1) {
+      while (desplazar(e, objetivo, -1));
+      anotar(e, `${objetivo.nombre} es arrastrado al frente.`);
     }
     if (objetivo.vida === 0) anotar(e, `${objetivo.nombre} cae.`);
   }
@@ -501,29 +595,55 @@
       b.vida = Math.max(0, b.vida - dano);
       anotar(e, `${b.nombre} recibe ${dano} de daño.`);
       if (b.jefe && b.vida === 0) e.marcas.golpeFinal = dano;
-      if (fx.drena) actor.vida = Math.min(actor.max, actor.vida + dano);
+      if (fx.drena) {
+        actor.vida = Math.min(actor.max, actor.vida + dano);
+        anotar(e, `${actor.nombre} absorbe ${dano} de vida.`);
+      }
       if (b.vida === 0) anotar(e, `${b.nombre} cae.`);
       // Un golpe sagrado rompe los huesos: ese esqueleto no vuelve a alzarse.
       if (b.vida === 0 && fx.contraMuerto) b.alzado = true;
     }
-    if (fx.cura) b.vida = Math.min(b.max, b.vida + entre(e.azar, fx.cura));
-    if (fx.limpia) b.veneno = null;
-    if (fx.veneno) b.veneno = { dano: fx.veneno[0], turnos: fx.veneno[1] };
-    if (fx.aturde && e.azar() < fx.aturde * (b.jefe ? 0.4 : 1)) b.aturdido = true;
-    if (fx.ciega && e.azar() < fx.ciega) b.ciego = 1;
-    if (fx.marca) b.marca = fx.marca;
+    if (fx.cura) {
+      const antes = b.vida;
+      b.vida = Math.min(b.max, b.vida + entre(e.azar, fx.cura));
+      if (b.vida > antes) anotar(e, `${b.nombre} recupera ${b.vida - antes} de vida.`);
+    }
+    if (fx.limpia && b.veneno) {
+      anotar(e, `${b.nombre} se limpia del ${nombreContinuo(b.veneno)}.`);
+      b.veneno = null;
+    }
+    // A un enemigo que ya cayó no se le aplican debilidades.
+    if (b.vida <= 0) return;
+    if (fx.veneno) {
+      b.veneno = { dano: fx.veneno[0], turnos: fx.veneno[1], clase: fx.clase || 'veneno' };
+      anotar(e, `${b.nombre} sufre ${nombreContinuo(b.veneno)}: −${fx.veneno[0]} por turno, ${fx.veneno[1]} turnos.`);
+    }
+    if (fx.aturde) {
+      if (e.azar() < fx.aturde * (b.jefe ? 0.4 : 1)) { b.aturdido = true; anotar(e, `${b.nombre} queda aturdido: pierde su próximo turno.`); }
+      else anotar(e, `${b.nombre} resiste el aturdimiento.`);
+    }
+    if (fx.ciega) {
+      if (e.azar() < fx.ciega) { b.ciego = 1; anotar(e, `${b.nombre} queda cegado.`); }
+      else anotar(e, `${b.nombre} evita la ceguera.`);
+    }
+    if (fx.marca) { b.marca = fx.marca; anotar(e, `${b.nombre} queda marcado: +${fx.marca} de daño recibido.`); }
     if (fx.hurto && !b.robado) {
       b.robado = true;
       b.fuerza -= fx.hurto;
       actor.mejoras.push({ cambio: { daño: fx.hurto }, dura: 99, nueva: true });
+      anotar(e, `${b.nombre} pierde ${fx.hurto} de daño y ${actor.nombre} lo gana.`);
     }
-    if (fx.mejora) b.mejoras.push({ cambio: fx.mejora, dura: fx.dura, nueva: b === actor });
-    if (fx.escudo) b.escudo = fx.escudo;
-    if (fx.proteger) { b.protector = actor.id; b.protege = fx.proteger; }
-    if (fx.trampa) b.trampa = fx.trampa;
+    if (fx.mejora) {
+      b.mejoras.push({ cambio: fx.mejora, dura: fx.dura, nueva: b === actor });
+      const cambios = Object.entries(fx.mejora).map(([k, v]) => `${v > 0 ? '+' : '−'}${Math.abs(v)} de ${k}`).join(', ');
+      anotar(e, `${b.nombre}: ${cambios} durante ${fx.dura} turnos.`);
+    }
+    if (fx.escudo) { b.escudo = fx.escudo; anotar(e, `${b.nombre} gana un escudo de luz.`); }
+    if (fx.proteger) { b.protector = actor.id; b.protege = fx.proteger; anotar(e, `${actor.nombre} protege a ${b.nombre} de ${fx.proteger} golpes.`); }
+    if (fx.trampa) { b.trampa = fx.trampa; anotar(e, `${b.nombre} tiende una red: ${fx.trampa} de daño al próximo atacante.`); }
   }
 
-  const Mazmorra = { EVENTOS, ENEMIGOS, crearPartida, entrar, continuar, usar, puntaje, turnoRival, mover, pasar, puesto, linea, bloqueo, objetivos, sinObjetivo, unidad, valor };
+  const Mazmorra = { CONTINUOS, EVENTOS, ENEMIGOS, crearPartida, entrar, continuar, usar, puntaje, turnoRival, mover, pasar, puesto, linea, bloqueo, objetivos, sinObjetivo, unidad, valor };
   if (typeof module !== 'undefined') module.exports = Mazmorra;
   else global.Mazmorra = Mazmorra;
 })(this);
