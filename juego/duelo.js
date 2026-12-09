@@ -243,6 +243,8 @@ function estadosDe(u) {
   if (u.protege) estados.push('protegido');
   if (u.trampa) estados.push('red lista');
   if (u.mejoras.length) estados.push('potenciado');
+  if (u.provoca > 0) estados.push('🎯 provoca');
+  if (u.forma === 'lobo') estados.push(`🐺 lobo ⏳${u.formaTurnos}`);
   if (u.cordura >= Duelo.CORDURA.max) estados.push('¡enloquecido!');
   return estados;
 }
@@ -264,7 +266,7 @@ function luchadorDuelo(u, e, propio) {
     crear('small', '', u.vida > 0 ? `${u.vida}/${u.max} · puesto ${Duelo.puesto(e, u)}` : 'caído'),
     crear('small', 'estados', estadosDe(u).join(' · ')));
   if (u.veneno && u.vida > 0) placa.append(crear('small', `contador ${u.veneno.clase}`, `${u.veneno.clase} −${u.veneno.dano} ⏳${u.veneno.turnos}`));
-  el.append(dibujo(`img/heroes/${u.heroe}.png`, u.nombre[0], u.nombre), placa);
+  el.append(dibujo(rutaHeroe(u.heroe, u.forma), u.nombre[0], u.nombre), placa);
   return el;
 }
 
@@ -295,7 +297,7 @@ function lineaDuelo(e) {
     const propio = u.lado === sala.lado;
     const el = crear('div', `turno ${propio ? 'propio' : 'rival'}${actual ? ' actual' : ''}`);
     el.title = `${u.nombre} (${propio ? 'tuyo' : 'rival'})`;
-    el.append(dibujo(`img/heroes/${u.heroe}.png`, u.nombre[0], u.nombre), crear('small', '', u.nombre));
+    el.append(dibujo(rutaHeroe(u.heroe, u.forma), u.nombre[0], u.nombre), crear('small', '', u.nombre));
     return el;
   };
   $('linea').replaceChildren(crear('span', 'rotulo', `Ronda ${e.ronda}`), ...fichas.map((u, i) => ficha(u, i === 0)));
@@ -429,6 +431,7 @@ async function presentarCambio(previo, nuevo, v) {
     const ms = Efectos.intro(supremo.nombre, turnoPrevio.color);
     await esperarMs(ms);
     const nodos = (lado, soloVivos) => unidadesDeLado(previo, lado).filter((u) => !soloVivos || u.vida > 0).map((u) => nodoDe(u.id)).filter(Boolean);
+    if (supremo.transforma) Sonido.tocar('aullido');
     Efectos.efectoSupremo(supremo.nombre, { actor: nodoDe(turnoPrevio.id), aliados: nodos(turnoPrevio.lado, false), enemigos: nodos(turnoPrevio.lado === 'a' ? 'b' : 'a', true), color: turnoPrevio.color });
   }
 

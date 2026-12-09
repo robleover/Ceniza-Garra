@@ -101,7 +101,7 @@ const ESTILOS = {
   'Fuego fatuo': ['orbe', 'fuego'], 'Nube pestilente': ['orbe', 'maldicion'], 'Marchitar': ['orbe', 'magia'], 'Cosecha de almas': ['orbe', 'magia'],
   'Maza solar': ['cuerpo', 'metal'], 'Plegaria sanadora': ['apoyo', null], 'Incienso purificador': ['apoyo', 'bendicion'], 'Escudo de luz': ['apoyo', 'metal'],
   'Disparo certero': ['rayo', 'disparo'], 'Cepo de hierro': ['orbe', 'metal'], 'Red de láseres': ['apoyo', 'laser'], 'Marcar presa': ['rayo', 'laser'],
-  'Furia roja': ['apoyo', 'mugido'],
+  'Furia roja': ['apoyo', 'mugido'], 'Luna de sangre': ['apoyo', 'aullido'],
   'Baluarte sagrado': ['apoyo', 'metal'], 'Mil cortes': ['rayo', 'laser'], 'Legión de almas': ['orbe', 'magia'], 'Milagro': ['apoyo', 'bendicion'],
   'Cacería total': ['rayo', 'disparo'], 'Inferno': ['cuerpo', 'golpeFuerte'], 'Furia sin freno': ['cuerpo', 'golpeFuerte'],
 };
@@ -163,7 +163,7 @@ function luchador(u, enemigo) {
 
   const arte = enemigo
     ? dibujo(`${ARTE}/${u.tipo}.png`, u.icono, u.nombre)
-    : dibujo(`img/heroes/${u.id}.png`, u.nombre[0], u.nombre);
+    : dibujo(rutaHeroe(u.id, u.forma), u.nombre[0], u.nombre);
 
   const estados = [];
   if (u.aturdido) estados.push('aturdido');
@@ -173,6 +173,8 @@ function luchador(u, enemigo) {
   if (u.protege) estados.push('protegido');
   if (u.trampa) estados.push('red lista');
   if (u.mejoras && u.mejoras.length) estados.push('potenciado');
+  if (u.provoca > 0) estados.push('🎯 provoca');
+  if (u.forma === 'lobo') { estados.push(`🐺 lobo ⏳${u.formaTurnos}`); el.classList.add('lobo'); }
   if (u.atrapado > 0) estados.push('🐙 atrapado');
   if (u.deslumbrado) estados.push('🏮 deslumbrado');
   if (u.respirando > 0) { estados.push('🫧 sube a tomar aire'); el.classList.add('respirando'); }
@@ -226,7 +228,7 @@ function lineaDeTiempo() {
     const el = crear('div', `turno ${enemigo ? 'rival' : 'propio'}${actual ? ' actual' : ''}`);
     el.title = `${u.nombre} (puesto ${Mazmorra.puesto(partida, u)})`;
     el.append(
-      enemigo ? dibujo(`${ARTE}/${u.tipo}.png`, u.icono, u.nombre) : dibujo(`img/heroes/${u.id}.png`, u.nombre[0], u.nombre),
+      enemigo ? dibujo(`${ARTE}/${u.tipo}.png`, u.icono, u.nombre) : dibujo(rutaHeroe(u.id, u.forma), u.nombre[0], u.nombre),
       crear('small', '', `${u.aturdido ? '💫 ' : ''}${u.nombre.replace(/^El /, '').split(' ')[0]}`),
     );
     if (u.veneno) el.append(crear('b', `marca-turno contador ${u.veneno.clase}`, `${Mazmorra.CONTINUOS[u.veneno.clase].split(' ')[0]}${u.veneno.turnos}`));

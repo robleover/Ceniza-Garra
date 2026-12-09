@@ -138,6 +138,24 @@ const Sonido = (() => {
       });
       ruido({ t, dura: 1.3, pico: 0.22, f: 500, fin: 150, q: 4, ataque: 0.2 });
     },
+    // Aullido de lobo: sube con vibrato, se sostiene y cae despacio; con un soplo de aire y una voz grave debajo.
+    aullido: (t, k) => {
+      [[1, 0.22], [1.012, 0.16], [0.5, 0.1]].forEach(([m, pico]) => {
+        const o = tono({ t, f: 240 * k * m, dura: 2.6, pico, tipo: 'sawtooth', filtro: 1200, ataque: 0.3 });
+        o.frequency.setValueAtTime(240 * k * m, t);
+        o.frequency.exponentialRampToValueAtTime(560 * k * m, t + 0.8);
+        o.frequency.setValueAtTime(560 * k * m, t + 1.3);
+        o.frequency.exponentialRampToValueAtTime(300 * k * m, t + 2.6);
+        const lfo = ctx.createOscillator();
+        const prof = ctx.createGain();
+        lfo.frequency.value = 5.5;
+        prof.gain.value = 9 * k * m;
+        lfo.connect(prof).connect(o.frequency);
+        lfo.start(t + 0.8);
+        lfo.stop(t + 2.7);
+      });
+      ruido({ t, dura: 2.2, pico: 0.07, f: 1500, fin: 700, q: 2, ataque: 0.4 });
+    },
     victoria: (t) => [[392, 0], [523, 0.18], [659, 0.36], [784, 0.54], [1047, 0.8]].forEach(([f, d]) => {
       tono({ t: t + d, f, dura: 0.8, pico: 0.2, tipo: 'triangle' });
       tono({ t: t + d, f: f / 2, dura: 0.8, pico: 0.14 });
@@ -148,7 +166,7 @@ const Sonido = (() => {
   };
 
   // La música baja un momento bajo los impactos grandes.
-  const FUERTES = ['golpeFuerte', 'mugido', 'muerte', 'victoria', 'derrota'];
+  const FUERTES = ['golpeFuerte', 'mugido', 'aullido', 'muerte', 'victoria', 'derrota'];
 
   function tocar(nombre, retraso = 0) {
     if (!ctx || !EFECTOS[nombre]) return;

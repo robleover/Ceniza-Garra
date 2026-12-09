@@ -216,6 +216,9 @@
         base: { daño: 0, defensa: h.stats.defensa, velocidad: h.stats.velocidad },
         cordura: 0,
         super: 0,
+        // Rasgos del héroe (ver heroes.js): rabia, carga doble del supremo y forma de lobo.
+        ...(h.rasgos || {}),
+        ...(h.lobo ? { lobo: h.lobo.ataques, forma: 'humano' } : {}),
         ...limpio(),
       })),
     };
@@ -225,10 +228,33 @@
     return e;
   }
 
-  const limpio = () => ({ atrapado: 0, deslumbrado: false, respirando: 0, mejoras: [], veneno: null, escudo: 0, protector: null, protege: 0, trampa: 0, aturdido: false, recargas: {} });
+  const limpio = () => ({ atrapado: 0, deslumbrado: false, respirando: 0, mejoras: [], veneno: null, escudo: 0, protector: null, protege: 0, trampa: 0, provoca: 0, provocaNueva: false, aturdido: false, recargas: {} });
+
+  // Rabia (hombre lobo): gana hasta "rabia" de daño extra mientras más vida pierde.
+  const rabiaDe = (u) => (u.rabia ? Math.floor((1 - Math.max(0, u.vida) / u.max) * u.rabia) : 0);
 
   function valor(u, stat) {
-    return u.mejoras.reduce((t, m) => t + (m.cambio[stat] || 0), u.base[stat]);
+    return u.mejoras.reduce((t, m) => t + (m.cambio[stat] || 0), u.base[stat]) + (stat === 'daño' ? rabiaDe(u) : 0);
+  }
+
+  // Forma de lobo: cambia el repertorio de ataques durante unos turnos y luego vuelve a la humana.
+  function transformar(e, h, turnos) {
+    if (h.forma !== 'humano' || !h.lobo) return;
+    h.humano = h.ataques;
+    h.ataques = h.lobo;
+    h.forma = 'lobo';
+    h.formaTurnos = turnos;
+    h.formaNueva = true;
+    anotar(e, `¡${h.nombre} se transforma en lobo! Durante ${turnos} turnos solo desgarra y desangra.`);
+  }
+  function volverHumano(e, h) {
+    if (h.forma !== 'lobo') return;
+    h.ataques = h.humano;
+    delete h.humano;
+    h.forma = 'humano';
+    h.formaTurnos = 0;
+    h.formaNueva = false;
+    if (e) anotar(e, `${h.nombre} recupera su forma humana.`);
   }
 
   function abrirPuertas(e) {
@@ -420,8 +446,9 @@
   // Héroe que no juega su turno: enloquecido (laberinto) o subiendo a tomar aire (Atlántida).
   const descontrol = (u) => loco(u) || u.respirando > 0;
 
-  function cargarSuper(h, cuanto) {
-    if (h.vida > 0) h.super = Math.min(SUPER.max, h.super + cuanto);
+  // "recibido": la carga viene de un golpe sufrido (algunos héroes cargan el doble).
+  function cargarSuper(h, cuanto, recibido = false) {
+    if (h.vida > 0) h.super = Math.min(SUPER.max, h.super + (recibido && h.cargaDoble ? cuanto * 2 : cuanto));
   }
 
   function perderCordura(e, h, cuanto) {
@@ -476,6 +503,11 @@
     Object.keys(actor.recargas).forEach((k) => { actor.recargas[k] -= 1; });
     if (usado && usado.fx.recarga) actor.recargas[usado.nombre] = usado.fx.recarga;
     actor.mejoras = actor.mejoras.filter((m) => (m.nueva ? !(m.nueva = false) : --m.dura > 0));
+    if (actor.provoca > 0) { if (actor.provocaNueva) actor.provocaNueva = false; else actor.provoca -= 1; }
+    if (actor.forma === 'lobo') {
+      if (actor.formaNueva) actor.formaNueva = false;
+      else if (--actor.formaTurnos <= 0) volverHumano(e, actor);
+    }
     e.turno = null;
   }
 
@@ -540,6 +572,7 @@
       contar(e);
       if (!jefe && !e.marcas.herido) e.marcas.intocable = true;
       e.heroes.forEach((h) => {
+        volverHumano(null, h);
         Object.assign(h, limpio()); // la vida no se recupera entre fases
       });
       if (jefe) {
@@ -632,7 +665,7 @@
         h.vida = Math.max(0, h.vida - dano);
         e.marcas.herido = true;
         perderCordura(e, h, Math.ceil(dano * CORDURA.porDano));
-        cargarSuper(h, Math.ceil(dano * SUPER.porDano));
+        cargarSuper(h, Math.ceil(dano * SUPER.porDano), true);
         anotar(e, `El maremoto arrastra a ${h.nombre}: ${dano} (el 20 % de su vida actual).`);
         if (h.vida === 0) anotar(e, `${h.nombre} cae.`);
       });
@@ -699,6 +732,9 @@
   const hayLinterna = (e) => vivos(e.enemigos).some((x) => x.tipo === 'pez-linterna');
 
   function elegirBlanco(e, en, blancos) {
+    // Provocación: quien fue provocado solo ataca al provocador, si lo alcanza.
+    const provocador = blancos.find((h) => h.provoca > 0);
+    if (provocador) return provocador;
     if (en.tipo === 'rastreador') return masHerido(blancos);
     const delatado = hayLinterna(e) && blancos.find((h) => h.deslumbrado);
     if (delatado && e.azar() < 0.7) return delatado;
@@ -805,7 +841,7 @@
     objetivo.vida = Math.max(0, objetivo.vida - dano);
     e.marcas.herido = true;
     perderCordura(e, objetivo, Math.ceil(dano * CORDURA.porDano));
-    cargarSuper(objetivo, Math.ceil(dano * SUPER.porDano));
+    cargarSuper(objetivo, Math.ceil(dano * SUPER.porDano), true);
     anotar(e, `${en.nombre}${ataque.nombre ? ` usa ${ataque.nombre} e` : ''} hiere a ${objetivo.nombre}: ${dano}.`);
     if (corriente) anotar(e, `La corriente del tridente carga el golpe: +${corriente}.`);
     if (remate) anotar(e, `${en.nombre} remata al envenenado: +${remate}.`);
@@ -911,6 +947,7 @@
     // Milagro: los caídos se levantan con parte de su vida.
     if (fx.revive && b.vida <= 0) {
       b.vida = Math.max(1, Math.ceil(b.max * 0.4));
+      volverHumano(null, b);
       Object.assign(b, { ...limpio(), mejoras: [] });
       anotar(e, `${b.nombre} se levanta con ${b.vida} de vida.`);
     }
@@ -966,6 +1003,8 @@
       const cambios = Object.entries(fx.mejora).map(([k, v]) => `${v > 0 ? '+' : '−'}${Math.abs(v)} de ${k}`).join(', ');
       anotar(e, `${b.nombre}: ${cambios} durante ${fx.dura} turnos.`);
     }
+    if (fx.transforma) transformar(e, b, fx.transforma);
+    if (fx.provoca) { b.provoca = fx.provoca; b.provocaNueva = true; anotar(e, `${b.nombre} provoca a los enemigos: solo lo atacarán a él durante ${fx.provoca} turnos.`); }
     if (fx.escudo) { b.escudo = fx.escudo; anotar(e, `${b.nombre} gana un escudo de luz.`); }
     if (fx.proteger) { b.protector = actor.id; b.protege = fx.proteger; anotar(e, `${actor.nombre} protege a ${b.nombre} de ${fx.proteger} golpes.`); }
     if (fx.trampa) { b.trampa = fx.trampa; anotar(e, `${b.nombre} tiende una red: ${fx.trampa} de daño al próximo atacante.`); }

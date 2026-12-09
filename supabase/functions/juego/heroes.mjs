@@ -87,6 +87,29 @@ const HEROES = [
       { nombre: 'Furia sin freno', super: true, desde: [1, 2], alcanza: [1, 2], dato: 'Supremo · 12–16 a dos', texto: 'Se lanza sin guardia contra los dos enemigos más cercanos, bebe su sangre y puede aturdirlos.', fx: { t: 'enemigos', dmg: [12, 16], maximo: 2, drena: true, aturde: 0.5 } },
     ],
   },
+  {
+    id: 'enojano', puesto: 1.5, nombre: 'Enojano', clase: 'Hombre lobo', color: '#d9a441', rol: 'Provocación y furia',
+    epica: 'Lleva la maldición como otros llevan una cruz: con los dientes apretados. Enojano aguanta cada golpe que le dirigen porque cada golpe lo acerca a la luna, y cuando la bestia por fin despierta, los que lo provocaron lamentan haber sido tan insistentes.',
+    stats: { vida: 42, daño: 6, defensa: 6, velocidad: 4, poder: 2 },
+    // Rasgos pasivos. rabia: gana hasta ese daño extra mientras más vida pierde. cargaDoble: recibir golpes carga el supremo el doble.
+    rasgos: { rabia: 6, cargaDoble: true },
+    ataques: [
+      { nombre: 'Aullido desafiante', desde: [1, 2, 3, 4], dato: 'Provoca', texto: 'Su aullido obliga a los enemigos a atacarlo solo a él durante dos turnos. Gana 2 de defensa mientras dura.', fx: { t: 'yo', provoca: 2, mejora: { defensa: 2 }, dura: 2 } },
+      { nombre: 'Cuchillada', desde: [1, 2], alcanza: [1, 2], dato: '6–9 de daño', texto: 'Un tajo seco con el cuchillo del cinto. Su daño sube mientras más herido está.', fx: { t: 'enemigo', dmg: [6, 9] } },
+      { nombre: 'Piel de cicatrices', desde: [1, 2, 3, 4], dato: 'Defensa', texto: 'Aprieta los dientes y aguanta: se cura 3–5 y gana 4 de defensa durante dos turnos.', fx: { t: 'yo', cura: [3, 5], mejora: { defensa: 4 }, dura: 2 } },
+      { nombre: 'Puñetazo vendado', desde: [1, 2], alcanza: [1, 2], dato: '5–7 + aturde', texto: 'Un puño envuelto en vendas que puede aturdir. Turno por medio.', fx: { t: 'enemigo', dmg: [5, 7], aturde: 0.4, recarga: 1 } },
+      { nombre: 'Luna de sangre', super: true, transforma: true, desde: [1, 2, 3, 4], dato: 'Supremo · Transformación', texto: 'Se transforma en lobo durante tres turnos: gana 3 de daño y 2 de defensa, y sus habilidades pasan a ser zarpazos que desgarran y desangran. Cuando acaba, vuelve a ser hombre.', fx: { t: 'yo', transforma: 3, mejora: { daño: 3, defensa: 2 }, dura: 3 } },
+    ],
+    // Habilidades mientras es lobo: solo daño físico que desgarra o desangra.
+    lobo: {
+      ataques: [
+        { nombre: 'Zarpazo desgarrador', desde: [1, 2], alcanza: [1, 2], dato: '8–12 + sangrado', texto: 'Garras que abren la carne: el enemigo sangra durante tres turnos.', fx: { t: 'enemigo', dmg: [8, 12], veneno: [3, 3], clase: 'sangrado' } },
+        { nombre: 'Mordida salvaje', desde: [1, 2], alcanza: [1, 2], dato: '7–10 + sangrado', texto: 'Colmillos al cuello. Alta probabilidad de crítico y deja una herida abierta.', fx: { t: 'enemigo', dmg: [7, 10], critico: 0.3, veneno: [2, 3], clase: 'sangrado' } },
+        { nombre: 'Tajo cruzado', desde: [1, 2], alcanza: [1, 2], dato: '5–8 a dos + sangrado', texto: 'Un doble zarpazo a los dos enemigos más cercanos que los deja sangrando.', fx: { t: 'enemigos', dmg: [5, 8], maximo: 2, veneno: [2, 2], clase: 'sangrado' } },
+        { nombre: 'Salto del cazador', desde: [2, 3, 4], alcanza: [1, 2], dato: '7–10 + sangrado · avanza', texto: 'Salta desde atrás sobre su presa, la desgarra y avanza un puesto.', fx: { t: 'enemigo', dmg: [7, 10], veneno: [2, 3], clase: 'sangrado', avanza: true } },
+      ],
+    },
+  },
 ];
 
 if (typeof module !== 'undefined') module.exports = HEROES;

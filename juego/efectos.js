@@ -240,6 +240,20 @@ const Efectos = (() => {
       gsap.fromTo(ola, { scale: 0.3, opacity: 0.9 }, { scale: 16, opacity: 0, duration: 1.2, ease: 'power2.out', onComplete: quitar(ola) });
       aliados.map(centro).forEach((c, i) => gsap.delayedCall(0.15 + i * 0.12, () => { anillo(c, color); chispas(c, color, 12); }));
     },
+    // Transformación del hombre lobo: el cuerpo se sacude, brilla en ámbar y estalla en chispas.
+    'Luna de sangre': ({ actor, color }) => {
+      if (!actor) return;
+      const c = centro(actor);
+      const cuerpo = arte(actor);
+      gsap.timeline({ onComplete: () => gsap.set(cuerpo, { clearProps: 'filter,transform' }) })
+        .to(cuerpo, { filter: 'brightness(2) sepia(1) saturate(6)', duration: 0.2 })
+        .to(cuerpo, { scale: 1.15, transformOrigin: '50% 100%', duration: 0.12, yoyo: true, repeat: 5 })
+        .to(cuerpo, { filter: 'brightness(1) sepia(0) saturate(1)', duration: 0.3 });
+      for (let i = 0; i < 3; i++) gsap.delayedCall(i * 0.2, () => anillo(c, color));
+      chispas(c, color, 30);
+      sacudir(FX.sacudidaImpacto);
+      flash(color, 0.35);
+    },
     'Mil cortes': ({ enemigos, color }) => {
       enemigos.forEach((en, i) => {
         const c = centro(en);

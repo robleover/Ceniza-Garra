@@ -15,6 +15,9 @@ function crear(etiqueta, clase, texto) {
   return el;
 }
 
+// Imagen de un héroe; el hombre lobo cambia de dibujo mientras está transformado.
+const rutaHeroe = (id, forma) => `img/heroes/${id}${forma === 'lobo' ? '-lobo' : ''}.png`;
+
 function retrato(h) {
   const img = new Image();
   img.src = `img/heroes/${h.id}.png`;

@@ -26,14 +26,18 @@
   };
 
   const CONTINUOS = { veneno: 'veneno', sangrado: 'sangrado', quemadura: 'quemadura', maldicion: 'maldición' };
-  const estadosLimpios = () => ({ mejoras: [], veneno: null, escudo: 0, protector: null, protege: 0, trampa: 0, aturdido: false, ciego: 0, marca: 0, robado: false, recargas: {} });
+  const estadosLimpios = () => ({ mejoras: [], veneno: null, escudo: 0, protector: null, protege: 0, trampa: 0, provoca: 0, provocaNueva: false, aturdido: false, ciego: 0, marca: 0, robado: false, recargas: {} });
 
   function crearUnidad(def, lado, i) {
     return {
       id: `${lado}${i}-${def.id}`, lado, heroe: def.id, nombre: def.nombre, color: def.color, ataques: def.ataques,
       vida: def.stats.vida, max: def.stats.vida,
       base: { daño: 0, defensa: def.stats.defensa, velocidad: def.stats.velocidad },
-      cordura: 0, super: 0, ...estadosLimpios(),
+      cordura: 0, super: 0,
+      // Rasgos del héroe (ver heroes.js): rabia, carga doble del supremo y forma de lobo.
+      ...(def.rasgos || {}),
+      ...(def.lobo ? { lobo: def.lobo.ataques, forma: 'humano' } : {}),
+      ...estadosLimpios(),
     };
   }
 
@@ -59,11 +63,34 @@
   const unidad = (e, id) => todos(e).find((u) => u.id === id);
   const ladoDe = (u) => u.lado;
   const puesto = (e, u) => vivos(e.lados[u.lado]).indexOf(u) + 1;
-  const valor = (u, stat) => u.mejoras.reduce((t, m) => t + (m.cambio[stat] || 0), u.base[stat]);
+  // Rabia (hombre lobo): gana hasta "rabia" de daño extra mientras más vida pierde.
+  const rabiaDe = (u) => (u.rabia ? Math.floor((1 - Math.max(0, u.vida) / u.max) * u.rabia) : 0);
+  const valor = (u, stat) => u.mejoras.reduce((t, m) => t + (m.cambio[stat] || 0), u.base[stat]) + (stat === 'daño' ? rabiaDe(u) : 0);
+
+  // Forma de lobo: cambia el repertorio de ataques durante unos turnos y luego vuelve a la humana.
+  function transformar(e, u, turnos) {
+    if (u.forma !== 'humano' || !u.lobo) return;
+    u.humano = u.ataques;
+    u.ataques = u.lobo;
+    u.forma = 'lobo';
+    u.formaTurnos = turnos;
+    u.formaNueva = true;
+    anotar(e, `¡${u.nombre} se transforma en lobo! Durante ${turnos} turnos solo desgarra y desangra.`);
+  }
+  function volverHumano(e, u) {
+    if (u.forma !== 'lobo') return;
+    u.ataques = u.humano;
+    delete u.humano;
+    u.forma = 'humano';
+    u.formaTurnos = 0;
+    u.formaNueva = false;
+    anotar(e, `${u.nombre} recupera su forma humana.`);
+  }
   const sinObjetivo = (ataque) => !['enemigo', 'aliado'].includes(ataque.fx.t);
 
-  function cargarSuper(u, cuanto) {
-    if (u.vida > 0) u.super = Math.min(SUPER.max, u.super + cuanto);
+  // "recibido": la carga viene de un golpe sufrido (algunos héroes cargan el doble).
+  function cargarSuper(u, cuanto, recibido = false) {
+    if (u.vida > 0) u.super = Math.min(SUPER.max, u.super + (recibido && u.cargaDoble ? cuanto * 2 : cuanto));
   }
   const loco = (u) => u.cordura >= CORDURA.max;
   function perderCordura(e, u, cuanto) {
@@ -164,6 +191,11 @@
     Object.keys(actor.recargas).forEach((k) => { actor.recargas[k] -= 1; });
     if (usado && usado.fx.recarga) actor.recargas[usado.nombre] = usado.fx.recarga;
     actor.mejoras = actor.mejoras.filter((m) => (m.nueva ? !(m.nueva = false) : --m.dura > 0));
+    if (actor.provoca > 0) { if (actor.provocaNueva) actor.provocaNueva = false; else actor.provoca -= 1; }
+    if (actor.forma === 'lobo') {
+      if (actor.formaNueva) actor.formaNueva = false;
+      else if (--actor.formaTurnos <= 0) volverHumano(e, actor);
+    }
     e.turno = null;
   }
 
@@ -177,7 +209,10 @@
     const actor = unidad(e, e.turno);
     const t = ataque.fx.t;
     if (t === 'enemigo' || t === 'enemigos') {
-      return vivos(e.lados[otro(actor.lado)]).filter((x) => !ataque.alcanza || ataque.alcanza.includes(puesto(e, x))).map((x) => x.id);
+      const alcance = vivos(e.lados[otro(actor.lado)]).filter((x) => !ataque.alcanza || ataque.alcanza.includes(puesto(e, x)));
+      // Provocación: un golpe a un solo blanco debe ir contra el provocador, si está a su alcance.
+      const provocadores = alcance.filter((x) => x.provoca > 0);
+      return (t === 'enemigo' && provocadores.length ? provocadores : alcance).map((x) => x.id);
     }
     if (t === 'aliado') return vivos(e.lados[actor.lado]).filter((h) => !ataque.fx.proteger || h.id !== actor.id).map((h) => h.id);
     return [];
@@ -315,6 +350,7 @@
     }
     if (fx.revive && b.vida <= 0) {
       b.vida = Math.max(1, Math.ceil(b.max * 0.4));
+      volverHumano(e, b);
       Object.assign(b, estadosLimpios());
       anotar(e, `${b.nombre} se levanta con ${b.vida} de vida.`);
     }
@@ -326,7 +362,7 @@
       b.vida = Math.max(0, b.vida - dano);
       anotar(e, `${b.nombre} recibe ${dano} de daño.`);
       perderCordura(e, b, Math.ceil(dano * CORDURA.porDano));
-      cargarSuper(b, Math.ceil(dano * SUPER.porDano));
+      cargarSuper(b, Math.ceil(dano * SUPER.porDano), true);
       if (fx.drena) {
         actor.vida = Math.min(actor.max, actor.vida + dano);
         anotar(e, `${actor.nombre} absorbe ${dano} de vida.`);
@@ -367,6 +403,8 @@
       const cambios = Object.entries(fx.mejora).map(([k, v]) => `${v > 0 ? '+' : '−'}${Math.abs(v)} de ${k}`).join(', ');
       anotar(e, `${b.nombre}: ${cambios} durante ${fx.dura} turnos.`);
     }
+    if (fx.transforma) transformar(e, b, fx.transforma);
+    if (fx.provoca) { b.provoca = fx.provoca; b.provocaNueva = true; anotar(e, `${b.nombre} provoca al rival: solo podrán atacarlo a él durante ${fx.provoca} turnos.`); }
     if (fx.escudo) { b.escudo = fx.escudo; anotar(e, `${b.nombre} gana un escudo de luz.`); }
     if (fx.proteger) { b.protector = actor.id; b.protege = fx.proteger; anotar(e, `${actor.nombre} protege a ${b.nombre} de ${fx.proteger} golpes.`); }
     if (fx.trampa) { b.trampa = fx.trampa; anotar(e, `${b.nombre} tiende una red: ${fx.trampa} de daño al próximo atacante.`); }
