@@ -3,7 +3,7 @@
   const EVENTOS = 10; // eventos antes del jefe
   const DIFICULTAD = 1.15; // multiplica la vida y el daño de los enemigos
   // Cordura: sube de 0 a 100. Al llegar a 100 el héroe enloquece y ataca a cualquiera.
-  const CORDURA = { max: 100, porTurno: 10, porDano: 0.25, alivio: 15 };
+  const CORDURA = { max: 100, porTurno: 10, porDano: 0.25, alivio: 50 };
   const PROFUNDO = 4; // desde este evento los enemigos usan estrategia
   const REFUERZO = 5; // desde esta ronda llegan más monstruos, cada 3 rondas
 

@@ -208,7 +208,7 @@ test('la cordura sube con turnos y golpes, baja entre salas y enloquece a 100', 
   Object.assign(e, { fase: 'hallazgo' });
   h.cordura = 100;
   M.continuar(e);
-  assert.strictEqual(h.cordura, 85);
+  assert.strictEqual(h.cordura, 50);
 });
 
 test('no se puede alargar un combate sin fin', () => {
