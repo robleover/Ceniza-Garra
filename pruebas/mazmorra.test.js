@@ -10,8 +10,8 @@ function azarFijo(semilla) {
 }
 
 // Juega solo. Con "listo" cura a los heridos y ataca al enemigo más débil.
-function jugar(grupo, azar, listo) {
-  const e = M.crearPartida(grupo, azar);
+function jugar(grupo, azar, listo, mazmorra) {
+  const e = M.crearPartida(grupo, azar, mazmorra);
   const uno = (l) => l[Math.floor(azar() * l.length)];
   let llegoAlJefe = false;
   for (let paso = 0; paso < 3000 && !['victoria', 'derrota'].includes(e.fase); paso++) {
@@ -220,4 +220,69 @@ test('no se puede alargar un combate sin fin', () => {
     M.pasar(e);
   }
   assert.notStrictEqual(e.fase, 'combate');
+});
+
+test('Atlántida: las partidas terminan y el Rey Tritón aparece tras 10 eventos', () => {
+  for (const tam of [1, 2, 4]) {
+    let jefe = 0;
+    for (let n = 1; n <= 300; n++) {
+      const azar = azarFijo(n * 104729 + tam);
+      const grupo = HEROES.slice().sort(() => azar() - 0.5).slice(0, tam);
+      const r = jugar(grupo, azar, n % 2 === 0, 'atlantida');
+      if (r.llegoAlJefe) { jefe++; assert.strictEqual(r.evento, M.EVENTOS); }
+    }
+    assert.ok(jefe > 0, `con ${tam} héroes nadie llegó al Rey Tritón`);
+  }
+});
+
+test('Atlántida: enemigos propios y sin los del laberinto', () => {
+  const e = M.crearPartida(HEROES.slice(0, 4), () => 0.01, 'atlantida');
+  assert.strictEqual(e.mazmorra.id, 'atlantida');
+  const propios = new Set(e.mazmorra.tipos.concat(e.mazmorra.jefe));
+  for (const t of propios) assert.strictEqual(M.ENEMIGOS[t].mazmorra, 'atlantida', t);
+  M.entrar(e, 0);
+  assert.ok(e.enemigos.every((x) => propios.has(x.tipo)));
+});
+
+test('Atlántida: al llegar a 100 de oxígeno pierde 2 turnos y vuelve con 50', () => {
+  const e = M.crearPartida(HEROES.slice(0, 4).map((h) => ({ ...h, stats: { ...h.stats, vida: 900 } })), () => 0.01, 'atlantida');
+  M.entrar(e, 0);
+  assert.strictEqual(e.fase, 'combate');
+  const h = M.unidad(e, e.turno);
+  h.cordura = 90;
+  M.pasar(e); // +10 al cerrar el turno
+  assert.strictEqual(h.respirando, 2);
+  assert.ok(e.registro.some((t) => t.includes('se queda sin aire')));
+  let vueltas = 0;
+  while (e.turno !== h.id && e.fase === 'combate' && vueltas++ < 200) M.pasar(e);
+  assert.strictEqual(e.turno, h.id, 'el héroe debe volver a jugar');
+  assert.strictEqual(h.respirando, 0);
+  assert.ok(h.cordura >= 50 && h.cordura <= 70, `volvió con ${h.cordura}`);
+  assert.strictEqual(e.registro.filter((t) => t.includes('a tomar aire')).length, 1);
+  assert.strictEqual(e.registro.filter((t) => t.includes('regresa a la lucha')).length, 1);
+});
+
+test('Atlántida: sinergias de la naga, el tritón, el cangrejo y la sirena', () => {
+  const grupo = () => HEROES.slice(0, 2).map((h) => ({ ...h, stats: { ...h.stats, vida: 900, defensa: 0 } }));
+  const prueba = (tipos) => {
+    const e = M.crearPartida(grupo(), () => 0.5, 'atlantida');
+    e.fase = 'combate';
+    e.enemigos = tipos.map((t, i) => ({ ...M.ENEMIGOS[t], id: `${t}-${i}`, tipo: t, max: M.ENEMIGOS[t].vida, vida: M.ENEMIGOS[t].vida, fuerza: 0, marca: 0, ciego: 0, aturdido: false, veneno: null, turnos: 0 }));
+    return e;
+  };
+  // Cangrejo: +1 de defensa a los demás mientras viva (no a sí mismo).
+  let e = prueba(['cangrejo', 'naga']);
+  const ataqueDe = (idx) => e.heroes[idx].ataques.findIndex((a) => a.fx.dmg && a.desde.includes(M.puesto(e, e.heroes[idx])));
+  e.turno = e.heroes[0].id;
+  const i = ataqueDe(0);
+  const naga = e.enemigos[1];
+  const antes = naga.vida;
+  M.usar(e, i, naga.id);
+  const conCoraza = antes - naga.vida;
+  e = prueba(['naga']);
+  e.turno = e.heroes[0].id;
+  const solo = e.enemigos[0];
+  const antes2 = solo.vida;
+  M.usar(e, ataqueDe(0), solo.id);
+  assert.strictEqual(antes2 - solo.vida, conCoraza + 1);
 });

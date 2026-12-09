@@ -2,17 +2,24 @@
 let partida = null;
 let ataqueElegido = null;
 
-const ARTE = 'img/minotauro';
+let ARTE = 'img/minotauro'; // carpeta de la mazmorra en juego
 
 // Fondos de combate: se usan al azar los que existan (el pasillo de las puertas también sirve).
 const fondosCombate = [];
-['fondo-combate', 'fondo-puertas', 'fondo-combate2', 'fondo-combate3', 'fondo-combate4', 'fondo-combate5'].forEach((nombre) => {
-  const img = new Image();
-  img.onload = () => fondosCombate.push(nombre);
-  img.src = `${ARTE}/${nombre}.jpg`;
-});
 let fondoActual = 'fondo-combate';
 let combateVisto = null;
+
+function cargarFondos(mazmorra) {
+  ARTE = `img/${mazmorra.carpeta}`;
+  fondosCombate.length = 0;
+  fondoActual = mazmorra.fondos[0];
+  combateVisto = null;
+  mazmorra.fondos.forEach((nombre) => {
+    const img = new Image();
+    img.onload = () => fondosCombate.push(nombre);
+    img.src = `${ARTE}/${nombre}.jpg`;
+  });
+}
 
 // Uno distinto por combate, sin repetir el anterior.
 function fondoDeCombate(enemigos) {
@@ -51,18 +58,21 @@ const ESTILOS = {
   'Furia roja': ['apoyo', 'mugido'],
 };
 const SONIDO_RIVAL = { esqueleto: 'tajo', arana: 'mordida', sectario: 'fuego', golem: 'golpeFuerte', minotauro: 'mugido',
-  goblin: 'tajo', 'jefe-goblin': 'golpeFuerte', 'chaman-goblin': 'magia', sepulturero: 'golpe', 'madre-arana': 'mordida', arpia: 'tajo' };
+  goblin: 'tajo', 'jefe-goblin': 'golpeFuerte', 'chaman-goblin': 'magia', sepulturero: 'golpe', 'madre-arana': 'mordida', arpia: 'tajo',
+  triton: 'tajo', naga: 'mordida', medusa: 'maldicion', cangrejo: 'golpeFuerte', sirena: 'magia', anguila: 'laser', rastreador: 'mordida', 'rey-triton': 'golpeFuerte' };
 let preparando = null;
 
 const nodoDe = (id) => document.querySelector(`#escena-mazmorra [data-id="${id}"]`);
 
-function iniciarMazmorra(heroes) {
+function iniciarMazmorra(heroes, mazmorra = 'minotauro') {
   clearTimeout(preparando);
   preparando = null;
   clearTimeout(temporizador);
   temporizador = null;
   rivalAnunciado = null;
-  partida = Mazmorra.crearPartida(heroes);
+  partida = Mazmorra.crearPartida(heroes, Math.random, mazmorra);
+  cargarFondos(partida.mazmorra);
+  document.querySelector('#barra-mazmorra h2').textContent = partida.mazmorra.nombre;
   partida.pausas = true;
   escenaVista = '';
   ataqueElegido = null;
@@ -105,7 +115,8 @@ function luchador(u, enemigo) {
   if (u.protege) estados.push('protegido');
   if (u.trampa) estados.push('red lista');
   if (u.mejoras && u.mejoras.length) estados.push('potenciado');
-  if (u.cordura >= Mazmorra.CORDURA.max) { estados.push('¡enloquecido!'); el.classList.add('loco'); }
+  if (u.respirando > 0) { estados.push('🫧 sube a tomar aire'); el.classList.add('respirando'); }
+  else if (u.cordura >= Mazmorra.CORDURA.max) { estados.push('¡enloquecido!'); el.classList.add('loco'); }
 
   const placa = crear('div', 'placa');
   placa.append(crear('strong', '', u.nombre), barraVida(u),
@@ -167,6 +178,7 @@ function puestoVacio(numero, caido) {
 }
 
 function atacar(objetivoId) {
+  if (preparando || ataqueElegido === null) return; // un segundo clic sobre un blanco que ya se resolvió
   const indice = ataqueElegido;
   ataqueElegido = null;
   const actor = Mazmorra.unidad(partida, partida.turno);
@@ -248,21 +260,23 @@ function seguirRivales() {
   }, anunciado ? PAUSA_ANUNCIO : PAUSA_ANTES);
 }
 
-// Indicador de cordura: al llenarse, el héroe enloquece.
+const conAire = () => partida.mazmorra.recurso === 'oxigeno';
+
+// Indicador de cordura (o de oxígeno gastado en Atlántida): al llenarse, el héroe enloquece o pierde 2 turnos.
 function barraCordura(h) {
   const caja = crear('div', h.cordura >= 70 ? 'cordura alta' : 'cordura');
   const barra = crear('div', 'barra-cordura');
   const relleno = crear('div');
   relleno.style.width = `${h.cordura}%`;
   barra.append(relleno);
-  caja.append(crear('span', '', `🌀 Cordura ${h.cordura}/${Mazmorra.CORDURA.max}`), barra);
+  caja.append(crear('span', '', `${conAire() ? '🫧 Oxígeno gastado' : '🌀 Cordura'} ${h.cordura}/${Mazmorra.CORDURA.max}`), barra);
   return caja;
 }
 
 function panelCombate() {
   if (!partida.turno) {
     const rival = rivalAnunciado && Mazmorra.unidad(partida, rivalAnunciado);
-    if (rival && rival.base) return [crear('h2', 'turno-rival', `🌀 ${rival.nombre} ha perdido la cordura`), barraCordura(rival)];
+    if (rival && rival.base) return [crear('h2', 'turno-rival', conAire() ? `🫧 ${rival.nombre} sube a tomar aire` : `🌀 ${rival.nombre} ha perdido la cordura`), barraCordura(rival)];
     return [crear('h2', 'turno-rival', rival ? `⚔ Turno de ${rival.nombre}` : 'Turno enemigo…')];
   }
   const actor = Mazmorra.unidad(partida, partida.turno);
@@ -310,7 +324,7 @@ function boton(texto, alPulsar) {
 function escenaPuertas() {
   return partida.puertas.map((p, i) => {
     const el = crear('button', 'puerta');
-    el.append(dibujo(`${ARTE}/${p.arte}.png`, '🚪', p.nombre), crear('strong', '', p.nombre), crear('small', '', p.susurro));
+    el.append(dibujo(`${ARTE}/${p.arte}.png`, partida.mazmorra.iconoPuerta, p.nombre), crear('strong', '', p.nombre), crear('small', '', p.susurro));
     el.onclick = () => {
       if (preparando) return;
       preparando = true;
@@ -339,7 +353,7 @@ function ambientar(e, jefe) {
   }
   if (e.fase === 'combate') {
     Efectos.aparecer([...escena.querySelectorAll('.luchador')]);
-    if (jefe) { Efectos.titulo('El Minotauro'); Sonido.tocar('mugido', 0.35); }
+    if (jefe) { Efectos.titulo(e.mazmorra.jefeNombre); Sonido.tocar(e.mazmorra.sonidoJefe, 0.35); }
   }
   if (e.fase === 'victoria') { Efectos.titulo('¡Victoria!'); Sonido.tocar('victoria'); }
   if (e.fase === 'derrota') { Efectos.titulo('Cenizas'); Sonido.tocar('derrota'); }
@@ -347,14 +361,14 @@ function ambientar(e, jefe) {
     // Se deja ver el final antes de mostrar el puntaje.
     setTimeout(() => {
       if (partida !== e) return;
-      Tabla.terminar(e, jugador, () => iniciarMazmorra(elegidos), () => { Sonido.ambientar(null); mostrar('pantalla-heroes'); });
+      Tabla.terminar(e, jugador, () => iniciarMazmorra(elegidos, e.mazmorra.id), () => { Sonido.ambientar(null); mostrar('pantalla-heroes'); });
     }, 2400);
   }
 }
 
 // Color de cada línea del detalle: daño, debilidad o ayuda.
 function tipoDeLinea(t) {
-  if (/de daño por |queda (aturdido|cegado|marcado|envenenado)|sufre |pierde/.test(t)) return 'debil';
+  if (/de daño por |queda (aturdido|cegado|marcado|envenenado|paralizado)|sufre |pierde|sin aire/.test(t)) return 'debil';
   if (/recibe \d|hiere a|cae|red de .*de daño|crítico/.test(t)) return 'dano';
   if (/recupera|absorbe|gana|protege|durante|limpia/.test(t)) return 'ayuda';
   return '';
@@ -365,7 +379,7 @@ function pintar() {
   const jefe = e.enemigos.some((x) => x.jefe) && ['combate', 'victoria', 'derrota'].includes(e.fase);
 
   $('progreso').replaceChildren(...Array.from({ length: Mazmorra.EVENTOS + 1 }, (_, i) => {
-    const punto = crear('span', 'punto', i === Mazmorra.EVENTOS ? '🐂' : String(i + 1));
+    const punto = crear('span', 'punto', i === Mazmorra.EVENTOS ? e.mazmorra.iconoJefe : String(i + 1));
     if (i < e.evento) punto.classList.add('hecho');
     if (i === e.evento) punto.classList.add('actual');
     return punto;
@@ -389,7 +403,7 @@ function pintar() {
     escena.replaceChildren(carta);
     panel.replaceChildren(boton('Seguir adelante', () => { Mazmorra.continuar(e); pintar(); }), resumenGrupo());
   } else {
-    fondo = jefe ? 'fondo-minotauro' : fondoDeCombate(e.enemigos);
+    fondo = jefe ? e.mazmorra.fondoJefe : fondoDeCombate(e.enemigos);
     // Cada bando muestra sus 4 puestos; los libres llevan un orbe.
     const bando = (lista, enemigo) => {
       const enPie = lista.filter((u) => u.vida > 0);
@@ -407,9 +421,9 @@ function pintar() {
     if (e.fase === 'combate') panel.replaceChildren(...panelCombate());
     else {
       panel.replaceChildren(
-        crear('h2', '', e.fase === 'victoria' ? `¡${jugador}, has vencido al Minotauro!` : `${jugador}, tu grupo ha caído`),
+        crear('h2', '', e.fase === 'victoria' ? `¡${jugador}, has vencido ${e.mazmorra.jefeNombre.replace(/^El /, 'al ')}!` : `${jugador}, tu grupo ha caído`),
         crear('p', '', `Puntaje: ${Mazmorra.puntaje(e).total}`),
-        boton('Intentar de nuevo', () => iniciarMazmorra(elegidos)),
+        boton('Intentar de nuevo', () => iniciarMazmorra(elegidos, e.mazmorra.id)),
         boton('Cambiar héroes', () => { Sonido.ambientar(null); mostrar('pantalla-heroes'); }),
       );
     }
@@ -437,7 +451,7 @@ function resumenGrupo() {
     const puesto = h.vida > 0 ? Mazmorra.puesto(partida, h) : 0;
     carta.append(crear('strong', '', puesto ? `${puesto}. ${h.nombre}` : h.nombre), barraVida(h),
       crear('small', '', h.vida > 0 ? `${h.vida}/${h.max}` : 'caído'),
-      crear('small', h.cordura >= 70 ? 'amenaza' : '', `🌀 cordura ${h.cordura}`),
+      crear('small', h.cordura >= 70 ? 'amenaza' : '', `${conAire() ? '🫧 oxígeno' : '🌀 cordura'} ${h.cordura}`),
       crear('small', '', `daño ${v('daño') >= 0 ? '+' : ''}${v('daño')} · def ${v('defensa')} · vel ${v('velocidad')}`));
     if (puesto) {
       const flechas = crear('div', 'flechas');

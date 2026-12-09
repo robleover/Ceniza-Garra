@@ -12,12 +12,21 @@
     sepulturero: ['Entierra a unos y desentierra a otros.', ['Cada 2 turnos excava un esqueleto, si hay un puesto libre.']],
     'madre-arana': ['Su lomo está cubierto de huevos.', ['Cada 3 turnos nace una cría, si hay un puesto libre.', 'Mientras viva, las arañas pequeñas casi siempre envenenan.']],
     arpia: ['Se lanza desde el techo y rompe tu formación.', ['Arrastra al frente a quien golpea.', '+2 de daño por cada otra arpía.']],
+    triton: ['Guardianes de Atlántida que el abismo corrompió.', ['Corriente del tridente: tras golpear, el siguiente enemigo en atacar gana +3 de daño.']],
+    naga: ['Cazadora paciente de las ruinas inundadas.', ['Remata a los envenenados: +3 de daño contra quien sufra veneno, sangrado, quemadura o maldición.', 'Sus colmillos pueden envenenar.']],
+    medusa: ['Flota sin prisa entre las columnas rotas.', ['Su picadura paraliza un 30 % de las veces: el héroe pierde su próximo turno.', 'Deja veneno: prepara el golpe de la naga.']],
+    cangrejo: ['Coral, bronce y paciencia.', ['Coraza de coral: mientras viva, los demás enemigos de Atlántida ganan +1 de defensa.', 'Derríbalo primero.']],
+    sirena: ['Su canto roba el aire a los vivos.', ['Cada canto suma 15 de oxígeno gastado a su víctima.']],
+    anguila: ['Una tormenta con dientes.', ['Descarga en cadena: el arco salta al héroe de al lado con la mitad del daño.']],
+    rastreador: ['Sigue el rastro de sangre hasta el final.', ['Siempre ataca al héroe más herido a su alcance.']],
+    'rey-triton': ['El soberano de Atlántida. Te estaba esperando.', ['Es tan grande que cualquier alcance lo toca.', 'Cada 3 turnos desata una ola de presión: golpea a todo el grupo y les quita aire.', 'Cada 4 turnos la marea sube: +20 de oxígeno gastado a todos.', 'Es muy difícil aturdirlo.']],
     minotauro: ['El dueño del laberinto. Te estaba esperando.', ['Es tan grande que cualquier alcance lo toca.', 'Cada 3 turnos embiste a todo el grupo y manda al fondo a quien iba delante.', 'Cada 4 turnos brama y gana 1 de daño.', 'Es muy difícil aturdirlo.']],
   };
 
   const dano = (d) => d.map((x) => Math.round(x * DIFICULTAD)).join('–');
   const puestos = (l) => (l.length === 4 ? 'cualquiera' : l.join(', '));
-  const imagen = (tipo) => dibujo(`img/minotauro/${tipo}.png`, ENEMIGOS[tipo].icono, ENEMIGOS[tipo].nombre);
+  const carpeta = (tipo) => ENEMIGOS[tipo].mazmorra || 'minotauro';
+  const imagen = (tipo) => dibujo(`img/${carpeta(tipo)}/${tipo}.png`, ENEMIGOS[tipo].icono, ENEMIGOS[tipo].nombre);
 
   function ver(tipo) {
     const en = ENEMIGOS[tipo];
@@ -49,7 +58,7 @@
     $('bestia-lista').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.tipo === tipo));
   }
 
-  $('bestia-lista').append(...Object.keys(ENEMIGOS).map((tipo) => {
+  $('bestia-lista').append(...Object.keys(ENEMIGOS).filter((tipo) => carpeta(tipo) !== 'atlantida' || ATLANTIDA_ABIERTA).map((tipo) => {
     const b = crear('button', 'bestia');
     b.type = 'button';
     b.dataset.tipo = tipo;

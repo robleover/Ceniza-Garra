@@ -7,8 +7,8 @@ const Tabla = (() => {
 
   // Una tabla por mazmorra. Para añadir otra: súmala aquí (sin "pronto" cuando ya se pueda jugar).
   const MAZMORRAS = [
-    { id: 'minotauro', nombre: 'Minotauro', vencio: 'Venció al Minotauro', cayo: 'Cayó ante el Minotauro' },
-    { id: 'atlantida', nombre: 'Atlántida', pronto: true },
+    { id: 'minotauro', nombre: 'Minotauro', carpeta: 'minotauro', fondoGanar: 'fondo-minotauro', vencio: 'Venció al Minotauro', cayo: 'Cayó ante el Minotauro' },
+    { id: 'atlantida', nombre: 'Atlántida', carpeta: 'atlantida', fondoGanar: 'fondo-jefe', vencio: 'Venció al Rey Tritón', cayo: 'Cayó ante el Rey Tritón', pronto: !ATLANTIDA_ABIERTA },
   ];
   const MAZMORRA_ACTUAL = 'minotauro'; // la única jugable por ahora
   const mazmorraDe = (id) => MAZMORRAS.find((m) => m.id === id) || MAZMORRAS[0];
@@ -84,7 +84,7 @@ const Tabla = (() => {
   async function dibujar(registro, detalle, lugar) {
     try { await document.fonts.load('100px "New Rocker"'); } catch { /* usa la de respaldo */ }
     const [fondo, ...retratos] = await Promise.all([
-      cargar(`img/minotauro/${registro.gano ? 'fondo-minotauro' : 'fondo-puertas'}.jpg`),
+      cargar(`img/${mazmorraDe(registro.mazmorra).carpeta}/${registro.gano ? mazmorraDe(registro.mazmorra).fondoGanar : 'fondo-puertas'}.jpg`),
       ...registro.heroes.map((id) => cargar(`img/heroes/${id}.png`)),
     ]);
     const lienzo = document.createElement('canvas');
@@ -228,7 +228,7 @@ const Tabla = (() => {
   async function terminar(partida, nombre, alRepetir, alCambiar) {
     const detalle = Mazmorra.puntaje(partida);
     const registro = {
-      mazmorra: MAZMORRA_ACTUAL, nombre, total: detalle.total, gano: partida.fase === 'victoria', evento: partida.evento,
+      mazmorra: partida.mazmorra.id, nombre, total: detalle.total, gano: partida.fase === 'victoria', evento: partida.evento,
       heroes: partida.heroes.map((h) => h.id), logros: detalle.logros.map((l) => l.nombre),
       fecha: new Date().toLocaleDateString('es-CL'),
     };

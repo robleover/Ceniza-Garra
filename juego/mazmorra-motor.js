@@ -4,6 +4,9 @@
   const DIFICULTAD = 1.15; // multiplica la vida y el daño de los enemigos
   // Cordura: sube de 0 a 100. Al llegar a 100 el héroe enloquece y ataca a cualquiera.
   const CORDURA = { max: 100, porTurno: 10, porDano: 0.25, alivio: 50, factorJefe: 0.7 };
+  // Atlántida cambia la cordura por el oxígeno: sube igual (el campo sigue llamándose "cordura"), pero al llegar
+  // a 100 el héroe pierde 2 turnos subiendo a tomar aire y regresa con el indicador a la mitad.
+  const OXIGENO = { turnosPerdidos: 2, alRegresar: 50 };
   const PROFUNDO = 4; // desde este evento los enemigos usan estrategia
   const REFUERZO = 5; // desde esta ronda llegan más monstruos, cada 3 rondas
 
@@ -36,6 +39,28 @@
       ataques: [
         { nombre: 'Hachazo', desde: [1], alcanza: [1, 2], dmg: [12, 18] },
         { nombre: 'Cornada', desde: [1], alcanza: [3, 4], dmg: [10, 14] }] },
+
+    // Atlántida. Sus sinergias son otras: corriente, coraza, veneno que se remata, arcos eléctricos y aire robado.
+    triton: { nombre: 'Tritón corrupto', icono: '🔱', mazmorra: 'atlantida', vida: 24, defensa: 2, vel: 5, frente: 1.5,
+      ataques: [{ nombre: 'Tridente', desde: [1, 2], alcanza: [1, 2], dmg: [6, 9] }] },
+    naga: { nombre: 'Naga guerrera', icono: '🐍', mazmorra: 'atlantida', vida: 20, defensa: 1, vel: 7, frente: 2,
+      ataques: [{ nombre: 'Colmillos de naga', desde: [1, 2, 3], alcanza: [1, 2], dmg: [4, 7], veneno: [2, 2] }] },
+    medusa: { nombre: 'Medusa abisal', icono: '🪼', mazmorra: 'atlantida', vida: 14, defensa: 0, vel: 6, frente: 4,
+      ataques: [{ nombre: 'Picadura paralizante', desde: [1, 2, 3, 4], alcanza: [1, 2, 3, 4], dmg: [2, 4], veneno: [2, 3], aturde: 0.3 }] },
+    cangrejo: { nombre: 'Cangrejo de coral', icono: '🦀', mazmorra: 'atlantida', vida: 34, defensa: 4, vel: 2, frente: 1,
+      ataques: [{ nombre: 'Pinzazo', desde: [1, 2], alcanza: [1, 2], dmg: [7, 10] }] },
+    sirena: { nombre: 'Sirena ahogada', icono: '🧜', mazmorra: 'atlantida', vida: 15, defensa: 0, vel: 8, frente: 3.5,
+      ataques: [{ nombre: 'Canto ahogado', desde: [1, 2, 3, 4], alcanza: [2, 3, 4], dmg: [3, 5], aire: 15 }] },
+    anguila: { nombre: 'Anguila eléctrica', icono: '⚡', mazmorra: 'atlantida', vida: 17, defensa: 0, vel: 9, frente: 3,
+      ataques: [
+        { nombre: 'Descarga en cadena', desde: [2, 3, 4], alcanza: [1, 2], dmg: [4, 7], cadena: true },
+        { nombre: 'Mordisco', desde: [1], alcanza: [1], dmg: [3, 5] }] },
+    rastreador: { nombre: 'Rastreador abisal', icono: '🕷', mazmorra: 'atlantida', vida: 26, defensa: 1, vel: 6, frente: 2.5,
+      ataques: [{ nombre: 'Zarpazo', desde: [1, 2, 3], alcanza: [1, 2, 3], dmg: [5, 8] }] },
+    'rey-triton': { nombre: 'El Rey Tritón', icono: '👑', mazmorra: 'atlantida', vida: 190, defensa: 2, vel: 5, jefe: true, frente: 1,
+      ataques: [
+        { nombre: 'Tridente real', desde: [1], alcanza: [1, 2], dmg: [12, 17] },
+        { nombre: 'Rayo del tridente', desde: [1], alcanza: [3, 4], dmg: [9, 13] }] },
   };
 
   // Cuadrillas que pelean en equipo. El primero es el que manda: nunca se queda fuera.
@@ -76,6 +101,62 @@
     { texto: 'Frascos de ambrosía: todos recuperan 12 de vida.', cura: 12 },
   ];
 
+  const MAZMORRAS = {
+    minotauro: {
+      id: 'minotauro', nombre: 'El laberinto del Minotauro', carpeta: 'minotauro', recurso: 'cordura',
+      jefe: 'minotauro', jefeNombre: 'El Minotauro', iconoJefe: '🐂', fondoJefe: 'fondo-minotauro', fondos: ['fondo-combate', 'fondo-puertas', 'fondo-combate2', 'fondo-combate3', 'fondo-combate4', 'fondo-combate5'],
+      tipos: ['esqueleto', 'arana', 'sectario', 'golem', 'goblin', 'arpia'], cuadrillas: CUADRILLAS, chaman: true,
+      refuerzos: ['esqueleto', 'arana', 'sectario'], refuerzoRespaldo: 'arana',
+      puertas: PUERTAS, susurros: SUSURROS, iconoPuerta: '🚪', bendiciones: BENDICIONES, maldiciones: MALDICIONES, tesoros: TESOROS,
+      fuente: 'Agua limpia: recuperan la mitad de su vida y los caídos vuelven a levantarse.',
+      intro: 'La entrada se cierra a sus espaldas. En algún lugar, algo muge.',
+      salaJefe: 'El pasillo desemboca en una sala inmensa. El Minotauro los esperaba.',
+      victoria: 'El Minotauro se desploma. El laberinto, por fin, calla.', derrota: 'El laberinto se queda con ellos.',
+      sonidoJefe: 'mugido',
+    },
+    atlantida: {
+      id: 'atlantida', nombre: 'La ciudad sumergida de Atlántida', carpeta: 'atlantida', recurso: 'oxigeno',
+      jefe: 'rey-triton', jefeNombre: 'El Rey Tritón', iconoJefe: '🔱', fondoJefe: 'fondo-jefe', fondos: ['fondo-combate', 'fondo-puertas'],
+      tipos: ['triton', 'naga', 'medusa', 'cangrejo', 'sirena', 'anguila', 'rastreador'],
+      cuadrillas: [
+        { desde: 0, tipos: ['triton', 'triton', 'naga'] },
+        { desde: 2, tipos: ['naga', 'medusa', 'medusa'] },
+        { desde: 2, tipos: ['sirena', 'sirena', 'anguila'] },
+        { desde: 3, tipos: ['cangrejo', 'rastreador', 'sirena'] },
+      ],
+      chaman: false, refuerzos: ['triton', 'medusa', 'anguila'], refuerzoRespaldo: 'medusa',
+      puertas: [
+        { arte: 'puerta-coral', nombre: 'Arco de coral' },
+        { arte: 'puerta-compuerta', nombre: 'Compuerta sellada' },
+        { arte: 'puerta-columnas', nombre: 'Pórtico de columnas' },
+        { arte: 'puerta-corriente', nombre: 'Corriente oscura' },
+      ],
+      susurros: ['Burbujas suben del suelo.', 'Se oye un canto lejano.', 'Una corriente fría pasa.', 'Algo raspa el coral.', 'Un resplandor turquesa.', 'Silencio bajo el agua.', 'Un eco metálico.'],
+      iconoPuerta: '🌊',
+      bendiciones: [
+        { texto: 'Un tridente de templo brilla en la penumbra: +2 de daño a todos.', cambio: { daño: 2 } },
+        { texto: 'Una concha sagrada los envuelve: +2 de defensa a todos.', cambio: { defensa: 2 } },
+        { texto: 'Una corriente favorable los empuja: +2 de velocidad a todos.', cambio: { velocidad: 2 } },
+      ],
+      maldiciones: [
+        { texto: 'Una marea oscura entumece los brazos: −1 de daño a todos.', cambio: { daño: -1 } },
+        { texto: 'El agua salada corroe las armaduras: −1 de defensa a todos.', cambio: { defensa: -1 } },
+        { texto: 'Un remolino los arrastra contra el coral: todos pierden 6 de vida.', herida: 6 },
+      ],
+      tesoros: [
+        { texto: 'Perlas de Atlántida: todos ganan 5 de vida máxima.', vidaMax: 5 },
+        { texto: 'Armas de héroes hundidos: +1 de daño a todos.', cambio: { daño: 1 } },
+        { texto: 'Escudos de bronce de la guardia real: +1 de defensa.', cambio: { defensa: 1 } },
+        { texto: 'Pócimas de algas: todos recuperan 12 de vida.', cura: 12 },
+      ],
+      fuente: 'Una cámara de aire intacta: recuperan la mitad de su vida, los caídos se levantan y el oxígeno vuelve a 0.',
+      intro: 'Un hechizo les da aire para respirar bajo el mar. Pero no durará para siempre.',
+      salaJefe: 'Las puertas del palacio se abren. El Rey Tritón los esperaba.',
+      victoria: 'El Rey Tritón se hunde en la oscuridad. Atlántida, por fin, descansa.', derrota: 'El mar se queda con ellos.',
+      sonidoJefe: 'golpeFuerte',
+    },
+  };
+
   // Daños que se repiten cada turno. Solo se lleva uno a la vez: el nuevo reemplaza al anterior.
   const CONTINUOS = { veneno: '☠ Veneno', sangrado: '🩸 Sangrado', quemadura: '🔥 Quemadura', maldicion: '🕯 Maldición' };
   const nombreContinuo = (v) => CONTINUOS[v.clase].slice(CONTINUOS[v.clase].indexOf(' ') + 1).toLowerCase();
@@ -85,9 +166,11 @@
   const vivos = (lista) => lista.filter((u) => u.vida > 0);
   const anotar = (e, t) => e.registro.push(t);
 
-  function crearPartida(heroes, azar = Math.random) {
+  function crearPartida(heroes, azar = Math.random, mazmorra = 'minotauro') {
     const e = {
       azar,
+      mazmorra: MAZMORRAS[mazmorra] || MAZMORRAS.minotauro, // reglas y textos de esta mazmorra
+      corriente: 0,     // daño extra que deja un tritón al siguiente enemigo que ataque
       evento: 0, // eventos ya superados
       fase: 'puertas', // puertas | combate | hallazgo | victoria | derrota
       puertas: [],
@@ -109,12 +192,12 @@
         ...limpio(),
       })),
     };
-    anotar(e, 'La entrada se cierra a sus espaldas. En algún lugar, algo muge.');
+    anotar(e, e.mazmorra.intro);
     abrirPuertas(e);
     return e;
   }
 
-  const limpio = () => ({ mejoras: [], veneno: null, escudo: 0, protector: null, protege: 0, trampa: 0, aturdido: false, recargas: {} });
+  const limpio = () => ({ respirando: 0, mejoras: [], veneno: null, escudo: 0, protector: null, protege: 0, trampa: 0, aturdido: false, recargas: {} });
 
   function valor(u, stat) {
     return u.mejoras.reduce((t, m) => t + (m.cambio[stat] || 0), u.base[stat]);
@@ -123,8 +206,8 @@
   function abrirPuertas(e) {
     e.fase = 'puertas';
     const cuantas = 2 + Math.floor(e.azar() * 3);
-    const libres = PUERTAS.slice();
-    const susurros = SUSURROS.slice();
+    const libres = e.mazmorra.puertas.slice();
+    const susurros = e.mazmorra.susurros.slice();
     e.puertas = [];
     for (let i = 0; i < cuantas; i++) {
       const p = libres.splice(Math.floor(e.azar() * libres.length), 1)[0];
@@ -144,12 +227,12 @@
   }
 
   function grupoAlAzar(e) {
-    const tipos = ['esqueleto', 'arana', 'sectario', 'golem', 'goblin', 'arpia'];
+    const tipos = e.mazmorra.tipos;
     // Más enemigos cuanto más adentro y cuanto más grande es el grupo.
     const tope = Math.min(4, e.heroes.length, e.evento < 2 ? 2 : e.evento < 4 ? 3 : 4);
     const cuantos = Math.max(1, tope - (e.azar() < 0.4 ? 1 : 0));
-    if (e.evento >= 3 && e.azar() < 0.12) return ['chaman-goblin'];
-    const posibles = CUADRILLAS.filter((c) => c.desde <= e.evento);
+    if (e.mazmorra.chaman && e.evento >= 3 && e.azar() < 0.12) return ['chaman-goblin'];
+    const posibles = e.mazmorra.cuadrillas.filter((c) => c.desde <= e.evento);
     if (cuantos > 1 && e.azar() < 0.4) return elegir(e.azar, posibles).tipos.slice(0, cuantos);
     // En lo profundo no se repiten: cada grupo mezcla monstruos distintos.
     const bolsa = tipos.slice();
@@ -186,8 +269,8 @@
     }
     if (e.ronda >= REFUERZO && (e.ronda - REFUERZO) % 3 === 0 && vivos(e.enemigos).length < Math.min(4, e.heroes.length)) {
       const presentes = vivos(e.enemigos).map((x) => x.tipo);
-      const otros = ['esqueleto', 'arana', 'sectario'].filter((t) => !presentes.includes(t));
-      const nuevo = crearEnemigo(e, elegir(e.azar, otros.length ? otros : ['arana']), `refuerzo-${e.ronda}`);
+      const otros = e.mazmorra.refuerzos.filter((t) => !presentes.includes(t));
+      const nuevo = crearEnemigo(e, elegir(e.azar, otros.length ? otros : [e.mazmorra.refuerzoRespaldo]), `refuerzo-${e.ronda}`);
       e.enemigos.push(nuevo);
       anotar(e, `El ruido atrae refuerzos: ${nuevo.nombre}.`);
     }
@@ -196,13 +279,16 @@
   function hallar(e, tipo) {
     let titulo;
     let dato;
-    if (tipo === 'tesoro') { titulo = 'Tesoro'; dato = elegir(e.azar, TESOROS); }
-    if (tipo === 'bendicion') { titulo = 'Bendición'; dato = elegir(e.azar, BENDICIONES); }
-    if (tipo === 'maldicion') { titulo = 'Maldición'; dato = elegir(e.azar, MALDICIONES); }
-    if (tipo === 'fuente') { titulo = 'Fuente'; dato = { texto: 'Agua limpia: recuperan la mitad de su vida y los caídos vuelven a levantarse.', fuente: true }; }
+    if (tipo === 'tesoro') { titulo = 'Tesoro'; dato = elegir(e.azar, e.mazmorra.tesoros); }
+    if (tipo === 'bendicion') { titulo = 'Bendición'; dato = elegir(e.azar, e.mazmorra.bendiciones); }
+    if (tipo === 'maldicion') { titulo = 'Maldición'; dato = elegir(e.azar, e.mazmorra.maldiciones); }
+    if (tipo === 'fuente') { titulo = 'Fuente'; dato = { texto: e.mazmorra.fuente, fuente: true }; }
 
     e.heroes.forEach((h) => {
-      if (dato.fuente) h.vida = Math.min(h.max, h.vida + Math.ceil(h.max / 2));
+      if (dato.fuente) {
+        h.vida = Math.min(h.max, h.vida + Math.ceil(h.max / 2));
+        if (e.mazmorra.recurso === 'oxigeno') h.cordura = 0; // la cámara de aire los renueva
+      }
       if (h.vida <= 0) return;
       if (dato.cambio) Object.entries(dato.cambio).forEach(([k, v]) => { h.base[k] += v; });
       if (dato.vidaMax) { h.max += dato.vidaMax; h.vida += dato.vidaMax; }
@@ -225,14 +311,15 @@
     e.evento += 1;
     e.heroes.forEach((h) => { h.cordura = Math.max(0, h.cordura - CORDURA.alivio); });
     if (e.evento >= EVENTOS) {
-      anotar(e, 'El pasillo desemboca en una sala inmensa. El Minotauro los esperaba.');
-      empezarCombate(e, ['minotauro']);
+      anotar(e, e.mazmorra.salaJefe);
+      empezarCombate(e, [e.mazmorra.jefe]);
     } else abrirPuertas(e);
   }
 
   function empezarCombate(e, tipos) {
     e.fase = 'combate';
     e.marcas.herido = false;
+    e.corriente = 0;
     e.ronda = 0;
     e.enemigos = tipos.slice().sort((x, y) => ENEMIGOS[x].frente - ENEMIGOS[y].frente)
       .map((tipo, i) => crearEnemigo(e, tipo, `${tipo}-${i}`));
@@ -286,14 +373,32 @@
     return true;
   }
 
-  const loco = (u) => u.cordura >= CORDURA.max;
+  const oxigeno = (e) => e.mazmorra.recurso === 'oxigeno';
+  const loco = (u) => u.cordura >= CORDURA.max && !u.respirando;
+  // Héroe que no juega su turno: enloquecido (laberinto) o subiendo a tomar aire (Atlántida).
+  const descontrol = (u) => loco(u) || u.respirando > 0;
 
   function perderCordura(e, h, cuanto) {
-    if (loco(h) || h.vida <= 0) return;
+    if (loco(h) || h.respirando > 0 || h.vida <= 0) return;
     // Contra un jefe final la cordura sube un 30 % más despacio.
     if (e.enemigos.some((x) => x.jefe)) cuanto = Math.max(1, Math.round(cuanto * CORDURA.factorJefe));
     h.cordura = Math.min(CORDURA.max, h.cordura + cuanto);
-    if (loco(h)) anotar(e, `¡${h.nombre} pierde la cordura!`);
+    if (h.cordura < CORDURA.max) return;
+    if (oxigeno(e)) {
+      h.respirando = OXIGENO.turnosPerdidos;
+      anotar(e, `¡${h.nombre} se queda sin aire!`);
+    } else anotar(e, `¡${h.nombre} pierde la cordura!`);
+  }
+
+  // Turno perdido de un héroe sin aire: sube a la superficie y, tras el último, regresa con el indicador a la mitad.
+  function respirar(e, h) {
+    cerrarTurno(e, h); // mientras respira no suma más presión
+    h.respirando -= 1;
+    if (h.respirando > 0) anotar(e, `${h.nombre} sube a la superficie a tomar aire.`);
+    else {
+      h.cordura = OXIGENO.alRegresar;
+      anotar(e, `${h.nombre} toma aire y regresa a la lucha con el oxígeno al ${OXIGENO.alRegresar} %.`);
+    }
   }
 
   // Turno de un héroe enloquecido: golpea a cualquiera, incluso a sí mismo.
@@ -356,7 +461,7 @@
     sumar(`Eventos superados (${e.evento})`, e.evento * 100);
     sumar(`Enemigos vencidos (${m.enemigos + m.golems})`, m.enemigos * 50 + m.golems * 80);
     if (gano) {
-      sumar('El Minotauro', 1000);
+      sumar(e.mazmorra.jefeNombre, 1000);
       sumar(`Héroes en pie (${enPie.length})`, enPie.length * 200);
       sumar('Vida restante', enPie.reduce((t, h) => t + h.vida, 0) * 3);
       sumar('Rapidez contra el jefe', 500 - m.turnosJefe * 20);
@@ -377,7 +482,7 @@
       contar(e);
       e.fase = 'derrota';
       e.turno = null;
-      anotar(e, 'El laberinto se queda con ellos.');
+      anotar(e, e.mazmorra.derrota);
       return true;
     }
     if (!vivos(e.enemigos).length) {
@@ -390,7 +495,7 @@
       });
       if (jefe) {
         e.fase = 'victoria';
-        anotar(e, 'El Minotauro se desploma. El laberinto, por fin, calla.');
+        anotar(e, e.mazmorra.victoria);
       } else {
         e.fase = 'hallazgo';
         e.hallazgo = { tipo: 'triunfo', titulo: 'Victoria', texto: 'Siguen adelante con sus heridas: aquí nadie se recupera solo.' };
@@ -408,7 +513,7 @@
       const u = unidad(e, e.cola.shift());
       if (!u || u.vida <= 0) continue;
       // Los héroes enloquecidos actúan solos, igual que los enemigos.
-      if (e.pausas && (!u.base || loco(u)) && e.permitido !== u.id) {
+      if (e.pausas && (!u.base || descontrol(u)) && e.permitido !== u.id) {
         e.cola.unshift(u.id);
         e.pendiente = u.id;
         return;
@@ -423,6 +528,7 @@
         if (!u.veneno.turnos) u.veneno = null;
         if (u.vida <= 0) { anotar(e, `${u.nombre} cae.`); continue; }
       }
+      if (u.base && u.respirando > 0) { respirar(e, u); continue; }
       if (u.aturdido) {
         u.aturdido = false;
         anotar(e, `${u.nombre} pierde el turno.`);
@@ -461,12 +567,22 @@
       }
     }
     if (habilidadDeEquipo(e, en)) return;
-    if (en.jefe && en.turnos % 4 === 0) {
+    if (en.tipo === 'rey-triton' && en.turnos % 4 === 0) {
+      anotar(e, 'El Rey Tritón alza su tridente: la marea sube y a todos les falta el aire.');
+      vivos(e.heroes).forEach((h) => perderCordura(e, h, 20));
+      return;
+    }
+    if (en.tipo === 'rey-triton' && en.turnos % 3 === 0) {
+      anotar(e, 'El Rey Tritón desata una ola de presión sobre todo el grupo.');
+      vivos(e.heroes).forEach((h) => golpear(e, en, h, { dmg: [5, 8], aire: 15 }));
+      return;
+    }
+    if (en.tipo === 'minotauro' && en.turnos % 4 === 0) {
       en.fuerza += 1;
       anotar(e, 'El Minotauro brama: su furia crece.');
       return;
     }
-    if (en.jefe && en.turnos % 3 === 0) {
+    if (en.tipo === 'minotauro' && en.turnos % 3 === 0) {
       anotar(e, 'El Minotauro embiste a todo el grupo y rompe la formación.');
       const primero = vivos(e.heroes)[0];
       vivos(e.heroes).forEach((h) => golpear(e, en, h, { dmg: [7, 11] }));
@@ -487,8 +603,14 @@
     let blancos = vivos(e.heroes).filter((h) => alAlcance(e, h, ataque.alcanza));
     // Si el grupo es tan chico que no hay nadie en esos puestos, va por el último.
     if (!blancos.length) blancos = vivos(e.heroes).slice(-1);
-    golpear(e, en, apuntar(e, blancos), ataque);
+    golpear(e, en, en.tipo === 'rastreador' ? masHerido(blancos) : apuntar(e, blancos), ataque);
   }
+
+  // El rastreador sigue el rastro de sangre: siempre va por el más herido.
+  const masHerido = (blancos) => blancos.reduce((a, b) => (b.vida / b.max < a.vida / a.max ? b : a));
+
+  // Mientras un cangrejo siga en pie, los demás enemigos de Atlántida ganan 1 de defensa.
+  const corazaDeCoral = (e, b) => (b.mazmorra === 'atlantida' && b.tipo !== 'cangrejo' && vivos(e.enemigos).some((x) => x.tipo === 'cangrejo') ? 1 : 0);
 
   const cura = (h) => h.ataques.some((a) => a.fx.cura && a.fx.t !== 'yo');
 
@@ -570,12 +692,28 @@
       anotar(e, `El escudo de luz protege a ${objetivo.nombre}.`);
       return;
     }
-    const golpe = Math.round((entre(e.azar, ataque.dmg) + en.fuerza) * DIFICULTAD);
+    // Sinergias de Atlántida: la corriente de un tritón carga al siguiente y la naga remata a los envenenados.
+    const corriente = e.corriente;
+    e.corriente = 0;
+    const remate = en.tipo === 'naga' && objetivo.veneno ? 3 : 0;
+    const golpe = Math.round((entre(e.azar, ataque.dmg) + en.fuerza + corriente + remate) * DIFICULTAD);
     const dano = Math.max(1, golpe - Math.floor(Math.max(0, valor(objetivo, 'defensa')) / 3));
     objetivo.vida = Math.max(0, objetivo.vida - dano);
     e.marcas.herido = true;
     perderCordura(e, objetivo, Math.ceil(dano * CORDURA.porDano));
     anotar(e, `${en.nombre}${ataque.nombre ? ` usa ${ataque.nombre} e` : ''} hiere a ${objetivo.nombre}: ${dano}.`);
+    if (corriente) anotar(e, `La corriente del tridente carga el golpe: +${corriente}.`);
+    if (remate) anotar(e, `${en.nombre} remata al envenenado: +${remate}.`);
+    if (en.tipo === 'triton') e.corriente = 3;
+    if (ataque.aire) {
+      perderCordura(e, objetivo, ataque.aire);
+      anotar(e, `${objetivo.nombre} pierde aire.`);
+    }
+    if (ataque.cadena && objetivo.vida > 0) saltaElArco(e, en, objetivo, dano);
+    if (ataque.aturde && objetivo.vida > 0 && e.azar() < ataque.aturde) {
+      objetivo.aturdido = true;
+      anotar(e, `${objetivo.nombre} queda paralizado: pierde su próximo turno.`);
+    }
     if (ataque.veneno && objetivo.vida > 0 && e.azar() < (ataque.prob ?? 0.5)) {
       objetivo.veneno = { dano: ataque.veneno[0], turnos: ataque.veneno[1], clase: ataque.clase || 'veneno' };
       anotar(e, `${objetivo.nombre} sufre ${nombreContinuo(objetivo.veneno)}: −${ataque.veneno[0]} por turno, ${ataque.veneno[1]} turnos.`);
@@ -585,6 +723,19 @@
       anotar(e, `${objetivo.nombre} es arrastrado al frente.`);
     }
     if (objetivo.vida === 0) anotar(e, `${objetivo.nombre} cae.`);
+  }
+
+  // La descarga de la anguila salta al héroe de al lado con la mitad del daño.
+  function saltaElArco(e, en, objetivo, dano) {
+    const fila = vivos(e.heroes);
+    const i = fila.indexOf(objetivo);
+    const vecino = fila[i + 1] || fila[i - 1];
+    if (!vecino) return;
+    const parte = Math.max(1, Math.floor(dano / 2));
+    vecino.vida = Math.max(0, vecino.vida - parte);
+    perderCordura(e, vecino, Math.ceil(parte * CORDURA.porDano));
+    anotar(e, `El arco eléctrico salta a ${vecino.nombre}: ${parte}.`);
+    if (vecino.vida === 0) anotar(e, `${vecino.nombre} cae.`);
   }
 
   // A quién se puede apuntar con un ataque ('grupo', 'yo' y 'enemigos' no piden objetivo).
@@ -631,7 +782,7 @@
       let dano = entre(e.azar, fx.dmg) + valor(actor, 'daño') + (b.marca || 0);
       if (b.muerto && fx.contraMuerto) dano += fx.contraMuerto;
       if (fx.critico && e.azar() < fx.critico) { dano = Math.round(dano * 1.6); anotar(e, '¡Golpe crítico!'); }
-      if (!fx.perfora) dano -= b.defensa;
+      if (!fx.perfora) dano -= b.defensa + corazaDeCoral(e, b);
       dano = Math.max(1, dano);
       b.vida = Math.max(0, b.vida - dano);
       anotar(e, `${b.nombre} recibe ${dano} de daño.`);
@@ -684,7 +835,7 @@
     if (fx.trampa) { b.trampa = fx.trampa; anotar(e, `${b.nombre} tiende una red: ${fx.trampa} de daño al próximo atacante.`); }
   }
 
-  const Mazmorra = { CORDURA, DIFICULTAD, CONTINUOS, EVENTOS, ENEMIGOS, crearPartida, entrar, continuar, usar, puntaje, turnoRival, mover, pasar, puesto, linea, bloqueo, objetivos, sinObjetivo, unidad, valor };
+  const Mazmorra = { CORDURA, OXIGENO, MAZMORRAS, DIFICULTAD, CONTINUOS, EVENTOS, ENEMIGOS, crearPartida, entrar, continuar, usar, puntaje, turnoRival, mover, pasar, puesto, linea, bloqueo, objetivos, sinObjetivo, unidad, valor };
   if (typeof module !== 'undefined') module.exports = Mazmorra;
   else global.Mazmorra = Mazmorra;
 })(this);

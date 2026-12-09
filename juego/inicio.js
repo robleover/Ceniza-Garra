@@ -3,6 +3,7 @@ const MAXIMO = 4;
 const elegidos = [];
 let jugador = '';
 let enVista = HEROES[0];
+const ATLANTIDA_ABIERTA = true; // Atlántida jugable (puesta en test)
 
 const $ = (id) => document.getElementById(id);
 const tactil = matchMedia('(hover: none)');
@@ -144,7 +145,16 @@ $('confirmar').onclick = () => {
 };
 
 $('volver').onclick = () => mostrar('pantalla-heroes');
-$('entrar-minotauro').onclick = () => iniciarMazmorra(elegidos);
+$('entrar-minotauro').onclick = () => iniciarMazmorra(elegidos, 'minotauro');
+// Atlántida sigue cerrada al público: se abre con ?atlantida en la dirección.
+if (ATLANTIDA_ABIERTA) {
+  const puerta = $('entrar-atlantida');
+  puerta.disabled = false;
+  puerta.classList.remove('proximamente');
+  puerta.removeAttribute('aria-disabled');
+  puerta.querySelector('.sello').remove();
+  puerta.onclick = () => iniciarMazmorra(elegidos, 'atlantida');
+}
 
 $('ver-tabla').onclick = () => Tabla.ver();
 

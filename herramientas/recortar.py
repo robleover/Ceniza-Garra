@@ -38,25 +38,48 @@ def recortar(origen, destino):
     print(destino.name, salida.size)
 
 
-# Héroes del selector: <Nombre>-<clase>.jpeg -> img/heroes/<nombre>.png
+import sys
+
+# Uso: python herramientas/recortar.py [heroes] [minotauro] [atlantida]   (sin argumentos: todo)
+SECCIONES = set(sys.argv[1:]) or {'heroes', 'minotauro', 'atlantida'}
+
+
+def nombre_limpio(origen, renombres=()):
+    """Acepta nombres con espacios, mayúsculas o "ñ"; los originales no se tocan."""
+    nombre = origen.stem.lower().replace('ñ', 'n').replace(' ', '-')
+    for antes, despues in renombres:
+        nombre = nombre.replace(antes, despues)
+    return nombre
+
+
+def procesar(carpeta, renombres=()):
+    """Fondos (apaisados) -> <nombre>.jpg sin marco y a 1600 px. Lo demás -> <nombre>.png sin fondo blanco."""
+    for origen in sorted(carpeta.glob('*.jpeg')):
+        nombre = nombre_limpio(origen, renombres)
+        imagen = Image.open(origen)
+        if imagen.width > imagen.height:
+            w, h = imagen.size
+            # Recorta un poco los bordes por si Gemini dibujó un marco.
+            recorte = imagen.convert('RGB').crop((int(w * .018), int(h * .028), int(w * .982), int(h * .972)))
+            recorte.thumbnail((1600, 1600))
+            recorte.save(carpeta / f'{nombre}.jpg', quality=85, optimize=True)
+            print(nombre + '.jpg')
+        else:
+            recortar(origen, carpeta / f'{nombre}.png')
+
+
+# Héroes del selector: <Nombre>-<clase>.jpeg -> img/heroes/<nombre>.png (solo si siguen los originales)
 HEROES = ['wilsiton-Paladin', 'suazini-Ladron', 'zukoht-nigromante', 'david-clerigo', 'Roble-trampero', 'Sunred-Guerrero']
-(IMG / 'heroes').mkdir(exist_ok=True)
-for archivo in HEROES:
-    recortar(IMG / f'{archivo}.jpeg', IMG / 'heroes' / f"{archivo.split('-')[0].lower()}.png")
+if 'heroes' in SECCIONES:
+    (IMG / 'heroes').mkdir(exist_ok=True)
+    for archivo in HEROES:
+        if (IMG / f'{archivo}.jpeg').exists():
+            recortar(IMG / f'{archivo}.jpeg', IMG / 'heroes' / f"{archivo.split('-')[0].lower()}.png")
 
+if 'minotauro' in SECCIONES:
+    procesar(IMG / 'minotauro', [('fondo-puerta', 'fondo-puertas'), ('fondo-puertass', 'fondo-puertas'),
+                                 ('gobling', 'goblin'), ('arana-madre', 'madre-arana')])
 
-# Laberinto. Acepta nombres con espacios, mayúsculas o "ñ"; los originales no se tocan.
-# Fondos -> <nombre>.jpg (sin marco). Lo demás -> <nombre>.png (sin fondo blanco).
-LABERINTO = IMG / 'minotauro'
-for origen in sorted(LABERINTO.glob('*.jpeg')):
-    nombre = origen.stem.lower().replace('ñ', 'n').replace(' ', '-').replace('fondo-puerta', 'fondo-puertas')
-    nombre = nombre.replace('fondo-puertass', 'fondo-puertas')
-    nombre = nombre.replace('gobling', 'goblin').replace('arana-madre', 'madre-arana')
-    imagen = Image.open(origen)
-    if imagen.width > imagen.height:
-        w, h = imagen.size
-        # Recorta un poco los bordes por si Gemini dibujó un marco.
-        imagen.convert('RGB').crop((int(w * .018), int(h * .028), int(w * .982), int(h * .972))).save(LABERINTO / f'{nombre}.jpg', quality=88)
-        print(nombre + '.jpg')
-    else:
-        recortar(origen, LABERINTO / f'{nombre}.png')
+# Atlántida: enemigo-<nombre>.jpeg -> <nombre>.png
+if 'atlantida' in SECCIONES:
+    procesar(IMG / 'atlantida', [('enemigo-', '')])
