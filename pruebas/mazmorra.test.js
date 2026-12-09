@@ -472,3 +472,17 @@ test('el especial del jefe se carga al azar y se lanza al llenarse: furia del Mi
   assert.strictEqual(e.heroes[1].vida, 400);
   assert.ok(e.registro.some((t) => /Maremoto/.test(t)));
 });
+
+test('Grito de guerra manda a Chelito al frente y lo avisa', () => {
+  const grupo = HEROES.filter((h) => ['wilsiton', 'sunred', 'david', 'chelito'].includes(h.id));
+  const e = M.crearPartida(grupo, () => 0.5);
+  M.entrar(e, 0);
+  const c = e.heroes.find((h) => h.id === 'chelito');
+  e.turno = 'chelito';
+  e.movidos.length = 0;
+  assert.ok(M.puesto(e, c) > 1);
+  const i = c.ataques.findIndex((a) => a.nombre === 'Grito de guerra');
+  assert.ok(M.usar(e, i));
+  assert.strictEqual(M.puesto(e, c), 1);
+  assert.ok(e.movidos.some((m) => m.id === 'chelito' && /al frente con Grito de guerra/.test(m.texto)));
+});

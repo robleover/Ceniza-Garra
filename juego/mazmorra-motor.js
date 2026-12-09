@@ -886,6 +886,12 @@
       const antes = formacion(e);
       if (desplazar(e, actor, -1)) avisarFormacion(e, antes, actor, `avanza con ${ataque.nombre}`, `cede su puesto: ${actor.nombre} le pasó por delante`);
     }
+    if (fx.alFrente) {
+      const antes = formacion(e);
+      let movido = false;
+      while (desplazar(e, actor, -1)) movido = true;
+      if (movido) avisarFormacion(e, antes, actor, `se lanza al frente con ${ataque.nombre}`, `cede su puesto: ${actor.nombre} le pasó por delante`);
+    }
     finDeTurno(e, actor, ataque);
     return true;
   }

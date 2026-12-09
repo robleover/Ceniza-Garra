@@ -81,7 +81,7 @@ const HEROES = [
       { nombre: 'Hachazo salvaje', desde: [1, 2], alcanza: [1, 2], dato: '8–12 + sangrado', texto: 'Un tajo descomunal que deja al enemigo sangrando durante tres turnos.', fx: { t: 'enemigo', dmg: [8, 12], veneno: [2, 3], clase: 'sangrado' } },
       { nombre: 'Cabezazo', desde: [1, 2], alcanza: [1, 2], dato: '4–6 + aturde', texto: 'Golpe de cráneo que casi siempre aturde. Turno por medio.', fx: { t: 'enemigo', dmg: [4, 6], aturde: 0.7, recarga: 1 } },
       { nombre: 'Sed de sangre', desde: [1, 2, 3], alcanza: [1, 2], dato: '6–8 + cura', texto: 'Muerde la herida del enemigo y recupera vida con cada golpe.', fx: { t: 'enemigo', dmg: [6, 8], drena: true } },
-      { nombre: 'Grito de guerra', desde: [1, 2, 3, 4], dato: 'Apoyo', texto: 'Su rugido enciende al grupo: todos ganan daño durante tres turnos.', fx: { t: 'grupo', mejora: { daño: 2 }, dura: 3 } },
+      { nombre: 'Grito de guerra', desde: [1, 2, 3, 4], dato: 'Apoyo · va al frente', texto: 'Su rugido enciende al grupo: todos ganan daño durante tres turnos. Chelito se lanza al frente de la formación.', fx: { t: 'grupo', mejora: { daño: 2 }, dura: 3, alFrente: true } },
       { nombre: 'Furia sin freno', super: true, desde: [1, 2], alcanza: [1, 2], dato: 'Supremo · 12–16 a dos', texto: 'Se lanza sin guardia contra los dos enemigos más cercanos, bebe su sangre y puede aturdirlos.', fx: { t: 'enemigos', dmg: [12, 16], maximo: 2, drena: true, aturde: 0.5 } },
     ],
   },
