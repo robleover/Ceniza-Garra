@@ -67,6 +67,17 @@ const HEROES = [
       { nombre: 'Furia roja', desde: [1, 2, 3, 4], dato: 'Potencia', texto: 'Sacrifica defensa para aumentar su daño durante tres turnos.' , fx: { t: 'yo', mejora: { daño: 4, defensa: -3 }, dura: 3 } },
     ],
   },
+  {
+    id: 'chelito', puesto: 4, nombre: 'Chelito', clase: 'Bárbaro', color: '#d94a4a', rol: 'Aguante y furia',
+    epica: 'Las pinturas rojas de su piel no son adorno: cada una es una guerra que sobrevivió. Chelito no entiende de formaciones ni de tácticas, solo de empujar hacia delante con un hacha que zumba como una máquina viva. Cuanto más sangra, más ríe.',
+    stats: { vida: 40, daño: 8, defensa: 4, velocidad: 5, poder: 3 },
+    ataques: [
+      { nombre: 'Hachazo salvaje', desde: [1, 2], alcanza: [1, 2], dato: '8–12 + sangrado', texto: 'Un tajo descomunal que deja al enemigo sangrando durante tres turnos.', fx: { t: 'enemigo', dmg: [8, 12], veneno: [2, 3], clase: 'sangrado' } },
+      { nombre: 'Cabezazo', desde: [1, 2], alcanza: [1, 2], dato: '4–6 + aturde', texto: 'Golpe de cráneo que casi siempre aturde. Turno por medio.', fx: { t: 'enemigo', dmg: [4, 6], aturde: 0.7, recarga: 1 } },
+      { nombre: 'Sed de sangre', desde: [1, 2, 3], alcanza: [1, 2], dato: '6–8 + cura', texto: 'Muerde la herida del enemigo y recupera vida con cada golpe.', fx: { t: 'enemigo', dmg: [6, 8], drena: true } },
+      { nombre: 'Grito de guerra', desde: [1, 2, 3, 4], dato: 'Apoyo', texto: 'Su rugido enciende al grupo: todos ganan daño durante tres turnos.', fx: { t: 'grupo', mejora: { daño: 2 }, dura: 3 } },
+    ],
+  },
 ];
 
 if (typeof module !== 'undefined') module.exports = HEROES;
