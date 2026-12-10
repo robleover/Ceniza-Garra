@@ -16,6 +16,7 @@ ANCHO_BORDE = 2
 # Puntos (x, y) sobre el .png ya recortado.
 HUECOS = {
     'heroes/wilsiton.png': [(98, 274)],
+    'heroes/rodrigo.png': [(29, 96), (57, 102), (39, 151), (122, 280)],
     'heroes/sunred.png': [(108, 270), (267, 342)],
     'heroes/suazini.png': [(44, 429), (31, 311), (57, 306)],
     'heroes/chelito.png': [(109, 282), (386, 241), (370, 208)],

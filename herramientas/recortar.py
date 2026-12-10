@@ -69,12 +69,13 @@ def procesar(carpeta, renombres=()):
 
 
 # Héroes del selector: <Nombre>-<clase>.jpeg -> img/heroes/<nombre>.png (solo si siguen los originales)
-HEROES = ['wilsiton-Paladin', 'suazini-Ladron', 'zukoht-nigromante', 'david-clerigo', 'Roble-trampero', 'Sunred-Guerrero']
+HEROES = ['wilsiton-Paladin', 'suazini-Ladron', 'zukoht-nigromante', 'david-clerigo', 'Roble-trampero', 'Sunred-Guerrero', 'Rodrigo-Mago']
 if 'heroes' in SECCIONES:
     (IMG / 'heroes').mkdir(exist_ok=True)
     for archivo in HEROES:
-        if (IMG / f'{archivo}.jpeg').exists():
-            recortar(IMG / f'{archivo}.jpeg', IMG / 'heroes' / f"{archivo.split('-')[0].lower()}.png")
+        origen = next((c for c in (IMG / f'{archivo}.jpeg', IMG / 'heroes' / f'{archivo}.jpeg') if c.exists()), None)
+        if origen:
+            recortar(origen, IMG / 'heroes' / f"{archivo.split('-')[0].lower()}.png")
 
 if 'minotauro' in SECCIONES:
     procesar(IMG / 'minotauro', [('fondo-puerta', 'fondo-puertas'), ('fondo-puertass', 'fondo-puertas'),

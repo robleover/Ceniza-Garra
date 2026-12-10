@@ -193,6 +193,7 @@ const Efectos = (() => {
     cortes: 3,            // tajos de Mil cortes por enemigo
     almas: 4,             // almas de Legión de almas por enemigo
     lluvia: 5,            // disparos de Cacería total por enemigo
+    runas: 5,             // runas de Cataclismo arcano por enemigo
     llamas: 26,           // chispas de Inferno
     estelas: 4,           // imágenes residuales de Furia sin freno
   });
@@ -310,6 +311,29 @@ const Efectos = (() => {
           .fromTo(mira, { scale: 2.4, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.2, ease: 'power3.in' })
           .to(mira, { opacity: 0, duration: 0.4 }, '+=0.5');
       });
+    },
+    // Maestro y discípula: una onda violeta nace de Rodrigo y cae una lluvia de runas sobre cada enemigo.
+    'Cataclismo arcano': ({ actor, enemigos, color }) => {
+      if (actor) {
+        const o = pieza('fx-onda', centro(actor).x, centro(actor).y);
+        o.style.setProperty('--color', color);
+        gsap.fromTo(o, { scale: 0.3, opacity: 0.9 }, { scale: 14, opacity: 0, duration: 1, ease: 'power2.out', onComplete: quitar(o) });
+      }
+      enemigos.forEach((en, i) => {
+        const c = centro(en);
+        for (let k = 0; k < FX.runas; k++) {
+          const runa = pieza('fx-alma', c.x + azar(-120, 120), -40);
+          runa.style.setProperty('--color', color);
+          gsap.timeline({ delay: 0.25 + i * 0.07 + k * 0.08, onComplete: quitar(runa) })
+            .to(runa, { x: c.x, y: c.y, scale: 1.4, duration: 0.3, ease: 'power2.in' })
+            .call(() => chispas(c, color, 6))
+            .to(runa, { opacity: 0, duration: 0.12 });
+        }
+        const e = pieza('fx-onda', c.x, c.y);
+        e.style.setProperty('--color', color);
+        gsap.fromTo(e, { scale: 0.2, opacity: 1 }, { scale: 3.2, opacity: 0, duration: 0.6, delay: 0.55 + i * 0.07, ease: 'power2.out', onComplete: quitar(e) });
+      });
+      gsap.delayedCall(0.55, () => { sacudir(FX.sacudidaImpacto); flash(color, 0.4); });
     },
     'Inferno': ({ enemigos, color }) => {
       enemigos.forEach((en) => {

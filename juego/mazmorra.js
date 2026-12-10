@@ -108,6 +108,8 @@ const ESTILOS = {
   'Disparo certero': ['rayo', 'disparo'], 'Cepo de hierro': ['orbe', 'metal'], 'Red de láseres': ['apoyo', 'laser'], 'Marcar presa': ['rayo', 'laser'],
   'Furia roja': ['apoyo', 'mugido'], 'Luna de sangre': ['apoyo', 'aullido'],
   'Baluarte sagrado': ['apoyo', 'metal'], 'Mil cortes': ['rayo', 'laser'], 'Legión de almas': ['orbe', 'magia'], 'Milagro': ['apoyo', 'bendicion'],
+  'Descarga arcana': ['rayo', 'magia'], 'Runa del discípulo': ['apoyo', 'bendicion'], 'Prisión de cristal': ['orbe', 'magia'],
+  'Tormenta de runas': ['orbe', 'magia'], 'Cataclismo arcano': ['orbe', 'magia'],
   'Cacería total': ['rayo', 'disparo'], 'Inferno': ['cuerpo', 'golpeFuerte'], 'Furia sin freno': ['cuerpo', 'golpeFuerte'],
 };
 const SONIDO_RIVAL = { esqueleto: 'tajo', arana: 'mordida', sectario: 'fuego', golem: 'golpeFuerte', minotauro: 'mugido',

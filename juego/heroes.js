@@ -108,6 +108,18 @@ const HEROES = [
       ],
     },
   },
+  {
+    id: 'rodrigo', puesto: 6.5, nombre: 'Rodrigo', clase: 'Mago', color: '#b07cff', rol: 'Arcano y enseñanza',
+    epica: 'Rodrigo cree que la magia se hereda, no se descubre. Por eso nunca baja el cayado sin una discípula en brazos: mientras él lanza el hechizo, ella le susurra la corrección. Entre los dos, ninguna runa sale mal... y ningún monstruo se queda a ver cómo termina la lección.',
+    stats: { vida: 28, daño: 6, defensa: 4, velocidad: 6, poder: 9 },
+    ataques: [
+      { nombre: 'Descarga arcana', desde: [2, 3, 4], alcanza: [1, 2, 3], dato: '6–9 de daño', texto: 'Un rayo violeta del cristal del cayado. A veces golpea con más fuerza de la esperada.', fx: { t: 'enemigo', dmg: [6, 9], critico: 0.25 } },
+      { nombre: 'Runa del discípulo', desde: [1, 2, 3, 4], dato: 'Apoyo', texto: 'Su pequeña discípula dibuja una runa sobre un aliado: más daño y más velocidad durante tres turnos.', fx: { t: 'aliado', mejora: { daño: 3, velocidad: 2 }, dura: 3 } },
+      { nombre: 'Prisión de cristal', desde: [2, 3, 4], alcanza: [1, 2, 3, 4], dato: '3–5 + aturde', texto: 'Encierra a un enemigo en un cristal violeta que casi siempre lo aturde. Turno por medio.', fx: { t: 'enemigo', dmg: [3, 5], aturde: 0.7, recarga: 1 } },
+      { nombre: 'Tormenta de runas', desde: [2, 3, 4], alcanza: [1, 2, 3, 4], dato: '4–6 a todos', texto: 'Una lluvia de runas golpea a todos los enemigos. Se repite cada tres turnos.', fx: { t: 'enemigos', dmg: [4, 6], recarga: 2 } },
+      { nombre: 'Cataclismo arcano', super: true, desde: [1, 2, 3, 4], alcanza: [1, 2, 3, 4], dato: 'Supremo · 9–13 a todos', texto: 'Maestro y discípula cantan juntos: una explosión violeta que atraviesa la defensa de todos los enemigos y puede aturdirlos.', fx: { t: 'enemigos', dmg: [9, 13], perfora: true, aturde: 0.4 } },
+    ],
+  },
 ];
 
 if (typeof module !== 'undefined') module.exports = HEROES;
