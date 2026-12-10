@@ -103,7 +103,14 @@ h1, h2, h3 { font-family: "New Rocker", Georgia, serif; font-weight: normal; let
 #pie-legal a { color: var(--oro); }
 
 /* Cuenta con Google, en la portada */
-#cuenta { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; min-height: 40px; text-shadow: 0 1px 4px #000; }
-#cuenta .google { background: #fff; color: #17151a; border: 2px solid #17151a; padding: 8px 18px; font-weight: bold; text-shadow: none; }
-#cuenta .enlace { background: none; border: 0; color: var(--oro); text-decoration: underline; padding: 2px; }
+#form-nombre [hidden] { display: none; }
+#cuenta { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 14px; min-height: 48px; width: min(360px, 90vw); text-shadow: 0 1px 4px #000; }
+#cuenta .google { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; padding: 6px 18px 6px 8px;
+  background: linear-gradient(180deg, #2a231d, #14100d); color: var(--papel); border: 2px solid var(--oro); box-shadow: 0 0 0 3px var(--tinta), 0 6px 18px rgba(0, 0, 0, .6);
+  font-weight: bold; letter-spacing: .03em; transition: box-shadow .2s, transform .2s; }
+#cuenta .google img { box-sizing: content-box; width: 20px; height: 20px; padding: 7px; background: #fff; border-radius: 50%; }
+#cuenta .google:hover, #cuenta .google:focus-visible { box-shadow: 0 0 0 3px var(--tinta), 0 0 22px rgba(232, 195, 90, .55); transform: translateY(-1px); }
+#cuenta .quien { flex-basis: 100%; padding: 6px 0; border-top: 1px solid rgba(232, 195, 90, .45); border-bottom: 1px solid rgba(232, 195, 90, .45); }
+#cuenta .enlace { background: none; border: 0; color: var(--oro); text-decoration: underline; padding: 2px; font-size: .9rem; }
 #cuenta .aviso { flex-basis: 100%; color: #ff9d8a; }
+@media (prefers-reduced-motion: reduce) { #cuenta .google { transition: none; } }

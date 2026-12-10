@@ -89,30 +89,51 @@ const Cuenta = (() => {
 })();
 
 // ---- Botón de la portada -------------------------------------------------------------------------------
+// Con sesión no se pregunta el nombre: se usa el guardado (o el primero de Google) y queda "Comenzar".
+let cambiandoNombre = false;
+
 function pintarCuenta(aviso) {
-  const caja = $('cuenta');
   const u = Cuenta.usuario();
+  // Solo se propone el primer nombre: el que quede en el campo es el que ven los demás.
+  if (u && !$('nombre').value.trim()) $('nombre').value = String(u.nombre).split(/[\s@]/)[0].slice(0, 20);
+  const oculto = Boolean(u) && !cambiandoNombre && Boolean($('nombre').value.trim());
+  $('nombre').hidden = oculto;
+  $('etiqueta-nombre').hidden = oculto;
+  $('bienvenida').textContent = oculto ? `Bienvenido, ${$('nombre').value.trim()}. Tus héroes te esperan.` : 'Antes de reunir a tus héroes, dinos quién los guiará.';
+
+  const enlace = (texto, alPulsar) => {
+    const b = crear('button', 'enlace', texto);
+    b.type = 'button';
+    b.onclick = alPulsar;
+    return b;
+  };
   const piezas = [];
   if (u) {
-    const salir = crear('button', 'enlace', 'Cerrar sesión');
-    salir.type = 'button';
-    salir.onclick = async () => { await Cuenta.salir(); pintarCuenta(); };
-    const quien = crear('span', '', `Ingresaste como ${u.nombre}`);
+    const quien = crear('span', 'quien', `Ingresaste como ${u.nombre}`);
     quien.title = u.correo || '';
-    piezas.push(quien, salir);
-    // Solo se propone el primer nombre: el que se escriba aquí es el que ven los demás.
-    if (!$('nombre').value) $('nombre').value = String(u.nombre).split(/[\s@]/)[0].slice(0, 20);
+    piezas.push(quien);
+    if (oculto) piezas.push(enlace('Cambiar nombre', () => { cambiandoNombre = true; pintarCuenta(); $('nombre').focus(); }));
+    piezas.push(enlace('Cerrar sesión', async () => { await Cuenta.salir(); cambiandoNombre = false; pintarCuenta(); }));
   } else {
-    const entrar = crear('button', 'google', 'Ingresar con Google');
+    const entrar = crear('button', 'google');
     entrar.type = 'button';
+    const logo = new Image();
+    logo.src = 'img/google.svg';
+    logo.alt = '';
+    entrar.append(logo, crear('span', '', 'Ingresar con Google'));
     entrar.onclick = () => Cuenta.entrar().catch(() => pintarCuenta('No se pudo abrir Google.'));
     piezas.push(entrar);
   }
   if (aviso) piezas.push(crear('small', 'aviso', aviso));
-  caja.replaceChildren(...piezas);
+  $('cuenta').replaceChildren(...piezas);
 }
 
+const vieneDeGoogle = new URLSearchParams(location.search).has('code');
+pintarCuenta();
 Cuenta.volverDeGoogle().then(async (aviso) => {
   await Cuenta.token(); // renueva o descarta una sesión vieja
   pintarCuenta(aviso);
+  // Recién ingresado: directo a elegir héroes, salvo que haya una partida o un duelo por retomar.
+  const pendiente = localStorage.getItem('ceniza-garra:partida') || localStorage.getItem('ceniza-garra:duelo');
+  if (vieneDeGoogle && Cuenta.usuario() && !pendiente && !$('pantalla-nombre').hidden) $('form-nombre').requestSubmit();
 });
