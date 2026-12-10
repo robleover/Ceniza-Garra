@@ -5,7 +5,7 @@ const path = require('path');
 
 const raiz = path.join(__dirname, '..');
 const destino = path.join(raiz, 'supabase', 'functions', 'juego');
-const archivos = [['mazmorra-motor.js', 'motor.mjs'], ['heroes.js', 'heroes.mjs'], ['duelo-motor.js', 'duelo-motor.mjs']];
+const archivos = [['mazmorra-motor.js', 'motor.mjs'], ['heroes.js', 'heroes.mjs'], ['duelo-motor.js', 'duelo-motor.mjs'], ['coleccion-datos.js', 'coleccion-datos.mjs']];
 
 for (const [origen, nombre] of archivos) {
   const codigo = fs.readFileSync(path.join(raiz, 'juego', origen), 'utf8');

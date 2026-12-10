@@ -18,6 +18,7 @@ async function servidor(cuerpo, reintento = true) {
     const datos = await r.json().catch(() => ({}));
     if (r.status === 409 && reintento) return servidor(cuerpo, false); // dos peticiones a la vez: no se aplicó ninguna
     if (!r.ok) throw new Error(datos.error || `Error ${r.status}`);
+    if (datos.nuevas?.length) avisarPiezas(datos.nuevas);
     return datos;
   } finally { clearTimeout(reloj); }
 }

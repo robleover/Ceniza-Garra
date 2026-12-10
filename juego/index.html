@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="mazmorra.css?v=6">
   <link rel="stylesheet" href="bestiario.css">
   <link rel="stylesheet" href="duelo.css?v=3">
+  <link rel="stylesheet" href="coleccion.css">
   <link rel="stylesheet" href="movil.css">
 </head>
 <body>
@@ -76,6 +77,11 @@
     <div class="ayuda-texto" id="perfil-texto"></div>
   </dialog>
 
+  <dialog id="coleccion" aria-label="Salón de trofeos">
+    <header><h2>Salón de trofeos</h2><span id="coleccion-cuenta"></span><button type="button" id="cerrar-coleccion">✕ Cerrar</button></header>
+    <div id="coleccion-texto"></div>
+  </dialog>
+
   <dialog id="ayuda-duelo" aria-label="Cómo jugar PvP">
     <div class="ayuda-cabecera"><h2>Cómo jugar PvP</h2><button type="button" id="cerrar-ayuda-duelo">✕ Cerrar</button></div>
     <div class="ayuda-texto">
@@ -139,6 +145,8 @@
   <script src="mazmorra.js"></script>
   <script src="duelo-motor.js"></script>
   <script src="perfil.js"></script>
+  <script src="coleccion-datos.js"></script>
+  <script src="coleccion.js"></script>
   <script src="duelo.js"></script>
   <script src="tabla.js"></script>
   <script src="opciones.js"></script>

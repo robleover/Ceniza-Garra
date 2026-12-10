@@ -20,11 +20,20 @@ function limpiarNombre(texto) {
   return texto.replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, 20);
 }
 
-export function crearManejador({ Mazmorra, HEROES, almacen, semilla, ahora = Date.now, usuarioDe = async () => null }) {
+export function crearManejador({ Mazmorra, HEROES, almacen, semilla, ahora = Date.now, usuarioDe = async () => null, coleccion = null }) {
   // Quién es, según el token de su cuenta (lo comprueba Supabase, no se confía en el navegador).
   const quien = async (cuerpo) => (typeof cuerpo.sesion === 'string' && cuerpo.sesion.length < 4000 ? usuarioDe(cuerpo.sesion) : null);
 
   const heroePorId = new Map(HEROES.map((h) => [h.id, h]));
+
+  // Los coleccionables nunca interrumpen la partida: si algo falla, se anota y se sigue.
+  async function premiar(tareas) {
+    const nuevas = [];
+    for (const tarea of tareas) {
+      try { nuevas.push(...await tarea()); } catch (err) { console.error('coleccion', err); }
+    }
+    return nuevas;
+  }
 
   async function iniciar(cuerpo, ip) {
     const nombre = limpiarNombre(cuerpo.nombre);
@@ -41,7 +50,8 @@ export function crearManejador({ Mazmorra, HEROES, almacen, semilla, ahora = Dat
     e.pausas = true;
     const usuario = await quien(cuerpo);
     const fila = await almacen.crear({ nombre, mazmorra: cuerpo.mazmorra, ip, estado: Mazmorra.exportar(e), acciones: 0, terminada: false, ...(usuario ? { usuario } : {}) });
-    return { estado: 200, cuerpo: { id: fila.id, estado: Mazmorra.exportar(e, true) } };
+    const nuevas = coleccion && usuario ? await premiar([() => coleccion.fundador(usuario)]) : [];
+    return { estado: 200, cuerpo: { id: fila.id, estado: Mazmorra.exportar(e, true), nuevas } };
   }
 
   // Aplica una decisión. Devuelve false si no es válida en este momento.
@@ -71,6 +81,8 @@ export function crearManejador({ Mazmorra, HEROES, almacen, semilla, ahora = Dat
     const e = Mazmorra.importar(fila.estado);
     e.movidos.length = 0; // solo viajan al cliente los de esta acción
     e.especiales.length = 0;
+    const caidos = new Set(e.enemigos.filter((x) => x.vida <= 0));
+    const eventoAntes = e.evento;
     if (!aplicar(e, cuerpo)) return error(400, 'Acción no permitida ahora.');
 
     const termino = ['victoria', 'derrota'].includes(e.fase);
@@ -101,7 +113,17 @@ export function crearManejador({ Mazmorra, HEROES, almacen, semilla, ahora = Dat
         console.error('ranking', err); // la partida ya terminó: no se le niega el resultado al jugador
       }
     }
-    return { estado: 200, cuerpo: { id: fila.id, estado: Mazmorra.exportar(e, true), puntaje, idRanking } };
+    // Solo con cuenta, y después de guardar: una acción rechazada no cuenta dos veces.
+    let nuevas = [];
+    if (coleccion && fila.usuario) {
+      const vencidos = e.enemigos.filter((x) => x.vida <= 0 && !caidos.has(x)).map((x) => x.tipo);
+      const tareas = [];
+      if (vencidos.length) tareas.push(() => coleccion.bajas(fila.usuario, vencidos));
+      if (e.evento > eventoAntes) tareas.push(() => coleccion.reliquia(fila.usuario, fila.mazmorra));
+      if (termino) tareas.push(() => coleccion.fundador(fila.usuario));
+      nuevas = await premiar(tareas);
+    }
+    return { estado: 200, cuerpo: { id: fila.id, estado: Mazmorra.exportar(e, true), puntaje, idRanking, nuevas } };
   }
 
   // Devuelve el estado actual de una partida en curso (para retomarla al recargar la página). Solo lee.
@@ -168,6 +190,14 @@ export function crearManejador({ Mazmorra, HEROES, almacen, semilla, ahora = Dat
     return { estado: 200, cuerpo: { mazmorras, historial: partidas.slice(0, 10), duelos: { ganados, perdidos: duelos.length - ganados, ultimos: duelos.slice(0, 10) } } };
   }
 
+  // Las piezas y las bajas acumuladas de la cuenta.
+  async function galeria(cuerpo) {
+    const usuario = await quien(cuerpo);
+    if (!usuario) return error(401, 'Tu sesión venció. Vuelve a ingresar.');
+    if (!coleccion) return error(503, 'La colección no está disponible.');
+    return { estado: 200, cuerpo: await coleccion.ver(usuario) };
+  }
+
   return async function manejar(cuerpo, ip) {
     if (!cuerpo || typeof cuerpo !== 'object') return error(400, 'Petición inválida.');
     if (cuerpo.accion === 'iniciar') return iniciar(cuerpo, ip);
@@ -177,6 +207,7 @@ export function crearManejador({ Mazmorra, HEROES, almacen, semilla, ahora = Dat
     if (cuerpo.accion === 'mia') return mia(cuerpo);
     if (cuerpo.accion === 'abandonar') return abandonar(cuerpo);
     if (cuerpo.accion === 'perfil') return perfil(cuerpo);
+    if (cuerpo.accion === 'coleccion') return galeria(cuerpo);
     return error(400, 'Acción desconocida.');
   };
 }

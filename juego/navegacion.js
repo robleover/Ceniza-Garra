@@ -65,17 +65,18 @@ const menuInicio = botonDeMenu('🏠 Volver al inicio', () => {
 });
 const menuPerfil = botonDeMenu('👤 Mi perfil', () => { $('opciones').open = false; abrirPerfil(); });
 const menuSalir = botonDeMenu('⏻ Cerrar sesión', cerrarSesionYSalir);
-document.querySelector('#opciones > div').append(menuPerfil, menuInicio, menuSalir);
+const menuColeccion = botonDeMenu('🏺 Salón de trofeos', () => { $('opciones').open = false; abrirColeccion(); });
+document.querySelector('#opciones > div').append(menuPerfil, menuColeccion, menuInicio, menuSalir);
 document.querySelector('#opciones > summary').textContent = '⚙';
 document.querySelector('#opciones > summary').title = 'Opciones';
 $('opciones').addEventListener('toggle', () => {
   const dentro = Boolean(pantallaDentro());
   menuInicio.hidden = !dentro;
-  menuPerfil.hidden = menuSalir.hidden = !dentro || !Cuenta.usuario();
+  menuPerfil.hidden = menuColeccion.hidden = menuSalir.hidden = !dentro || !Cuenta.usuario();
 });
 
 // "Mi perfil" a la vista al elegir héroes (a un invitado se le ofrece ingresar).
-$('botones-guia').append(botonPerfil);
+$('botones-guia').append(botonPerfil, botonColeccion);
 
 // "Comenzar" continúa la partida pendiente, si la hay.
 const entrarConNombre = $('form-nombre').onsubmit;

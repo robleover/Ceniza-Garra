@@ -1,0 +1,31 @@
+/* Salón de trofeos */
+#coleccion { width: 100vw; height: 100vh; height: 100dvh; max-width: 100vw; max-height: 100dvh; margin: 0; padding: 0; border: 0; color: var(--papel);
+  background: linear-gradient(rgba(12, 10, 14, .45), rgba(12, 10, 14, .72)), url(img/coleccion/fondo-galeria.jpg) center / cover no-repeat #141217; }
+#coleccion[open] { display: flex; flex-direction: column; }
+#coleccion header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding: 12px 20px; background: rgba(10, 8, 12, .85); border-bottom: 3px solid var(--oro); }
+#coleccion h2 { color: var(--oro); letter-spacing: .06em; }
+#coleccion header button { margin-left: auto; background: var(--oro); color: var(--tinta); border: 3px solid var(--tinta); padding: 4px 14px; font-weight: bold; }
+#coleccion-texto { flex: 1; overflow: auto; padding: 18px max(14px, calc(50vw - 600px)) 40px; }
+#coleccion-texto section { margin-bottom: 30px; }
+#coleccion-texto h3 { display: inline-block; margin-bottom: 14px; padding: 4px 16px; background: rgba(10, 8, 12, .85); border: 2px solid var(--oro); color: var(--oro); }
+.coleccion-aviso { padding: 14px; background: rgba(10, 8, 12, .85); text-align: center; }
+
+.vitrina { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.pieza { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px; text-align: center; background: rgba(16, 13, 19, .82); color: var(--papel); border: 2px solid #3a3440; }
+.pieza img { width: 100%; height: 130px; object-fit: contain; }
+.pieza figcaption { display: flex; flex-direction: column; gap: 3px; }
+.pieza strong { font-size: .95rem; }
+.pieza em { font-size: .8rem; color: var(--rareza); }
+.pieza small { font-size: .75rem; opacity: .75; }
+.pieza.tengo { border-color: var(--rareza); box-shadow: 0 0 14px -2px var(--rareza), inset 0 0 26px -14px var(--rareza); }
+.pieza.falta img { filter: brightness(0) invert(.28); opacity: .8; }
+
+/* Aviso al conseguir una pieza */
+#avisos-piezas { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 60; display: flex; flex-direction: column; gap: 8px; width: min(380px, 94vw); }
+.aviso-pieza { display: flex; align-items: center; gap: 12px; padding: 8px 12px; text-align: left; background: #17131c; color: var(--papel); border: 3px solid var(--rareza);
+  box-shadow: 0 0 24px -4px var(--rareza); animation: aparecer-pieza .45s cubic-bezier(.2, 1.4, .4, 1); }
+.aviso-pieza img { width: 64px; height: 64px; object-fit: contain; }
+.aviso-pieza span { display: flex; flex-direction: column; }
+.aviso-pieza small { color: var(--rareza); }
+@keyframes aparecer-pieza { from { opacity: 0; transform: translateY(-18px) scale(.9); } }
+@media (prefers-reduced-motion: reduce) { .aviso-pieza { animation: none; } }

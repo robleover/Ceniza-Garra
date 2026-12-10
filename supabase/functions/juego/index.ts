@@ -5,6 +5,8 @@ import { crearManejadorDuelo } from './logica-duelo.mjs';
 import Mazmorra from './motor.mjs';
 import HEROES from './heroes.mjs';
 import Duelo from './duelo-motor.mjs';
+import { crearColeccion } from './logica-coleccion.mjs';
+import COLECCION from './coleccion-datos.mjs';
 
 const URL_BASE = Deno.env.get('SUPABASE_URL')!;
 const CLAVE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -90,6 +92,37 @@ const almacen = {
   },
 };
 
+const rpc = async (funcion: string, datos: unknown = {}) => {
+  const r = await rest(`rpc/${funcion}`, { method: 'POST', body: JSON.stringify(datos) });
+  if (!r.ok) throw new Error(`${funcion} ${r.status}`);
+  return await r.json();
+};
+
+const almacenColeccion = {
+  sumarBajas: (usuario: string, bajas: Record<string, number>) => rpc('sumar_bajas', { p_usuario: usuario, p_bajas: bajas }),
+  bajasTotales: async () => Number(await rpc('bajas_totales')),
+  async darPieza(usuario: string, pieza: string) {
+    const r = await rest('coleccion?on_conflict=usuario,pieza', {
+      method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=representation' }, body: JSON.stringify({ usuario, pieza }),
+    });
+    if (!r.ok) throw new Error(`pieza ${r.status}`);
+    return (await r.json()).length === 1;
+  },
+  async coleccionDe(usuario: string) {
+    const u = encodeURIComponent(usuario);
+    const [p, b] = await Promise.all([rest(`coleccion?usuario=eq.${u}&select=pieza,creado`), rest(`bajas?usuario=eq.${u}&select=tipo,total`)]);
+    if (!p.ok || !b.ok) throw new Error(`coleccion ${p.status} ${b.status}`);
+    return {
+      piezas: Object.fromEntries((await p.json()).map((f: any) => [f.pieza, f.creado])),
+      bajas: Object.fromEntries((await b.json()).map((f: any) => [f.tipo, f.total])),
+    };
+  },
+};
+const coleccion = crearColeccion({
+  COLECCION, almacen: almacenColeccion,
+  azar: () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32,
+});
+
 const filtrosDuelos = (ip: string, desde: string) => `or=(ip_a.eq.${encodeURIComponent(ip)},ip_b.eq.${encodeURIComponent(ip)})&creado=gte.${encodeURIComponent(desde)}`;
 
 const almacenDuelos = {
@@ -123,7 +156,7 @@ const almacenDuelos = {
 };
 
 const manejarDuelo = crearManejadorDuelo({
-  Duelo, HEROES, almacen: almacenDuelos, usuarioDe,
+  Duelo, HEROES, almacen: almacenDuelos, usuarioDe, alJugar: coleccion.fundador,
   semilla: () => crypto.getRandomValues(new Uint32Array(1))[0],
   token: () => crypto.randomUUID() + crypto.randomUUID(),
 });
@@ -137,7 +170,7 @@ async function usuarioDe(token: string) {
 }
 
 const manejar = crearManejador({
-  Mazmorra, HEROES, almacen, usuarioDe,
+  Mazmorra, HEROES, almacen, usuarioDe, coleccion,
   semilla: () => crypto.getRandomValues(new Uint32Array(1))[0],
 });
 
