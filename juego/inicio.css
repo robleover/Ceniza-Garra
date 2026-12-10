@@ -114,3 +114,9 @@ h1, h2, h3 { font-family: "New Rocker", Georgia, serif; font-weight: normal; let
 #cuenta .enlace { background: none; border: 0; color: var(--oro); text-decoration: underline; padding: 2px; font-size: .9rem; }
 #cuenta .aviso { flex-basis: 100%; color: #ff9d8a; }
 @media (prefers-reduced-motion: reduce) { #cuenta .google { transition: none; } }
+
+/* Cerrar sesión desde dentro del juego */
+#salir-cuenta { background: transparent; color: var(--papel); border: 2px solid var(--oro); padding: 4px 12px; font-size: .9rem; }
+#abandonar-partida { background: transparent; color: var(--papel); border: 2px solid #ff6a5c; padding: 4px 12px; font-size: .9rem; }
+#botones-guia #salir-cuenta { color: var(--tinta); background: var(--papel); }
+#pantalla-listo > #salir-cuenta, #pantalla-duelo > #salir-cuenta { position: fixed; top: 8px; left: 8px; z-index: 5; }

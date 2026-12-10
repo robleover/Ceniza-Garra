@@ -489,8 +489,61 @@ $('ver-duelo').onclick = abrirDuelo;
 $('cerrar-ayuda-duelo').onclick = () => $('ayuda-duelo').close();
 $('ayuda-duelo').onclick = (e) => { if (e.target === $('ayuda-duelo')) $('ayuda-duelo').close(); };
 
-// Al recargar la página: si había una partida o un duelo en curso, se vuelve a él en vez de ir al inicio.
+// ---- Cerrar sesión desde cualquier pantalla ----------------------------------------------------------------
+// El duelo se guarda aparte por cuenta, en este navegador, y se recupera al volver a ingresar.
+const claveDueloDe = (usuario) => `${CLAVE_SALA}:${usuario.id}`;
+
+async function cerrarSesionYSalir(boton) {
+  const usuario = Cuenta.usuario();
+  if (!usuario) return;
+  if (sala && vistaDuelo && ['eligiendo', 'jugando'].includes(vistaDuelo.fase)
+    && !window.confirm('Tienes un duelo en curso y el reloj sigue corriendo. ¿Cerrar sesión igual?')) return;
+  boton.disabled = true;
+  boton.textContent = 'Guardando…';
+  try { await guardarEnCuenta(); } catch {
+    if (!window.confirm('No se pudo guardar la partida en tu cuenta. Si sales ahora, podrías perderla. ¿Salir igual?')) {
+      boton.disabled = false;
+      boton.textContent = TEXTO_SALIR;
+      return;
+    }
+  }
+  try {
+    const duelo = localStorage.getItem(CLAVE_SALA);
+    if (duelo) localStorage.setItem(claveDueloDe(usuario), duelo);
+    localStorage.removeItem(CLAVE_SALA);
+  } catch { /* sin almacenamiento */ }
+  olvidarPartida();
+  await Cuenta.salir();
+  location.reload(); // vuelve a la portada con todo detenido
+}
+
+const TEXTO_SALIR = '⏻ Cerrar sesión';
+const botonSalir = crear('button', '', TEXTO_SALIR);
+botonSalir.type = 'button';
+botonSalir.id = 'salir-cuenta';
+botonSalir.onclick = () => cerrarSesionYSalir(botonSalir);
+
+// El botón acompaña a la pantalla visible (en la portada ya está "Cerrar sesión").
+function colocarBotonSalir() {
+  const destinos = { 'pantalla-heroes': 'botones-guia', 'pantalla-mazmorra': 'barra-mazmorra', 'pantalla-listo': 'pantalla-listo', 'pantalla-duelo': 'pantalla-duelo' };
+  const visible = Object.keys(destinos).find((id) => !$(id).hidden);
+  if (!visible || !Cuenta.usuario()) { botonSalir.remove(); return; }
+  if (botonSalir.parentElement !== $(destinos[visible])) $(destinos[visible]).append(botonSalir);
+}
+new MutationObserver(colocarBotonSalir).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
+
+// Al cargar: se vuelve a la partida o al duelo en curso; recién ingresado y sin nada pendiente, a elegir héroes.
 (async () => {
-  if (await retomarPartida()) return;
+  await Cuenta.listo;
+  const usuario = Cuenta.usuario();
+  try {
+    const duelo = usuario && localStorage.getItem(claveDueloDe(usuario));
+    if (duelo && !localStorage.getItem(CLAVE_SALA)) localStorage.setItem(CLAVE_SALA, duelo);
+    if (usuario) localStorage.removeItem(claveDueloDe(usuario));
+  } catch { /* sin almacenamiento */ }
+  colocarBotonSalir();
+  // Primero el duelo: tiene reloj.
   if (leerSalaGuardada() && $('nombre').value.trim()) abrirDuelo();
+  else if (await retomarPartida()) return;
+  else if (Cuenta.recienIngresado && usuario && !$('pantalla-nombre').hidden) $('form-nombre').requestSubmit();
 })();

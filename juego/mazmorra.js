@@ -118,7 +118,7 @@ async function iniciarMazmorra(heroes, mazmorra = 'minotauro') {
   if (ocupado) return;
   ocupado = true;
   let datos;
-  try { datos = await servidor({ accion: 'iniciar', nombre: jugador, mazmorra, heroes: heroes.map((h) => h.id) }); } catch (err) { avisarError(err); ocupado = false; return; }
+  try { datos = await servidor({ accion: 'iniciar', nombre: jugador, mazmorra, heroes: heroes.map((h) => h.id), sesion: (await Cuenta.token()) || undefined }); } catch (err) { avisarError(err); ocupado = false; return; }
   ocupado = false;
   clearTimeout(preparando);
   preparando = null;
@@ -139,27 +139,63 @@ function guardarPartida(heroes, mazmorra) {
 }
 function olvidarPartida() { try { localStorage.removeItem(CLAVE_PARTIDA); } catch { /* sin almacenamiento */ } }
 
-// Pide al servidor la partida guardada y vuelve a la pantalla de combate. Devuelve true si la retomó.
+// Pide al servidor la partida guardada (en este navegador o, con sesión, en la cuenta) y vuelve al combate.
+// Devuelve true si la retomó.
 async function retomarPartida() {
   let guardada;
   try { guardada = JSON.parse(localStorage.getItem(CLAVE_PARTIDA)); } catch { guardada = null; }
-  if (!guardada || !guardada.id || !Array.isArray(guardada.heroes)) return false;
+  if (guardada && (!guardada.id || !Array.isArray(guardada.heroes))) guardada = null;
   try {
-    const datos = await servidor({ accion: 'ver', id: guardada.id });
+    let datos;
+    if (guardada) datos = await servidor({ accion: 'ver', id: guardada.id });
+    else {
+      const sesionCuenta = await Cuenta.token();
+      if (!sesionCuenta) return false;
+      datos = await servidor({ accion: 'mia', sesion: sesionCuenta });
+      guardada = datos;
+    }
     jugador = guardada.nombre;
     $('nombre').value = jugador;
     elegidos.splice(0, elegidos.length, ...guardada.heroes.map((id) => HEROES.find((h) => h.id === id)).filter(Boolean));
     sesion = datos.id;
+    guardarPartida(guardada.heroes, guardada.mazmorra);
     idRanking = null;
     rivalAnunciado = null;
     fallosRival = 0;
     entrarEnPartida(datos);
     return true;
   } catch (err) {
-    if (!/fetch|network|tard|abort/i.test(err.message + err.name)) olvidarPartida(); // ya no existe o ya terminó
+    if (guardada && !/fetch|network|tard|abort/i.test(err.message + err.name)) olvidarPartida(); // ya no existe o ya terminó
     return false;
   }
 }
+
+// Antes de cerrar sesión: deja la partida en curso ligada a la cuenta. Lanza si no se pudo.
+async function guardarEnCuenta() {
+  let guardada;
+  try { guardada = JSON.parse(localStorage.getItem(CLAVE_PARTIDA)); } catch { guardada = null; }
+  if (!guardada) return;
+  try { await servidor({ accion: 'guardar', id: guardada.id, sesion: await Cuenta.token() }); } catch (err) {
+    if (!/No existe|otra cuenta/.test(err.message)) throw err;
+  }
+}
+
+// Abandonar: la partida se cierra sin puntaje y se vuelve a la portada.
+const botonAbandonar = crear('button', '', '🏳 Abandonar partida');
+botonAbandonar.type = 'button';
+botonAbandonar.id = 'abandonar-partida';
+botonAbandonar.onclick = async () => {
+  if (!window.confirm('¿Abandonar esta partida? Se pierde el avance y no entra en la tabla.')) return;
+  botonAbandonar.disabled = true;
+  try {
+    await servidor({ accion: 'abandonar', id: sesion });
+    olvidarPartida();
+    location.reload(); // detiene turnos y animaciones pendientes
+  } catch (err) {
+    botonAbandonar.disabled = false;
+    avisarError(err);
+  }
+};
 
 function entrarEnPartida(datos) {
   adoptar(datos);
@@ -531,6 +567,8 @@ function tipoDeLinea(t) {
 
 function pintar() {
   const e = partida;
+  if (['victoria', 'derrota'].includes(e.fase)) botonAbandonar.remove();
+  else if (!botonAbandonar.isConnected) $('barra-mazmorra').append(botonAbandonar);
   const jefe = e.enemigos.some((x) => x.jefe) && ['combate', 'victoria', 'derrota'].includes(e.fase);
 
   $('progreso').replaceChildren(...Array.from({ length: Mazmorra.EVENTOS + 1 }, (_, i) => {

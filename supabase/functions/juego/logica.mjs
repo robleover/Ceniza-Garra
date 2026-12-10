@@ -20,7 +20,10 @@ function limpiarNombre(texto) {
   return texto.replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, 20);
 }
 
-export function crearManejador({ Mazmorra, HEROES, almacen, semilla, ahora = Date.now }) {
+export function crearManejador({ Mazmorra, HEROES, almacen, semilla, ahora = Date.now, usuarioDe = async () => null }) {
+  // Quién es, según el token de su cuenta (lo comprueba Supabase, no se confía en el navegador).
+  const quien = async (cuerpo) => (typeof cuerpo.sesion === 'string' && cuerpo.sesion.length < 4000 ? usuarioDe(cuerpo.sesion) : null);
+
   const heroePorId = new Map(HEROES.map((h) => [h.id, h]));
 
   async function iniciar(cuerpo, ip) {
@@ -36,7 +39,8 @@ export function crearManejador({ Mazmorra, HEROES, almacen, semilla, ahora = Dat
 
     const e = Mazmorra.crearPartida(ids.map((id) => heroePorId.get(id)), semilla(), cuerpo.mazmorra);
     e.pausas = true;
-    const fila = await almacen.crear({ nombre, mazmorra: cuerpo.mazmorra, ip, estado: Mazmorra.exportar(e), acciones: 0, terminada: false });
+    const usuario = await quien(cuerpo);
+    const fila = await almacen.crear({ nombre, mazmorra: cuerpo.mazmorra, ip, estado: Mazmorra.exportar(e), acciones: 0, terminada: false, ...(usuario ? { usuario } : {}) });
     return { estado: 200, cuerpo: { id: fila.id, estado: Mazmorra.exportar(e, true) } };
   }
 
@@ -104,11 +108,47 @@ export function crearManejador({ Mazmorra, HEROES, almacen, semilla, ahora = Dat
     return { estado: 200, cuerpo: { id: fila.id, estado: Mazmorra.exportar(Mazmorra.importar(fila.estado), true) } };
   }
 
+  // Liga a la cuenta una partida en curso, para poder retomarla desde cualquier dispositivo.
+  async function guardar(cuerpo) {
+    if (typeof cuerpo.id !== 'string' || !ID_VALIDO.test(cuerpo.id)) return error(400, 'Partida inválida.');
+    const usuario = await quien(cuerpo);
+    if (!usuario) return error(401, 'Tu sesión venció. Vuelve a ingresar.');
+    const fila = await almacen.leer(cuerpo.id);
+    if (!fila) return error(404, 'No existe esa partida.');
+    if (fila.usuario && fila.usuario !== usuario) return error(403, 'Esa partida es de otra cuenta.');
+    if (!fila.usuario) await almacen.asignar(fila.id, usuario);
+    return { estado: 200, cuerpo: { id: fila.id } };
+  }
+
+  // La partida en curso más reciente de la cuenta.
+  async function mia(cuerpo) {
+    const usuario = await quien(cuerpo);
+    if (!usuario) return error(401, 'Tu sesión venció. Vuelve a ingresar.');
+    const fila = await almacen.ultimaDe(usuario);
+    if (!fila) return error(404, 'No tienes partidas en curso.');
+    const estado = Mazmorra.exportar(Mazmorra.importar(fila.estado), true);
+    return { estado: 200, cuerpo: { id: fila.id, estado, nombre: fila.nombre, mazmorra: fila.mazmorra, heroes: estado.heroes.map((h) => h.id) } };
+  }
+
+  // Dejar una partida a medias: se cierra sin puntaje ni ranking.
+  async function abandonar(cuerpo) {
+    if (typeof cuerpo.id !== 'string' || !ID_VALIDO.test(cuerpo.id)) return error(400, 'Partida inválida.');
+    const fila = await almacen.leer(cuerpo.id);
+    if (!fila) return error(404, 'No existe esa partida.');
+    if (fila.terminada) return { estado: 200, cuerpo: { id: fila.id } };
+    const guardado = await almacen.actualizar(fila.id, fila.version, { estado: { ...fila.estado, fase: 'abandonada' }, terminada: true, actualizado: new Date(ahora()).toISOString() });
+    if (!guardado) return error(409, 'Otra acción llegó al mismo tiempo. Reintenta.');
+    return { estado: 200, cuerpo: { id: fila.id } };
+  }
+
   return async function manejar(cuerpo, ip) {
     if (!cuerpo || typeof cuerpo !== 'object') return error(400, 'Petición inválida.');
     if (cuerpo.accion === 'iniciar') return iniciar(cuerpo, ip);
     if (cuerpo.accion === 'jugar') return accion(cuerpo);
     if (cuerpo.accion === 'ver') return ver(cuerpo);
+    if (cuerpo.accion === 'guardar') return guardar(cuerpo);
+    if (cuerpo.accion === 'mia') return mia(cuerpo);
+    if (cuerpo.accion === 'abandonar') return abandonar(cuerpo);
     return error(400, 'Acción desconocida.');
   };
 }

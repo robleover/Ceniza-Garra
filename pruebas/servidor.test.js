@@ -24,6 +24,8 @@ function almacenFalso(reloj) {
       Object.assign(f, structuredClone(cambios));
       return true;
     },
+    async asignar(id, usuario) { const f = filas.get(id); if (f && !f.usuario) f.usuario = usuario; },
+    async ultimaDe(usuario) { const f = [...filas.values()].filter((x) => x.usuario === usuario && !x.terminada).pop(); return f ? { ...structuredClone(f), version: f.actualizado } : null; },
     async contarRecientes(ip) { return [...filas.values()].filter((f) => f.ip === ip).length; },
     async contarTerminadasRecientes(ip) { return [...filas.values()].filter((f) => f.ip === ip && f.terminada).length; },
     async mejorDe(nombre, mazmorra) { return ranking.find((r) => r.mazmorra === mazmorra && r.nombre.toLowerCase() === nombre.toLowerCase()) || null; },
@@ -39,7 +41,7 @@ async function preparar() {
   const reloj = crearReloj();
   const almacen = almacenFalso(reloj);
   let semilla = 1000;
-  const manejar = crearManejador({ Mazmorra, HEROES, almacen, semilla: () => ++semilla, ahora: reloj.ahora });
+  const manejar = crearManejador({ Mazmorra, HEROES, almacen, semilla: () => ++semilla, ahora: reloj.ahora, usuarioDe: async (t) => ({ 'token-ana': 'u-ana', 'token-beto': 'u-beto' })[t] || null });
   // Las pruebas juegan como una persona: cada acción llega un poco después de la anterior.
   const jugador = async (cuerpo, ip) => { reloj.avanzar(1500); return manejar(cuerpo, ip); };
   return { manejar: jugador, almacen, Mazmorra, reloj };
@@ -235,4 +237,37 @@ test('ver devuelve la partida en curso sin el azar, sin modificarla, y rechaza i
   assert.strictEqual((await manejar({ accion: 'ver', id: '00000000-0000-4000-8000-000000000000' }, '1.1.1.1')).estado, 404);
   almacen.filas.get(r.cuerpo.id).terminada = true;
   assert.strictEqual((await manejar({ accion: 'ver', id: r.cuerpo.id }, '1.1.1.1')).estado, 409);
+});
+
+test('con cuenta, la partida queda guardada y solo su dueño la recupera', async () => {
+  const { manejar } = await preparar();
+  const mia = (sesion) => manejar({ accion: 'mia', sesion }, '2.2.2.2');
+  const r = await manejar(inicio({ sesion: 'token-ana' }), '1.1.1.1');
+  const v = await mia('token-ana');
+  assert.strictEqual(v.estado, 200);
+  assert.strictEqual(v.cuerpo.id, r.cuerpo.id);
+  assert.deepStrictEqual([...v.cuerpo.heroes].sort(), [...grupo].sort());
+  assert.strictEqual('rng' in v.cuerpo.estado, false);
+  assert.strictEqual((await mia('token-beto')).estado, 404);
+  assert.strictEqual((await mia('token-falso')).estado, 401);
+  assert.strictEqual((await manejar({ accion: 'guardar', id: r.cuerpo.id, sesion: 'token-beto' }, '1.1.1.1')).estado, 403);
+});
+
+test('una partida empezada como invitado se puede ligar a la cuenta', async () => {
+  const { manejar } = await preparar();
+  const r = await manejar(inicio(), '1.1.1.1');
+  assert.strictEqual((await manejar({ accion: 'guardar', id: r.cuerpo.id }, '1.1.1.1')).estado, 401);
+  assert.strictEqual((await manejar({ accion: 'guardar', id: r.cuerpo.id, sesion: 'token-beto' }, '1.1.1.1')).estado, 200);
+  assert.strictEqual((await manejar({ accion: 'mia', sesion: 'token-beto' }, '1.1.1.1')).cuerpo.id, r.cuerpo.id);
+});
+
+test('abandonar cierra la partida sin ranking y ya no se puede retomar', async () => {
+  const { manejar, almacen, reloj } = await preparar();
+  const r = await manejar(inicio({ sesion: 'token-ana' }), '1.1.1.1');
+  reloj.avanzar(600000);
+  assert.strictEqual((await manejar({ accion: 'abandonar', id: r.cuerpo.id }, '1.1.1.1')).estado, 200);
+  assert.strictEqual(almacen.ranking.length, 0);
+  assert.strictEqual((await manejar({ accion: 'ver', id: r.cuerpo.id }, '1.1.1.1')).estado, 409);
+  assert.strictEqual((await manejar({ accion: 'mia', sesion: 'token-ana' }, '1.1.1.1')).estado, 404);
+  assert.strictEqual((await manejar({ accion: 'jugar', id: r.cuerpo.id, tipo: 'entrar', indice: 0 }, '1.1.1.1')).estado, 409);
 });

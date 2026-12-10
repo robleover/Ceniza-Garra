@@ -113,7 +113,7 @@ function pintarCuenta(aviso) {
     quien.title = u.correo || '';
     piezas.push(quien);
     if (oculto) piezas.push(enlace('Cambiar nombre', () => { cambiandoNombre = true; pintarCuenta(); $('nombre').focus(); }));
-    piezas.push(enlace('Cerrar sesión', async () => { await Cuenta.salir(); cambiandoNombre = false; pintarCuenta(); }));
+    piezas.push(enlace('Cerrar sesión', (ev) => cerrarSesionYSalir(ev.currentTarget)));
   } else {
     const entrar = crear('button', 'google');
     entrar.type = 'button';
@@ -128,12 +128,10 @@ function pintarCuenta(aviso) {
   $('cuenta').replaceChildren(...piezas);
 }
 
-const vieneDeGoogle = new URLSearchParams(location.search).has('code');
+// "listo" se cumple cuando ya se sabe si hay sesión (al volver de Google hay que canjear el código).
+Cuenta.recienIngresado = new URLSearchParams(location.search).has('code');
 pintarCuenta();
-Cuenta.volverDeGoogle().then(async (aviso) => {
+Cuenta.listo = Cuenta.volverDeGoogle().then(async (aviso) => {
   await Cuenta.token(); // renueva o descarta una sesión vieja
   pintarCuenta(aviso);
-  // Recién ingresado: directo a elegir héroes, salvo que haya una partida o un duelo por retomar.
-  const pendiente = localStorage.getItem('ceniza-garra:partida') || localStorage.getItem('ceniza-garra:duelo');
-  if (vieneDeGoogle && Cuenta.usuario() && !pendiente && !$('pantalla-nombre').hidden) $('form-nombre').requestSubmit();
 });

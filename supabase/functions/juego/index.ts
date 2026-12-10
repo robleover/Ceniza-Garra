@@ -36,6 +36,15 @@ const almacen = {
     if (!r.ok) throw new Error(`actualizar ${r.status}`);
     return (await r.json()).length === 1;
   },
+  async asignar(id: string, usuario: string) {
+    const r = await rest(`partidas?id=eq.${id}&usuario=is.null`, { method: 'PATCH', body: JSON.stringify({ usuario }) });
+    if (!r.ok) throw new Error(`asignar ${r.status}`);
+  },
+  async ultimaDe(usuario: string) {
+    const r = await rest(`partidas?usuario=eq.${encodeURIComponent(usuario)}&terminada=eq.false&order=actualizado.desc&limit=1&select=*`);
+    if (!r.ok) throw new Error(`ultima ${r.status}`);
+    return aFila((await r.json())[0]);
+  },
   async contarRecientes(ip: string) {
     const desde = new Date(Date.now() - 3600_000).toISOString();
     const r = await rest(`partidas?ip=eq.${encodeURIComponent(ip)}&creado=gte.${encodeURIComponent(desde)}&select=id`);
@@ -44,7 +53,7 @@ const almacen = {
   },
   async contarTerminadasRecientes(ip: string) {
     const desde = new Date(Date.now() - 3600_000).toISOString();
-    const r = await rest(`partidas?ip=eq.${encodeURIComponent(ip)}&terminada=eq.true&actualizado=gte.${encodeURIComponent(desde)}&select=id`);
+    const r = await rest(`partidas?ip=eq.${encodeURIComponent(ip)}&terminada=eq.true&estado->>fase=neq.abandonada&actualizado=gte.${encodeURIComponent(desde)}&select=id`);
     if (!r.ok) throw new Error(`terminadas ${r.status}`);
     return (await r.json()).length;
   },
@@ -103,8 +112,16 @@ const manejarDuelo = crearManejadorDuelo({
   token: () => crypto.randomUUID() + crypto.randomUUID(),
 });
 
+// Pregunta a Supabase Auth de quién es el token. Solo cuentas de Google.
+async function usuarioDe(token: string) {
+  const r = await fetch(`${URL_BASE}/auth/v1/user`, { headers: { apikey: CLAVE, Authorization: `Bearer ${token}` } });
+  if (!r.ok) return null;
+  const u = await r.json();
+  return u?.app_metadata?.providers?.includes('google') ? u.id : null;
+}
+
 const manejar = crearManejador({
-  Mazmorra, HEROES, almacen,
+  Mazmorra, HEROES, almacen, usuarioDe,
   semilla: () => crypto.getRandomValues(new Uint32Array(1))[0],
 });
 
