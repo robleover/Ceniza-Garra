@@ -70,10 +70,11 @@ function cargarFondos(mazmorra) {
   });
 }
 
-// Uno distinto por combate, sin repetir el anterior.
-function fondoDeCombate(enemigos) {
-  if (combateVisto !== enemigos) {
-    combateVisto = enemigos;
+// Uno distinto por combate, sin repetir el anterior. Se reconoce el combate por su número de evento:
+// los enemigos llegan como objetos nuevos en cada respuesta del servidor.
+function fondoDeCombate(evento) {
+  if (combateVisto !== evento) {
+    combateVisto = evento;
     const otros = fondosCombate.filter((f) => f !== fondoActual);
     if (otros.length) fondoActual = otros[Math.floor(Math.random() * otros.length)];
   }
@@ -596,14 +597,14 @@ function pintar() {
   } else if (e.fase === 'hallazgo') {
     const h = e.hallazgo;
     const iconos = { tesoro: '💰', bendicion: '✨', maldicion: '☠', fuente: '⛲', triunfo: '⚔' };
-    fondo = h.tipo === 'triunfo' ? fondoDeCombate(e.enemigos) : 'fondo-sala';
+    fondo = h.tipo === 'triunfo' ? fondoDeCombate(e.evento) : 'fondo-sala';
     const carta = crear('div', `hallazgo ${h.tipo}`);
     if (h.tipo !== 'triunfo') carta.append(dibujo(`${ARTE}/${h.tipo}.png`, iconos[h.tipo], h.titulo));
     carta.append(crear('h2', '', h.titulo), crear('p', '', h.texto));
     escena.replaceChildren(carta);
     panel.replaceChildren(boton('Seguir adelante', () => simple({ tipo: 'continuar' })), resumenGrupo());
   } else {
-    fondo = jefe ? e.mazmorra.fondoJefe : fondoDeCombate(e.enemigos);
+    fondo = jefe ? e.mazmorra.fondoJefe : fondoDeCombate(e.evento);
     // Cada bando muestra sus 4 puestos; los libres llevan un orbe.
     const bando = (lista, enemigo) => {
       const enPie = lista.filter((u) => u.vida > 0);
