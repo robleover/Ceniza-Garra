@@ -253,7 +253,8 @@ const Tabla = (() => {
       const mundial = await leerNube(registro.mazmorra);
       const puesto = mundial.findIndex((f) => f.id === idRanking) + 1;
       cuerpo.replaceChildren(lista(mundial, puesto));
-      global.textContent = puesto ? `Ranking de todos los jugadores · quedaste ${puesto}.º` : 'Ranking de todos los jugadores.';
+      global.textContent = !Cuenta.usuario() ? 'Jugaste como invitado: este puntaje no entra al ranking. Ingresa con Google en la portada.'
+        : puesto ? `Ranking de todos los jugadores · quedaste ${puesto}.º` : 'Ranking de todos los jugadores.';
       if (puesto === 1) titulo.textContent = '¡Nuevo récord mundial!';
     }).catch(() => { global.textContent = 'Sin conexión con el ranking mundial: se muestra la tabla de este navegador.'; });
 

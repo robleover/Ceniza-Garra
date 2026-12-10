@@ -101,6 +101,10 @@ function pintarCuenta(aviso) {
   $('etiqueta-nombre').hidden = oculto;
   $('bienvenida').textContent = oculto ? `Bienvenido, ${$('nombre').value.trim()}. Tus héroes te esperan.` : 'Antes de reunir a tus héroes, dinos quién los guiará.';
 
+  $('comenzar').textContent = u ? 'Comenzar' : 'Comenzar como invitado';
+  $('ver-duelo').textContent = u ? '⚔ Duelo PvP' : '🔒 Duelo PvP (requiere cuenta)';
+  $('aviso-invitado').hidden = Boolean(u);
+
   const enlace = (texto, alPulsar) => {
     const b = crear('button', 'enlace', texto);
     b.type = 'button';

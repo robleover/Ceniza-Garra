@@ -37,7 +37,16 @@ function olvidarSala() {
 }
 
 // ---- Entrada y salida -----------------------------------------------------------------------------------
+// El PvP es solo para cuentas: a un invitado se le ofrece ingresar y, al volver, cae directo en las salas.
+const CLAVE_IR_A_DUELO = 'ceniza-garra:ir-a-duelo';
 function abrirDuelo() {
+  if (!Cuenta.usuario()) {
+    if (window.confirm('El Duelo PvP es solo para jugadores con cuenta. ¿Ingresar con Google?')) {
+      sessionStorage.setItem(CLAVE_IR_A_DUELO, '1');
+      Cuenta.entrar().catch(avisarError);
+    }
+    return;
+  }
   const campo = $('nombre');
   if (!campo.value.trim()) { campo.reportValidity(); return; }
   jugador = campo.value.trim();
@@ -92,7 +101,7 @@ function volverAlLobby() {
 // ---- Lobby ----------------------------------------------------------------------------------------------
 async function crearSala() {
   try {
-    const r = await servidor({ accion: 'duelo-crear', nombre: jugador });
+    const r = await servidor({ accion: 'duelo-crear', nombre: jugador, sesion: await Cuenta.token() });
     sala = { id: r.id, token: r.token, lado: r.lado };
     guardarSala();
     vistaSala = '';
@@ -103,7 +112,7 @@ async function crearSala() {
 
 async function unirseASala(id) {
   try {
-    const r = await servidor({ accion: 'duelo-unirse', id, nombre: jugador });
+    const r = await servidor({ accion: 'duelo-unirse', id, nombre: jugador, sesion: await Cuenta.token() });
     sala = { id, token: r.token, lado: r.lado };
     guardarSala();
     vistaSala = '';
@@ -542,8 +551,10 @@ new MutationObserver(colocarBotonSalir).observe(document.body, { subtree: true, 
     if (usuario) localStorage.removeItem(claveDueloDe(usuario));
   } catch { /* sin almacenamiento */ }
   colocarBotonSalir();
+  const pidioDuelo = sessionStorage.getItem(CLAVE_IR_A_DUELO);
+  sessionStorage.removeItem(CLAVE_IR_A_DUELO);
   // Primero el duelo: tiene reloj.
-  if (leerSalaGuardada() && $('nombre').value.trim()) abrirDuelo();
+  if (usuario && (leerSalaGuardada() || pidioDuelo) && $('nombre').value.trim()) abrirDuelo();
   else if (await retomarPartida()) return;
   else if (Cuenta.recienIngresado && usuario && !$('pantalla-nombre').hidden) $('form-nombre').requestSubmit();
 })();

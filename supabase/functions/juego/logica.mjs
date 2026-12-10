@@ -79,8 +79,8 @@ export function crearManejador({ Mazmorra, HEROES, almacen, semilla, ahora = Dat
     const guardado = await almacen.actualizar(fila.id, fila.version, { estado: Mazmorra.exportar(e), acciones: fila.acciones + 1, terminada: termino, actualizado: new Date(ahora()).toISOString() });
     if (!guardado) return error(409, 'Otra acción llegó al mismo tiempo. Reintenta.');
     let idRanking = null;
-    // Solo entran al ranking partidas con una duración humana, y cada nombre conserva su mejor puntaje.
-    if (termino && ahora() - Date.parse(fila.creado) >= MIN_MS_PARA_RANKING) {
+    // Solo entran al ranking partidas de una cuenta y con duración humana, y cada nombre conserva su mejor puntaje.
+    if (termino && fila.usuario && ahora() - Date.parse(fila.creado) >= MIN_MS_PARA_RANKING) {
       try {
         const filaRanking = {
           mazmorra: fila.mazmorra, nombre: fila.nombre, total: puntaje.total, gano: e.fase === 'victoria',

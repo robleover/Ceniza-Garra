@@ -93,7 +93,7 @@ test('rechaza acciones inválidas y ajenas', async () => {
 
 test('una partida completa se juega solo con decisiones y el puntaje lo pone el servidor', async () => {
   const { manejar, almacen } = await preparar();
-  const { cuerpo: ini } = await manejar(inicio({ nombre: '  Vero<b>  ' }), 'a');
+  const { cuerpo: ini } = await manejar(inicio({ nombre: '  Vero<b>  ', sesion: 'token-ana' }), 'a');
   let estado = ini.estado;
   let ultimo = null;
   for (let paso = 0; paso < 4000 && !['victoria', 'derrota'].includes(estado.fase); paso++) {
@@ -162,7 +162,7 @@ test('rechaza acciones demasiado rápidas para una persona', async () => {
 
 // Juega una partida entera como una persona; "ritmo" son los ms que pasan entre acciones.
 async function terminarPartida(ctx, nombre, ip, ritmo, edad) {
-  const { cuerpo: ini } = await ctx.manejar(inicio({ nombre }), ip);
+  const { cuerpo: ini } = await ctx.manejar(inicio({ nombre, sesion: 'token-ana' }), ip);
   let estado = ini.estado;
   let ultimo = null;
   const mandar = async (extra) => {
@@ -197,7 +197,7 @@ async function contexto() {
   const { default: Mazmorra } = await import('../supabase/functions/juego/motor.mjs');
   const { default: HEROES } = await import('../supabase/functions/juego/heroes.mjs');
   let semilla = 50;
-  const manejarSinReloj = crearManejador({ Mazmorra, HEROES, almacen: base.almacen, semilla: () => ++semilla, ahora: base.reloj.ahora });
+  const manejarSinReloj = crearManejador({ Mazmorra, HEROES, almacen: base.almacen, semilla: () => ++semilla, ahora: base.reloj.ahora, usuarioDe: async () => 'u-ana' });
   return { manejar: manejarSinReloj, manejarSinReloj, almacen: base.almacen, reloj: base.reloj };
 }
 
@@ -270,4 +270,16 @@ test('abandonar cierra la partida sin ranking y ya no se puede retomar', async (
   assert.strictEqual((await manejar({ accion: 'ver', id: r.cuerpo.id }, '1.1.1.1')).estado, 409);
   assert.strictEqual((await manejar({ accion: 'mia', sesion: 'token-ana' }, '1.1.1.1')).estado, 404);
   assert.strictEqual((await manejar({ accion: 'jugar', id: r.cuerpo.id, tipo: 'entrar', indice: 0 }, '1.1.1.1')).estado, 409);
+});
+
+test('un invitado ve su puntaje pero no entra al ranking', async () => {
+  const { manejar, almacen, reloj } = await preparar();
+  const { cuerpo } = await manejar(inicio(), '1.1.1.1');
+  const fila = almacen.filas.get(cuerpo.id);
+  fila.estado.heroes.forEach((h) => { h.vida = 0; }); // derrota al siguiente movimiento
+  Object.assign(fila.estado, { fase: 'hallazgo', hallazgo: { tipo: 'triunfo' }, evento: 9 });
+  reloj.avanzar(600000);
+  const r = await manejar({ accion: 'jugar', id: cuerpo.id, tipo: 'continuar' }, '1.1.1.1');
+  assert.strictEqual(r.estado, 200);
+  assert.strictEqual(almacen.ranking.length, 0);
 });

@@ -21,7 +21,10 @@ function limpiarNombre(texto) {
   return texto.replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, 20);
 }
 
-export function crearManejadorDuelo({ Duelo, HEROES, almacen, semilla, token, ahora = Date.now }) {
+export function crearManejadorDuelo({ Duelo, HEROES, almacen, semilla, token, ahora = Date.now, usuarioDe = async () => null }) {
+  // El PvP es solo para cuentas: crear o entrar a una sala exige una sesión válida. Desde ahí manda el token de la sala.
+  const conCuenta = async (cuerpo) => typeof cuerpo.sesion === 'string' && cuerpo.sesion.length < 4000 && Boolean(await usuarioDe(cuerpo.sesion));
+  const SIN_CUENTA = 'El Duelo PvP necesita que ingreses con Google.';
   const heroePorId = new Map(HEROES.map((h) => [h.id, h]));
   const iso = (ms) => new Date(ms).toISOString();
   const ladoDe = (fila, t) => (typeof t === 'string' && t && t === fila.token_a ? 'a' : typeof t === 'string' && t && t === fila.token_b ? 'b' : null);
@@ -82,6 +85,7 @@ export function crearManejadorDuelo({ Duelo, HEROES, almacen, semilla, token, ah
   }
 
   async function crear(cuerpo, ip) {
+    if (!await conCuenta(cuerpo)) return error(401, SIN_CUENTA);
     const nombre = limpiarNombre(cuerpo.nombre);
     if (!nombre) return error(400, 'Falta el nombre.');
     if (await almacen.contarSalasRecientes(ip) >= LIMITE_SALAS_POR_HORA) return error(429, 'Demasiadas salas seguidas. Espera un rato.');
@@ -91,6 +95,7 @@ export function crearManejadorDuelo({ Duelo, HEROES, almacen, semilla, token, ah
   }
 
   async function unirse(cuerpo, ip) {
+    if (!await conCuenta(cuerpo)) return error(401, SIN_CUENTA);
     const nombre = limpiarNombre(cuerpo.nombre);
     if (!nombre) return error(400, 'Falta el nombre.');
     const fila = await cargar(cuerpo.id);

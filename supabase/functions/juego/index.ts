@@ -107,7 +107,7 @@ const almacenDuelos = {
 };
 
 const manejarDuelo = crearManejadorDuelo({
-  Duelo, HEROES, almacen: almacenDuelos,
+  Duelo, HEROES, almacen: almacenDuelos, usuarioDe,
   semilla: () => crypto.getRandomValues(new Uint32Array(1))[0],
   token: () => crypto.randomUUID() + crypto.randomUUID(),
 });

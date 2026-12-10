@@ -163,6 +163,8 @@ async function retomarPartida() {
     rivalAnunciado = null;
     fallosRival = 0;
     entrarEnPartida(datos);
+    // Empezada como invitado y ahora con sesión: pasa a la cuenta.
+    if (Cuenta.usuario()) guardarEnCuenta().catch(() => {});
     return true;
   } catch (err) {
     if (guardada && !/fetch|network|tard|abort/i.test(err.message + err.name)) olvidarPartida(); // ya no existe o ya terminó

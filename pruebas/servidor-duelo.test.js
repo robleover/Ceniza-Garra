@@ -34,8 +34,9 @@ async function preparar() {
   const reloj = crearReloj();
   const almacen = almacenFalso(reloj);
   let semilla = 100;
-  const m = crearManejadorDuelo({ Duelo, HEROES, almacen, semilla: () => ++semilla, token: () => randomUUID(), ahora: reloj.ahora });
-  const manejar = async (cuerpo, ip = 'ip') => { reloj.avanzar(1000); return m(cuerpo, ip); };
+  const m = crearManejadorDuelo({ Duelo, HEROES, almacen, semilla: () => ++semilla, token: () => randomUUID(), ahora: reloj.ahora, usuarioDe: async (t) => (t === 'cuenta' ? 'u1' : null) });
+  // Quien juega en las pruebas tiene cuenta, salvo que la prueba mande otra "sesion".
+  const manejar = async (cuerpo, ip = 'ip') => { reloj.avanzar(1000); return m({ sesion: 'cuenta', ...cuerpo }, ip); };
   return { manejar, almacen, reloj, Duelo };
 }
 
@@ -186,4 +187,14 @@ test('un duelo completo se juega por el servidor hasta que alguien gana', async 
   }
   assert.strictEqual(v.fase, 'terminado');
   assert.ok(['a', 'b'].includes(v.ganador));
+});
+
+test('un invitado no puede crear ni entrar a una sala', async () => {
+  const ctx = await preparar();
+  const a = (await ctx.manejar({ accion: 'duelo-crear', nombre: 'Ana' })).cuerpo;
+  for (const sesion of [undefined, 'falsa']) {
+    assert.strictEqual((await ctx.manejar({ accion: 'duelo-crear', nombre: 'Intruso', sesion })).estado, 401);
+    assert.strictEqual((await ctx.manejar({ accion: 'duelo-unirse', id: a.id, nombre: 'Intruso', sesion })).estado, 401);
+  }
+  assert.strictEqual(ctx.almacen.filas.size, 1);
 });

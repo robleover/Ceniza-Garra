@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Ceniza &amp; Garra</title>
-  <link rel="stylesheet" href="inicio.css?v=7">
+  <link rel="stylesheet" href="inicio.css?v=8">
   <link rel="stylesheet" href="mazmorra.css?v=6">
   <link rel="stylesheet" href="bestiario.css">
   <link rel="stylesheet" href="duelo.css?v=3">
@@ -17,8 +17,9 @@
     <form id="form-nombre">
       <label for="nombre" id="etiqueta-nombre">¿Cuál es tu nombre?</label>
       <input id="nombre" maxlength="20" autocomplete="off" required autofocus>
-      <button>Comenzar</button>
+      <button id="comenzar">Comenzar como invitado</button>
     </form>
+    <p id="aviso-invitado">Como invitado <b>no se guardan</b> tu puntaje en el ranking ni los coleccionables que obtengas en las partidas, y el Duelo PvP queda bloqueado. Ingresa con Google para conservarlos y desbloquearlo.</p>
     <div id="cuenta"></div>
     <button id="ver-tabla" type="button">🏆 Tabla de posiciones</button>
     <button id="ver-duelo" type="button">⚔ Duelo PvP</button>
@@ -73,7 +74,7 @@
   <dialog id="ayuda-duelo" aria-label="Cómo jugar PvP">
     <div class="ayuda-cabecera"><h2>Cómo jugar PvP</h2><button type="button" id="cerrar-ayuda-duelo">✕ Cerrar</button></div>
     <div class="ayuda-texto">
-<section><h3>Para empezar</h3><ol><li>Pulsa <b>➕ Crear sala</b> y espera a que un rival entre, o pulsa <b>Unirse</b> en una sala de la lista.</li><li>Cuando hay dos jugadores, cada uno elige <b>4 héroes</b>. Se pueden repetir. La elección es <b>a ciegas</b>: no ves el equipo del rival hasta confirmar los dos.</li><li>El <b>orden</b> en que los eliges es tu formación: el primero ocupa el puesto 1 (el frente) y el cuarto el puesto 4.</li><li>Un sorteo decide quién abre el duelo. Después se van turnando por ronda.</li></ol></section>
+<section><h3>Para empezar</h3><p>Necesitas ingresar con tu cuenta de Google.</p><ol><li>Pulsa <b>➕ Crear sala</b> y espera a que un rival entre, o pulsa <b>Unirse</b> en una sala de la lista.</li><li>Cuando hay dos jugadores, cada uno elige <b>4 héroes</b>. Se pueden repetir. La elección es <b>a ciegas</b>: no ves el equipo del rival hasta confirmar los dos.</li><li>El <b>orden</b> en que los eliges es tu formación: el primero ocupa el puesto 1 (el frente) y el cuarto el puesto 4.</li><li>Un sorteo decide quién abre el duelo. Después se van turnando por ronda.</li></ol></section>
 <section><h3>Tu turno</h3><ul><li>Tienes <b>1 minuto</b> por turno. Si se acaba el tiempo pierdes el turno; con <b>3 faltas seguidas</b> pierdes el duelo.</li><li>Pulsa una habilidad y luego el objetivo marcado, o usa <b>Avanzar</b>, <b>Retroceder</b> y <b>Esperar</b>.</li><li>Los héroes de ambos bandos se alternan: el panel de arriba muestra el orden de la ronda y quién tiene el turno.</li></ul></section>
 <section><h3>Cordura y supremo</h3><ul><li>Funcionan igual que en la mazmorra, pero la <b>cordura sube un 50 % más lento</b>.</li><li>Un héroe que llega a 100 de cordura enloquece y actúa solo.</li><li>El <b>supremo</b> se carga con el combate y se lanza cuando está lleno y el héroe cumple su condición de puesto.</li></ul></section>
 <section><h3>Cómo se gana</h3><ul><li>Gana quien deje <b>sin héroes en pie</b> al rival.</li><li>Si pasan <b>40 rondas</b> sin vencedor, gana quien conserve más vida.</li><li>Puedes pulsar <b>🏳 Rendirte</b> en cualquier momento. Si cierras la página, puedes volver y retomar tu duelo.</li></ul></section>
