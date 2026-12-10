@@ -245,21 +245,6 @@ async function confirmarEquipo() {
 }
 
 // ---- Combate --------------------------------------------------------------------------------------------
-function estadosDe(u) {
-  const estados = [];
-  if (u.aturdido) estados.push('aturdido');
-  if (u.marca) estados.push('marcado');
-  if (u.ciego) estados.push('cegado');
-  if (u.escudo) estados.push('escudo');
-  if (u.protege) estados.push('protegido');
-  if (u.trampa) estados.push('red lista');
-  if (u.mejoras.length) estados.push('potenciado');
-  if (u.provoca > 0) estados.push('🎯 provoca');
-  if (u.forma === 'lobo') estados.push(`🐺 lobo ⏳${u.formaTurnos}`);
-  if (u.cordura >= Duelo.CORDURA.max) estados.push('¡enloquecido!');
-  return estados;
-}
-
 function luchadorDuelo(u, e, propio) {
   const turnoDe = e.turno ? Duelo.unidad(e, e.turno) : null;
   const miTurno = Boolean(turnoDe) && turnoDe.lado === sala.lado && e.fase === 'combate';
@@ -274,10 +259,8 @@ function luchadorDuelo(u, e, propio) {
   el.onclick = () => { if (marcable) lanzarHabilidad(u.id); };
   const placa = crear('div', 'placa');
   placa.append(crear('strong', '', u.nombre), barraVida(u),
-    crear('small', '', u.vida > 0 ? `${u.vida}/${u.max} · puesto ${Duelo.puesto(e, u)}` : 'caído'),
-    crear('small', 'estados', estadosDe(u).join(' · ')));
-  if (u.veneno && u.vida > 0) placa.append(crear('small', `contador ${u.veneno.clase}`, `${u.veneno.clase} −${u.veneno.dano} ⏳${u.veneno.turnos}`));
-  el.append(dibujo(rutaHeroe(u.heroe, u.forma), u.nombre[0], u.nombre), placa);
+    crear('small', '', u.vida > 0 ? `${u.vida}/${u.max} · puesto ${Duelo.puesto(e, u)}` : 'caído'));
+  el.append(dibujo(rutaHeroe(u.heroe, u.forma), u.nombre[0], u.nombre), filaEstados(u, u.cordura >= Duelo.CORDURA.max), placa);
   return el;
 }
 

@@ -83,3 +83,7 @@ if 'minotauro' in SECCIONES:
 # Atlántida: enemigo-<nombre>.jpeg -> <nombre>.png
 if 'atlantida' in SECCIONES:
     procesar(IMG / 'atlantida', [('enemigo-', ''), ('rey-triton', 'rey-triton'), ('puerta-columna', 'puerta-columnas')])
+
+# Restos de blanco encerrados que el recorte automático no alcanza a quitar.
+import runpy
+runpy.run_path(str(Path(__file__).with_name('limpiar-huecos.py')))

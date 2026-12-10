@@ -9,7 +9,7 @@ const porId = (ids) => ids.map((id) => HEROES.find((h) => h.id === id));
 const enCombate = () => {
   const e = Mazmorra.crearPartida(porId(['enojano', 'david']), 7);
   e.fase = 'combate'; e.evento = 0; e.ronda = 1;
-  e.enemigos = [Mazmorra.ENEMIGOS.golem, Mazmorra.ENEMIGOS.goblin].map((b, i) => ({ ...b, id: `x${i}`, tipo: i ? 'goblin' : 'golem', max: b.vida, fuerza: 0, marca: 0, ciego: 0, aturdido: false, veneno: null, turnos: 0, danoMult: 1 }));
+  e.enemigos = [Mazmorra.ENEMIGOS.golem, Mazmorra.ENEMIGOS.goblin].map((b, i) => ({ ...b, id: `x${i}`, tipo: i ? 'goblin' : 'golem', max: b.vida, fuerza: 0, marca: 0, ciego: 0, aturdido: false, males: [], turnos: 0, danoMult: 1 }));
   e.cola = []; e.turno = 'enojano';
   return e;
 };

@@ -142,7 +142,7 @@ test('la Nube pestilente envenena a todos y la vida se conserva entre fases', ()
   e.pausas = true;
   e.cola = [e.enemigos[0].id]; // el enemigo queda esperando
   assert.ok(M.usar(e, z.ataques.findIndex((a) => a.nombre === 'Nube pestilente')));
-  assert.ok(e.enemigos.every((x) => x.veneno));
+  assert.ok(e.enemigos.every((x) => x.males.length));
   const w = M.unidad(e, 'wilsiton');
   w.vida = 5;
   e.enemigos.forEach((x) => { x.vida = 0; });
@@ -267,7 +267,7 @@ test('Atlántida: sinergias de la naga, el tritón, el cangrejo y la sirena', ()
   const prueba = (tipos) => {
     const e = M.crearPartida(grupo(), () => 0.5, 'atlantida');
     e.fase = 'combate';
-    e.enemigos = tipos.map((t, i) => ({ ...M.ENEMIGOS[t], id: `${t}-${i}`, tipo: t, max: M.ENEMIGOS[t].vida, vida: M.ENEMIGOS[t].vida, fuerza: 0, marca: 0, ciego: 0, aturdido: false, veneno: null, turnos: 0 }));
+    e.enemigos = tipos.map((t, i) => ({ ...M.ENEMIGOS[t], id: `${t}-${i}`, tipo: t, max: M.ENEMIGOS[t].vida, vida: M.ENEMIGOS[t].vida, fuerza: 0, marca: 0, ciego: 0, aturdido: false, males: [], turnos: 0 }));
     return e;
   };
   // Cangrejo: +1 de defensa a los demás mientras viva (no a sí mismo).
@@ -293,7 +293,7 @@ test('Atlántida: el pulpo atrapa, el pez linterna delata y el tiburón huele la
     const e = M.crearPartida(grupo, () => 0.1, 'atlantida'); // con 0.1 elige siempre el primer ataque y el primer blanco
     e.fase = 'combate';
     e.pausas = true;
-    e.enemigos = tipos.map((t, i) => ({ ...M.ENEMIGOS[t], id: `${t}-${i}`, tipo: t, max: M.ENEMIGOS[t].vida, vida: M.ENEMIGOS[t].vida, fuerza: 0, marca: 0, ciego: 0, aturdido: false, veneno: null, turnos: 0 }));
+    e.enemigos = tipos.map((t, i) => ({ ...M.ENEMIGOS[t], id: `${t}-${i}`, tipo: t, max: M.ENEMIGOS[t].vida, vida: M.ENEMIGOS[t].vida, fuerza: 0, marca: 0, ciego: 0, aturdido: false, males: [], turnos: 0 }));
     return e;
   };
   // Hace que el enemigo `indice` juegue su turno ahora.
@@ -352,7 +352,7 @@ test('los movimientos forzados por habilidades se anotan con su causa', () => {
   e.fase = 'combate';
   e.pausas = true;
   const A = M.ENEMIGOS.arpia;
-  e.enemigos = [{ ...A, id: 'a0', tipo: 'arpia', max: A.vida, vida: A.vida, fuerza: 0, marca: 0, ciego: 0, aturdido: false, veneno: null, turnos: 0 }];
+  e.enemigos = [{ ...A, id: 'a0', tipo: 'arpia', max: A.vida, vida: A.vida, fuerza: 0, marca: 0, ciego: 0, aturdido: false, males: [], turnos: 0 }];
   e.cola = ['a0'];
   e.turno = null;
   e.pendiente = 'a0';
@@ -367,7 +367,7 @@ test('la sirena ahogada es no muerta: el Tajo consagrado le hace más daño', ()
     const e = M.crearPartida(grupo, () => 0.5, 'atlantida');
     e.fase = 'combate';
     const base = M.ENEMIGOS[tipo];
-    e.enemigos = [{ ...base, id: 'x', tipo, max: 999, vida: 999, fuerza: 0, marca: 0, ciego: 0, aturdido: false, veneno: null, turnos: 0 }];
+    e.enemigos = [{ ...base, id: 'x', tipo, max: 999, vida: 999, fuerza: 0, marca: 0, ciego: 0, aturdido: false, males: [], turnos: 0 }];
     e.turno = 'wilsiton';
     assert.ok(M.usar(e, 0, 'x'));
     return { quitado: 999 - e.enemigos[0].vida, defensa: base.defensa };
@@ -436,7 +436,7 @@ test('el especial del jefe se carga al azar y se lanza al llenarse: furia del Mi
   const jefeEn = (mazmorra, tipo) => {
     const e = M.crearPartida(grupo, () => 0.1, mazmorra);
     e.fase = 'combate';
-    e.enemigos = [{ ...M.ENEMIGOS[tipo], id: 'jefe', tipo, vida: 900, max: 900, fuerza: 0, marca: 0, ciego: 0, aturdido: false, veneno: null, turnos: 0, danoMult: 1, especial: 0 }];
+    e.enemigos = [{ ...M.ENEMIGOS[tipo], id: 'jefe', tipo, vida: 900, max: 900, fuerza: 0, marca: 0, ciego: 0, aturdido: false, males: [], turnos: 0, danoMult: 1, especial: 0 }];
     e.pausas = true;
     return e;
   };

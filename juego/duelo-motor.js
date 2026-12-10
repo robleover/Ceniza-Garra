@@ -26,7 +26,15 @@
   };
 
   const CONTINUOS = { veneno: 'veneno', sangrado: 'sangrado', quemadura: 'quemadura', maldicion: 'maldición' };
-  const estadosLimpios = () => ({ mejoras: [], veneno: null, escudo: 0, protector: null, protege: 0, trampa: 0, provoca: 0, provocaNueva: false, aturdido: false, ciego: 0, marca: 0, robado: false, recargas: {} });
+  // Los tipos distintos conviven. Repetir uno lo renueva: se queda con el mayor daño y la mayor duración.
+  function ponerMal(u, [dano, turnos], clase = 'veneno') {
+    let mal = u.males.find((m) => m.clase === clase);
+    if (!mal) u.males.push(mal = { clase, dano: 0, turnos: 0 });
+    mal.dano = Math.max(mal.dano, dano);
+    mal.turnos = Math.max(mal.turnos, turnos);
+    return mal;
+  }
+  const estadosLimpios = () => ({ mejoras: [], males: [], escudo: 0, protector: null, protege: 0, trampa: 0, provoca: 0, provocaNueva: false, aturdido: false, ciego: 0, marca: 0, robado: false, recargas: {} });
 
   function crearUnidad(def, lado, i) {
     return {
@@ -142,11 +150,14 @@
       }
       const u = unidad(e, e.cola.shift());
       if (!u || u.vida <= 0) continue;
-      if (u.veneno) {
-        u.vida = Math.max(0, u.vida - u.veneno.dano);
-        u.veneno.turnos -= 1;
-        anotar(e, `${u.nombre} sufre ${u.veneno.dano} de daño por ${CONTINUOS[u.veneno.clase]} (${u.veneno.turnos ? `quedan ${u.veneno.turnos}` : 'se disipa'}).`);
-        if (!u.veneno.turnos) u.veneno = null;
+      if (u.males.length) {
+        u.males.forEach((m) => {
+          if (u.vida <= 0) return;
+          u.vida = Math.max(0, u.vida - m.dano);
+          m.turnos -= 1;
+          anotar(e, `${u.nombre} sufre ${m.dano} de daño por ${CONTINUOS[m.clase]} (${m.turnos ? `quedan ${m.turnos}` : 'se disipa'}).`);
+        });
+        u.males = u.males.filter((m) => m.turnos > 0);
         if (u.vida <= 0) { anotar(e, `${u.nombre} cae.`); continue; }
       }
       if (u.aturdido) {
@@ -374,14 +385,14 @@
       b.vida = Math.min(b.max, b.vida + entre(e.azar, fx.cura));
       if (b.vida > antes) anotar(e, `${b.nombre} recupera ${b.vida - antes} de vida.`);
     }
-    if (fx.limpia && b.veneno) {
-      anotar(e, `${b.nombre} se limpia de ${CONTINUOS[b.veneno.clase]}.`);
-      b.veneno = null;
+    if (fx.limpia && b.males.length) {
+      anotar(e, `${b.nombre} se limpia de ${b.males.map((m) => CONTINUOS[m.clase]).join(' y ')}.`);
+      b.males = [];
     }
     if (b.vida <= 0) return; // a quien cayó no se le aplican estados
     if (fx.veneno) {
-      b.veneno = { dano: fx.veneno[0], turnos: fx.veneno[1], clase: fx.clase || 'veneno' };
-      anotar(e, `${b.nombre} sufre ${CONTINUOS[b.veneno.clase]}: −${fx.veneno[0]} por turno, ${fx.veneno[1]} turnos.`);
+      const mal = ponerMal(b, fx.veneno, fx.clase);
+      anotar(e, `${b.nombre} sufre ${CONTINUOS[mal.clase]}: −${mal.dano} por turno, ${mal.turnos} turnos.`);
     }
     if (fx.aturde) {
       if (e.azar() < fx.aturde) { b.aturdido = true; anotar(e, `${b.nombre} queda aturdido: pierde su próximo turno.`); }
@@ -391,7 +402,7 @@
       if (e.azar() < fx.ciega) { b.ciego = 1; anotar(e, `${b.nombre} queda cegado.`); }
       else anotar(e, `${b.nombre} evita la ceguera.`);
     }
-    if (fx.marca) { b.marca = fx.marca; anotar(e, `${b.nombre} queda marcado: +${fx.marca} de daño recibido.`); }
+    if (fx.marca) { b.marca = Math.max(b.marca || 0, fx.marca); anotar(e, `${b.nombre} queda marcado: +${b.marca} de daño recibido.`); }
     if (fx.hurto && !b.robado) {
       b.robado = true;
       b.mejoras.push({ cambio: { daño: -fx.hurto }, dura: 99, nueva: false });
@@ -415,8 +426,14 @@
     const { azar, rng, ...resto } = e;
     return JSON.parse(JSON.stringify({ ...resto, ...(publico ? {} : { rng }) }));
   }
+  // Las partidas guardadas antes traían un solo estado en "veneno".
+  function migrarMales(u) {
+    if (!u.males) u.males = u.veneno ? [u.veneno] : [];
+    delete u.veneno;
+  }
   function importar(estado) {
     const e = JSON.parse(JSON.stringify(estado));
+    Object.values(e.lados).flat().forEach(migrarMales);
     e.azar = azarDe(e);
     return e;
   }

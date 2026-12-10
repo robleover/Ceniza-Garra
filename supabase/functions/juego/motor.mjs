@@ -173,7 +173,7 @@ const module = { exports: {} };
     },
   };
 
-  // Daños que se repiten cada turno. Solo se lleva uno a la vez: el nuevo reemplaza al anterior.
+  // Daños que se repiten cada turno.
   const CONTINUOS = { veneno: '☠ Veneno', sangrado: '🩸 Sangrado', quemadura: '🔥 Quemadura', maldicion: '🕯 Maldición' };
   const nombreContinuo = (v) => CONTINUOS[v.clase].slice(CONTINUOS[v.clase].indexOf(' ') + 1).toLowerCase();
 
@@ -230,7 +230,15 @@ const module = { exports: {} };
     return e;
   }
 
-  const limpio = () => ({ atrapado: 0, deslumbrado: false, respirando: 0, mejoras: [], veneno: null, escudo: 0, protector: null, protege: 0, trampa: 0, provoca: 0, provocaNueva: false, aturdido: false, recargas: {} });
+  // Los tipos distintos conviven. Repetir uno lo renueva: se queda con el mayor daño y la mayor duración.
+  function ponerMal(u, [dano, turnos], clase = 'veneno') {
+    let mal = u.males.find((m) => m.clase === clase);
+    if (!mal) u.males.push(mal = { clase, dano: 0, turnos: 0 });
+    mal.dano = Math.max(mal.dano, dano);
+    mal.turnos = Math.max(mal.turnos, turnos);
+    return mal;
+  }
+  const limpio = () => ({ atrapado: 0, deslumbrado: false, respirando: 0, mejoras: [], males: [], escudo: 0, protector: null, protege: 0, trampa: 0, provoca: 0, provocaNueva: false, aturdido: false, recargas: {} });
 
   // Rabia (hombre lobo): gana hasta "rabia" de daño extra mientras más vida pierde.
   const rabiaDe = (u) => (u.rabia ? Math.floor((1 - Math.max(0, u.vida) / u.max) * u.rabia) : 0);
@@ -301,7 +309,7 @@ const module = { exports: {} };
     // El jefe se ajusta al tamaño del grupo.
     const escala = base.jefe ? 0.35 + 0.1625 * e.heroes.length : 1;
     const vida = Math.round(base.vida * escala * DIFICULTAD);
-    return { ...base, id, tipo, vida, max: vida, fuerza: 0, marca: 0, ciego: 0, aturdido: false, veneno: null, turnos: 0, danoMult: 1, especial: base.jefe ? 0 : null };
+    return { ...base, id, tipo, vida, max: vida, fuerza: 0, marca: 0, ciego: 0, aturdido: false, males: [], turnos: 0, danoMult: 1, especial: base.jefe ? 0 : null };
   }
 
   // Suma un monstruo al fondo, si queda alguno de los 4 puestos libre.
@@ -319,7 +327,7 @@ const module = { exports: {} };
     if (e.evento >= PROFUNDO) {
       e.enemigos.filter((x) => x.tipo === 'esqueleto' && x.vida <= 0 && !x.alzado).forEach((x) => {
         if (vivos(e.enemigos).length >= 4) return;
-        Object.assign(x, { vida: Math.ceil(x.max / 2), alzado: true, veneno: null, aturdido: false, marca: 0, ciego: 0 });
+        Object.assign(x, { vida: Math.ceil(x.max / 2), alzado: true, males: [], aturdido: false, marca: 0, ciego: 0 });
         anotar(e, `${x.nombre} surge de los huesos.`);
       });
     }
@@ -605,12 +613,14 @@ const module = { exports: {} };
       }
       e.permitido = null;
 
-      if (u.veneno) {
-        u.vida = Math.max(0, u.vida - u.veneno.dano);
-        u.veneno.turnos -= 1;
-        const quedan = u.veneno.turnos;
-        anotar(e, `${u.nombre} sufre ${u.veneno.dano} de daño por ${nombreContinuo(u.veneno)} (${quedan ? `quedan ${quedan}` : 'se disipa'}).`);
-        if (!u.veneno.turnos) u.veneno = null;
+      if (u.males.length) {
+        u.males.forEach((m) => {
+          if (u.vida <= 0) return;
+          u.vida = Math.max(0, u.vida - m.dano);
+          m.turnos -= 1;
+          anotar(e, `${u.nombre} sufre ${m.dano} de daño por ${nombreContinuo(m)} (${m.turnos ? `quedan ${m.turnos}` : 'se disipa'}).`);
+        });
+        u.males = u.males.filter((m) => m.turnos > 0);
         if (u.vida <= 0) { anotar(e, `${u.nombre} cae.`); continue; }
       }
       if (u.base && u.respirando > 0) { respirar(e, u); continue; }
@@ -834,7 +844,7 @@ const module = { exports: {} };
     // Sinergias de Atlántida: la corriente de un tritón carga al siguiente y la naga remata a los envenenados.
     const corriente = e.corriente;
     e.corriente = 0;
-    const remate = en.tipo === 'naga' && objetivo.veneno ? 3 : 0;
+    const remate = en.tipo === 'naga' && objetivo.males.length ? 3 : 0;
     // Más sinergias de Atlántida: el pulpo sujeta, el pez linterna delata y el tiburón huele la sangre.
     const marino = en.mazmorra === 'atlantida';
     const presa = marino && objetivo.atrapado > 0 ? 2 : 0;
@@ -854,7 +864,9 @@ const module = { exports: {} };
     if (frenesi) anotar(e, `${en.nombre} entra en frenesí al oler la sangre: +${frenesi}.`);
     if (ataque.atrapa && objetivo.vida > 0) {
       objetivo.atrapado = ataque.atrapa;
-      objetivo.mejoras.push({ cambio: { defensa: -2 }, dura: ataque.atrapa, nueva: false });
+      // Si ya estaba atrapado solo se renueva: la defensa no baja dos veces.
+      objetivo.mejoras = objetivo.mejoras.filter((m) => !m.atrapa);
+      objetivo.mejoras.push({ cambio: { defensa: -2 }, dura: ataque.atrapa, nueva: false, atrapa: true });
       anotar(e, `${objetivo.nombre} queda atrapado ${ataque.atrapa} turnos: no puede moverse y pierde 2 de defensa.`);
     }
     if (ataque.deslumbra && objetivo.vida > 0) {
@@ -873,8 +885,8 @@ const module = { exports: {} };
       anotar(e, `${objetivo.nombre} queda paralizado: pierde su próximo turno.`);
     }
     if (ataque.veneno && objetivo.vida > 0 && e.azar() < (ataque.prob ?? 0.5)) {
-      objetivo.veneno = { dano: ataque.veneno[0], turnos: ataque.veneno[1], clase: ataque.clase || 'veneno' };
-      anotar(e, `${objetivo.nombre} sufre ${nombreContinuo(objetivo.veneno)}: −${ataque.veneno[0]} por turno, ${ataque.veneno[1]} turnos.`);
+      const mal = ponerMal(objetivo, ataque.veneno, ataque.clase);
+      anotar(e, `${objetivo.nombre} sufre ${nombreContinuo(mal)}: −${mal.dano} por turno, ${mal.turnos} turnos.`);
     }
     if (ataque.arrastra && objetivo.vida > 0 && puesto(e, objetivo) > 1) {
       const antes = formacion(e);
@@ -977,15 +989,15 @@ const module = { exports: {} };
       b.vida = Math.min(b.max, b.vida + entre(e.azar, fx.cura));
       if (b.vida > antes) anotar(e, `${b.nombre} recupera ${b.vida - antes} de vida.`);
     }
-    if (fx.limpia && b.veneno) {
-      anotar(e, `${b.nombre} se limpia del ${nombreContinuo(b.veneno)}.`);
-      b.veneno = null;
+    if (fx.limpia && b.males.length) {
+      anotar(e, `${b.nombre} se limpia de ${b.males.map(nombreContinuo).join(' y ')}.`);
+      b.males = [];
     }
     // A un enemigo que ya cayó no se le aplican debilidades.
     if (b.vida <= 0) return;
     if (fx.veneno) {
-      b.veneno = { dano: fx.veneno[0], turnos: fx.veneno[1], clase: fx.clase || 'veneno' };
-      anotar(e, `${b.nombre} sufre ${nombreContinuo(b.veneno)}: −${fx.veneno[0]} por turno, ${fx.veneno[1]} turnos.`);
+      const mal = ponerMal(b, fx.veneno, fx.clase);
+      anotar(e, `${b.nombre} sufre ${nombreContinuo(mal)}: −${mal.dano} por turno, ${mal.turnos} turnos.`);
     }
     if (fx.aturde) {
       if (e.azar() < fx.aturde * (b.jefe ? 0.4 : 1)) { b.aturdido = true; anotar(e, `${b.nombre} queda aturdido: pierde su próximo turno.`); }
@@ -995,7 +1007,7 @@ const module = { exports: {} };
       if (e.azar() < fx.ciega) { b.ciego = 1; anotar(e, `${b.nombre} queda cegado.`); }
       else anotar(e, `${b.nombre} evita la ceguera.`);
     }
-    if (fx.marca) { b.marca = fx.marca; anotar(e, `${b.nombre} queda marcado: +${fx.marca} de daño recibido.`); }
+    if (fx.marca) { b.marca = Math.max(b.marca || 0, fx.marca); anotar(e, `${b.nombre} queda marcado: +${b.marca} de daño recibido.`); }
     if (fx.hurto && !b.robado) {
       b.robado = true;
       b.fuerza -= fx.hurto;
@@ -1021,8 +1033,14 @@ const module = { exports: {} };
     return JSON.parse(JSON.stringify({ ...resto, mazmorra: mazmorra.id, ...(publico ? {} : { rng }) }));
   }
 
+  // Las partidas guardadas antes traían un solo estado en "veneno".
+  function migrarMales(u) {
+    if (!u.males) u.males = u.veneno ? [u.veneno] : [];
+    delete u.veneno;
+  }
   function importar(estado) {
     const e = { ...JSON.parse(JSON.stringify(estado)), mazmorra: MAZMORRAS[estado.mazmorra] || MAZMORRAS.minotauro };
+    [...(e.heroes || []), ...(e.enemigos || [])].forEach(migrarMales);
     e.azar = azarDe(e);
     return e;
   }

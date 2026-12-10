@@ -245,33 +245,14 @@ function luchador(u, enemigo) {
   // Los jefes llevan su aura, como los héroes en el selector.
   if (enemigo && u.jefe && u.vida > 0) arte.append(AuraHeroe.vestir(arte.querySelector('img'), u.tipo));
 
-  const estados = [];
-  if (u.aturdido) estados.push('aturdido');
-  if (u.marca) estados.push('marcado');
-  if (u.ciego) estados.push('cegado');
-  if (u.escudo) estados.push('escudo');
-  if (u.protege) estados.push('protegido');
-  if (u.trampa) estados.push('red lista');
-  if (u.mejoras && u.mejoras.length) estados.push('potenciado');
-  if (u.provoca > 0) estados.push('🎯 provoca');
-  if (u.forma === 'lobo') { estados.push(`🐺 lobo ⏳${u.formaTurnos}`); el.classList.add('lobo'); }
-  if (u.atrapado > 0) estados.push('🐙 atrapado');
-  if (u.deslumbrado) estados.push('🏮 deslumbrado');
-  if (u.respirando > 0) { estados.push('🫧 sube a tomar aire'); el.classList.add('respirando'); }
-  else if (u.cordura >= Mazmorra.CORDURA.max) { estados.push('¡enloquecido!'); el.classList.add('loco'); }
+  const loco = !(u.respirando > 0) && u.cordura >= Mazmorra.CORDURA.max;
+  if (u.forma === 'lobo') el.classList.add('lobo');
+  if (u.respirando > 0) el.classList.add('respirando');
+  if (loco) el.classList.add('loco');
 
   const placa = crear('div', 'placa');
   placa.append(crear('strong', '', u.nombre), barraVida(u),
-    crear('small', '', u.vida > 0 ? `${u.vida}/${u.max} · puesto ${Mazmorra.puesto(partida, u)}` : 'caído'),
-    crear('small', 'estados', estados.join(' · ')));
-  // Contador de veneno y sangrado: daño por turno y turnos que quedan.
-  if (u.veneno && u.vida > 0) {
-    const [icono, nombre] = Mazmorra.CONTINUOS[u.veneno.clase].split(' ');
-    const contador = crear('small', `contador ${u.veneno.clase}`);
-    contador.title = `${nombre}: ${u.veneno.dano} de daño por turno, quedan ${u.veneno.turnos}`;
-    contador.append(`${icono} `, crear('span', 'largo', `${nombre} `), `−${u.veneno.dano} ⏳${u.veneno.turnos}`);
-    placa.append(contador);
-  }
+    crear('small', '', u.vida > 0 ? `${u.vida}/${u.max} · puesto ${Mazmorra.puesto(partida, u)}` : 'caído'));
   if (enemigo) {
     const info = u.ataques.map((a) => `${a.nombre}: desde ${a.desde.join(',')} · golpea puestos ${a.alcanza.join(',')} · ${a.dmg.join('–')}`);
     el.title = info.join('\n');
@@ -288,7 +269,7 @@ function luchador(u, enemigo) {
     caja.append(crear('span', '', `💢 ${u.especialNombre}${lista ? ' · ¡ahora!' : ''}`), barra);
     placa.append(caja);
   }
-  el.append(arte, placa);
+  el.append(arte, filaEstados(u, loco), placa);
   return el;
 }
 
@@ -311,7 +292,15 @@ function lineaDeTiempo() {
       enemigo ? dibujo(`${ARTE}/${u.tipo}.png`, u.icono, u.nombre) : dibujo(rutaHeroe(u.id, u.forma), u.nombre[0], u.nombre),
       crear('small', '', `${u.aturdido ? '💫 ' : ''}${u.nombre.replace(/^El /, '').split(' ')[0]}`),
     );
-    if (u.veneno) el.append(crear('b', `marca-turno contador ${u.veneno.clase}`, `${Mazmorra.CONTINUOS[u.veneno.clase].split(' ')[0]}${u.veneno.turnos}`));
+    if (malesDe(u).length) {
+      const marca = crear('div', 'marca-turno');
+      malesDe(u).forEach((m) => {
+        const ficha = crear('span', `ficha-estado ${m.clase}`, ESTADOS[m.clase].icono);
+        if (malesDe(u).length <= 2) ficha.append(crear('b', '', m.turnos)); // con más, solo los iconos: no tapan el retrato
+        marca.append(ficha);
+      });
+      el.append(marca);
+    }
     return el;
   };
   $('linea').replaceChildren(

@@ -180,6 +180,13 @@ $('ver-tabla').onclick = () => Tabla.ver();
 // Guía "Cómo jugar".
 $('como-jugar').onclick = () => { $('ayuda').showModal(); document.querySelector('.ayuda-texto').scrollTop = 0; };
 $('cerrar-ayuda').onclick = () => $('ayuda').close();
+// La tabla de héroes de la ayuda sale de sus datos, así no se queda atrás.
+[['Héroe', 'Clase', 'Se le da', 'Vida', 'Defensa', 'Velocidad'],
+  ...HEROES.map((h) => [h.nombre, h.clase, h.rol, h.stats.vida, h.stats.defensa, h.stats.velocidad])].forEach((celdas, i) => {
+  const fila = crear('tr');
+  fila.append(...celdas.map((c) => crear(i ? 'td' : 'th', '', c)));
+  $('tabla-heroes').append(fila);
+});
 $('ayuda').onclick = (e) => {
   if (e.target === $('ayuda')) $('ayuda').close(); // clic fuera del cuadro
   const ir = e.target.dataset.ir;
