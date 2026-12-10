@@ -97,3 +97,7 @@ h1, h2, h3 { font-family: "New Rocker", Georgia, serif; font-weight: normal; let
 @media (max-aspect-ratio: 4/5) {
   #pantalla-nombre { background-image: linear-gradient(180deg, rgba(8, 6, 5, .1) 0%, rgba(8, 6, 5, .1) 35%, rgba(8, 6, 5, .72) 100%), url("img/portada-movil.jpg"); }
 }
+
+/* Enlaces a las páginas legal y de créditos, en la portada */
+#pie-legal { font-size: .9rem; text-shadow: 0 1px 4px #000; }
+#pie-legal a { color: var(--oro); }
