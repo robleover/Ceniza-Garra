@@ -642,7 +642,7 @@ const module = { exports: {} };
     return true;
   }
 
-  // El jefe junta carga cada turno; al llenarse, en vez de atacar lanza su especial.
+  // El jefe junta carga cada turno; al llenarse lanza su especial. El Maremoto ocupa el turno; la Furia no.
   // La carga se suma una vez por turno, ya sea al anunciarlo (la pantalla necesita saberlo) o al actuar.
   function cargarJefe(e, en) {
     if (en.cargaHecha) return;
@@ -672,12 +672,13 @@ const module = { exports: {} };
         if (h.vida === 0) anotar(e, `${h.nombre} cae.`);
       });
     }
-    return true;
+    return en.tipo === 'minotauro' ? 'furia' : 'maremoto';
   }
 
   function turnoEnemigo(e, en) {
     en.turnos += 1;
-    if (en.jefe && especialDelJefe(e, en)) return;
+    const especial = en.jefe && especialDelJefe(e, en);
+    if (especial === 'maremoto') return;
     if (en.cura) {
       const herido = vivos(e.enemigos).find((x) => x.vida < x.max - 5);
       if (herido && e.azar() < 0.5) {
@@ -697,7 +698,8 @@ const module = { exports: {} };
       vivos(e.heroes).forEach((h) => golpear(e, en, h, { dmg: [5, 8], aire: 15 }));
       return;
     }
-    if (en.tipo === 'minotauro' && en.turnos % 4 === 0) {
+    // Con la furia recién soltada no se queda bramando: ataca.
+    if (en.tipo === 'minotauro' && especial !== 'furia' && en.turnos % 4 === 0) {
       en.fuerza += 1;
       anotar(e, 'El Minotauro brama: su furia crece.');
       return;

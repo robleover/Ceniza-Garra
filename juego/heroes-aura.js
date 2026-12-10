@@ -1,4 +1,4 @@
-// Auras de los héroes en el selector: brillos y partículas en sus armas y manos. Solo es presentación.
+// Auras de los héroes (selector) y de los jefes (combate): brillos y partículas en armas, manos y ojos. Solo es presentación.
 // Las posiciones van en % del dibujo (x desde la izquierda, y desde arriba) y los tamaños en % de su alto.
 // Los movimientos están en heroes-aura.css y se apagan con el ajuste "Animaciones".
 const AuraHeroe = (() => {
@@ -54,20 +54,46 @@ const AuraHeroe = (() => {
       foco(46, 56, 12, '#9a6bff', 'humo', 5),
       foco(94, 54, 12, '#9a6bff', 'humo', 5),
     ] },
+    minotauro: { ancho: 442, puntos: [
+      foco(17.6, 18.8, 1.7, '#ff2a1f', null),
+      foco(29.4, 18.2, 2, '#ff2a1f', null),
+      foco(18, 27, 5, '#d9d3cc', 'humo', 4),
+      foco(34, 60, 17, '#e3242b', 'brasas', 7),
+      foco(54, 82, 18, '#e3242b', 'brasas', 8),
+      foco(87, 52, 4, '#ff2a1f', null),
+    ] },
+    'rey-triton': { ancho: 461, puntos: [
+      foco(9.5, 12, 20, '#2fe6ff', 'chispas', 10),
+      foco(13.5, 22, 10, '#2fe6ff', 'motas', 5),
+      linea(18, 40, 27, 62, 0.9, '#2fe6ff', 'laser'),
+      foco(43, 16, 1.4, '#2fe6ff', null),
+      foco(49, 15.8, 1.4, '#2fe6ff', null),
+      foco(44, 11.5, 2.5, '#2fe6ff', 'destellos', 3),
+      foco(84, 47, 9, '#2fe6ff', 'motas', 4),
+      foco(63, 39, 9, '#2fe6ff', 'motas', 3),
+      foco(50, 86, 24, '#7fd8ff', 'burbujas', 9),
+    ] },
   };
 
-  const alAzar = (min, max) => min + Math.random() * (max - min);
+  // Azar repetible: al redibujar el combate las partículas salen en el mismo sitio.
+  let semilla = 1;
+  const alAzar = (min, max) => {
+    semilla = (semilla * 16807) % 2147483647;
+    return min + (semilla / 2147483647) * (max - min);
+  };
+  // El desfase cuenta desde que abrió la página, así el movimiento no salta al redibujar.
+  const fase = (maximo) => `${-(performance.now() / 1000 + alAzar(0, maximo)).toFixed(2)}s`;
   const poner = (el, datos) => Object.entries(datos).forEach(([k, v]) => el.style.setProperty(k, v));
 
   function dibujarFoco(p) {
     const el = crear('span', `foco motas-heroe-${p.motas || 'ninguna'}`);
-    poner(el, { left: `${p.x}%`, top: `${p.y}%`, '--tam': `${p.tam}cqh`, '--tono': p.color, '--fase': `${-alAzar(0, 3).toFixed(2)}s` });
+    poner(el, { left: `${p.x}%`, top: `${p.y}%`, '--tam': `${p.tam}cqh`, '--tono': p.color, '--fase': fase(3) });
     el.append(crear('b'));
     for (let i = 0; p.motas && i < p.cuantas; i++) {
       const mota = crear('i');
       poner(mota, {
         '--x': `${alAzar(-0.35, 0.35).toFixed(2)}`, '--y': `${alAzar(-0.35, 0.35).toFixed(2)}`, '--lado': `${alAzar(-0.45, 0.45).toFixed(2)}`,
-        '--dura': `${alAzar(1.1, 2.6).toFixed(2)}s`, '--espera': `${-alAzar(0, 3).toFixed(2)}s`,
+        '--dura': `${alAzar(1.1, 2.6).toFixed(2)}s`, '--espera': fase(3),
       });
       el.append(mota);
     }
@@ -80,7 +106,7 @@ const AuraHeroe = (() => {
     const el = crear('span', `trazo ${p.estilo}`);
     poner(el, {
       left: `${p.x1}%`, top: `${p.y1}%`, width: `${Math.hypot(dx, dy).toFixed(1)}cqh`, height: `${p.grosor}cqh`,
-      rotate: `${(Math.atan2(dy, dx) * 180 / Math.PI).toFixed(1)}deg`, '--tono': p.color, '--fase': `${-alAzar(0, 2).toFixed(2)}s`,
+      rotate: `${(Math.atan2(dy, dx) * 180 / Math.PI).toFixed(1)}deg`, '--tono': p.color, '--fase': fase(2),
     });
     return el;
   }
@@ -89,10 +115,11 @@ const AuraHeroe = (() => {
   function vestir(img, id) {
     const datos = HEROES_AURA[id];
     if (!datos) return img;
+    semilla = [...id].reduce((n, c) => n * 31 + c.charCodeAt(0), 7) % 2147483647;
     const proporcion = datos.ancho / 700;
-    const figura = crear('span', 'figura');
+    const figura = crear('span', `figura figura-${id}`);
     const lienzo = crear('span', 'lienzo');
-    poner(lienzo, { '--proporcion': proporcion.toFixed(4), '--ensanche': datos.ensanche || 1 });
+    poner(lienzo, { '--proporcion': proporcion.toFixed(4), '--ensanche': datos.ensanche || 1, '--fase-cuerpo': fase(0) });
     lienzo.append(img, ...datos.puntos.map((p) => (p.tipo === 'foco' ? dibujarFoco(p) : dibujarLinea(p, proporcion))));
     figura.append(lienzo);
     return figura;

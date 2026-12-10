@@ -21,3 +21,10 @@
 - Constantes: `HEROES_AURA` en `heroes-aura.js` (posición, tamaño, color y cantidad de cada punto).
 - Interruptor: "Animaciones" en ⚙ (queda un brillo suave y quieto).
 - Revertir: en `crearCartas`, usar `retrato(h)` sin `AuraHeroe.vestir`.
+
+## 2026-12-10 · Jefes animados y furia con ataque
+- Archivos: `juego/heroes-aura.js`, `juego/heroes-aura.css`, `juego/mazmorra.js`.
+- Minotauro y Rey Tritón respiran y llevan aura; el Minotauro enfurecido arde más.
+- Constantes: `HEROES_AURA` (puntos de cada jefe), `PAUSA_FURIA` = 1500 ms en `mazmorra.js`.
+- Interruptor: "Animaciones" en ⚙.
+- Regla de juego (no es solo visual): la Furia ya no gasta el turno del Minotauro (`mazmorra-motor.js`).

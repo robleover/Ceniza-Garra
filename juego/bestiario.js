@@ -23,7 +23,7 @@
     'pez-linterna': ['Su farol es lo último que ven muchos.', ['Señuelo luminoso: deslumbra a un héroe y los enemigos lo prefieren (70 %).', 'Mientras viva, los golpes contra el deslumbrado hacen +3 de daño. Derríbalo primero.']],
     tiburon: ['Mitad bestia, mitad máquina, siempre hambriento.', ['Frenesí: +4 de daño contra héroes con menos de la mitad de su vida.', 'Muy rápido: suele actuar antes que tu grupo.']],
     'rey-triton': ['El soberano de Atlántida. Te estaba esperando.', ['Es tan grande que cualquier alcance lo toca.', 'Cada 3 turnos desata una ola de presión: golpea a todo el grupo y les quita aire.', 'Cada 4 turnos la marea sube: +20 de oxígeno gastado a todos.', 'Carga su especial Maremoto con cada turno suyo: al soltarlo, cada héroe pierde el 20 % de su vida actual.', 'Es muy difícil aturdirlo.']],
-    minotauro: ['El dueño del laberinto. Te estaba esperando.', ['Es tan grande que cualquier alcance lo toca.', 'Cada 3 turnos embiste a todo el grupo y manda al fondo a quien iba delante.', 'Cada 4 turnos brama y gana 1 de daño.', 'Carga su especial Furia con cada turno suyo: al soltarlo, su daño sube un 20 % para siempre.', 'Es muy difícil aturdirlo.']],
+    minotauro: ['El dueño del laberinto. Te estaba esperando.', ['Es tan grande que cualquier alcance lo toca.', 'Cada 3 turnos embiste a todo el grupo y manda al fondo a quien iba delante.', 'Cada 4 turnos brama y gana 1 de daño.', 'Carga su especial Furia con cada turno suyo: al soltarlo, su daño sube un 20 % para siempre y ataca en ese mismo turno.', 'Es muy difícil aturdirlo.']],
   };
 
   const dano = (d) => d.map((x) => Math.round(x * DIFICULTAD)).join('–');

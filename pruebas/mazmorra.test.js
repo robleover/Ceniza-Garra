@@ -461,6 +461,18 @@ test('el especial del jefe se carga al azar y se lanza al llenarse: furia del Mi
   assert.strictEqual(e.enemigos[0].danoMult, 1.2);
   assert.strictEqual(e.enemigos[0].especial, 0, 'la carga se reinicia');
 
+  // En el mismo turno de la furia también ataca, aunque le tocara bramar (cada 4 turnos).
+  for (const turnos of [0, 2, 3]) {
+    e = jefeEn('minotauro', 'minotauro');
+    e.azar = () => 0.5;
+    Object.assign(e.enemigos[0], { turnos, especial: 99 });
+    const vidaAntes = e.heroes.reduce((t, h) => t + h.vida, 0);
+    turnosHasta(e);
+    assert.strictEqual(e.enemigos[0].danoMult, 1.2);
+    assert.ok(e.heroes.reduce((t, h) => t + h.vida, 0) < vidaAntes, `sin golpe con ${turnos} turnos previos`);
+    assert.strictEqual(e.enemigos[0].fuerza, 0, 'no bramó');
+  }
+
   // Maremoto: cada héroe pierde el 20 % de su vida actual.
   e = jefeEn('atlantida', 'rey-triton');
   e.heroes[0].vida = 300;

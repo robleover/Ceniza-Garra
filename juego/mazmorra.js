@@ -94,6 +94,7 @@ function dibujo(src, icono, texto) {
 // Ritmo de los turnos enemigos, en milisegundos.
 const PAUSA_ANTES = 900;   // para ver el resultado de lo último que pasó
 const PAUSA_ANUNCIO = 1100; // con el enemigo ya señalado, antes de atacar
+const PAUSA_FURIA = 1500;   // lo que dura el rugido antes de la embestida
 let temporizador = null;
 let rivalAnunciado = null;
 
@@ -241,6 +242,8 @@ function luchador(u, enemigo) {
   const arte = enemigo
     ? dibujo(`${ARTE}/${u.tipo}.png`, u.icono, u.nombre)
     : dibujo(rutaHeroe(u.id, u.forma), u.nombre[0], u.nombre);
+  // Los jefes llevan su aura, como los héroes en el selector.
+  if (enemigo && u.jefe && u.vida > 0) arte.append(AuraHeroe.vestir(arte.querySelector('img'), u.tipo));
 
   const estados = [];
   if (u.aturdido) estados.push('aturdido');
@@ -353,7 +356,14 @@ function resolver(jugada, golpe = {}) {
   respuesta.catch(() => {}); // el error se atiende más abajo, cuando termina la animación
   preparando = setTimeout(() => iniciar(), pausa);
 
+  // La furia se ve antes de la embestida: el Minotauro ataca en el mismo turno.
   function iniciar() {
+    if (especial?.tipo !== 'furia' || !Efectos.ajustes.movimiento) { embestir(); return; }
+    Efectos.especialJefe('furia', nodoDe(actor), []);
+    preparando = setTimeout(embestir, PAUSA_FURIA);
+  }
+
+  function embestir() {
     const dobles = blancos.filter((id) => id !== actor).map(nodoDe).filter(Boolean);
     // Los apoyos brillan en quien los recibe; los ataques viajan hacia el blanco.
     const espera = actor ? Efectos.preparar(nodoDe(actor), dobles, estilo, color || '#ff4a3d', !rival) : 0;
@@ -372,7 +382,7 @@ function resolver(jugada, golpe = {}) {
       const vivosNodos = (lista) => lista.map((u) => nodoDe(u.id)).filter(Boolean);
       Efectos.efectoSupremo(supremo, { actor: nodoDe(actor), aliados: vivosNodos(partida.heroes), enemigos: blancos.map(nodoDe).filter(Boolean), color });
     }
-    if (especial) Efectos.especialJefe(especial.tipo, nodoDe(actor), partida.heroes.filter((h) => h.vida > 0).map((h) => nodoDe(h.id)).filter(Boolean));
+    if (especial && especial.tipo !== 'furia') Efectos.especialJefe(especial.tipo, nodoDe(actor), partida.heroes.filter((h) => h.vida > 0).map((h) => nodoDe(h.id)).filter(Boolean));
     try {
       adoptar(await respuesta);
       if (rival) fallosRival = 0;
@@ -438,7 +448,7 @@ function seguirRivales() {
       const rival = Mazmorra.unidad(partida, id);
       const listo = rival.jefe && rival.especial >= Mazmorra.ESPECIAL.max;
       resolver(() => jugarEnServidor({ tipo: 'rival' }), {
-        actor: id, estilo: listo ? 'apoyo' : 'cuerpo', sonido: rival.base ? 'maldicion' : SONIDO_RIVAL[rival.tipo], rival: true,
+        actor: id, estilo: listo && rival.tipo !== 'minotauro' ? 'apoyo' : 'cuerpo', sonido: rival.base ? 'maldicion' : SONIDO_RIVAL[rival.tipo], rival: true,
         especial: listo ? { tipo: rival.tipo === 'minotauro' ? 'furia' : 'maremoto', nombre: rival.especialNombre, color: rival.tipo === 'minotauro' ? '#ff3b2f' : '#7fd8ff' } : null,
       });
     }
