@@ -32,10 +32,10 @@ function tarjetaPieza(pieza, fecha, mia) {
     detalle = esReliquia ? dia : `${detalle} · ${dia}`;
   } else if (cerrada(pieza.mazmorra)) detalle = 'Atlántida: próximamente';
   else if (pieza.activa === false) detalle = secreta ? 'Secreta · próximamente' : `${pieza.como} (próximamente)`;
-  else if (esReliquia) detalle = 'Aparece al superar eventos';
+  else if (esReliquia) detalle = 'Aparece al superar eventos. Debes salir vivo para conservarla';
   pie.append(crear('small', '', detalle));
 
-  el.append(img, pie);
+  el.append(fecha ? Vida.animar(el, pieza, img) : img, pie);
   return el;
 }
 
@@ -47,6 +47,7 @@ function pintarColeccion(mia) {
   ];
   const total = grupos.reduce((n, [, lista]) => n + lista.filter((p) => mia.piezas[p.id]).length, 0);
   $('coleccion-cuenta').textContent = `${total} de ${PIEZAS.size} piezas`;
+  Vida.reiniciar($('coleccion-texto'));
   $('coleccion-texto').replaceChildren(...grupos.map(([titulo, lista]) => {
     const tengo = lista.filter((p) => mia.piezas[p.id]).length;
     const vitrina = crear('div', 'vitrina');
@@ -100,6 +101,67 @@ function avisarPiezas(ids) {
     setTimeout(() => aviso.remove(), 7000);
     Sonido.tocar('tesoro');
   });
+}
+
+// ---- Mochila: las reliquias de la partida en curso ----------------------------------------------------------
+// Solo pasan a la colección si el grupo sale vivo de la mazmorra, y eso se avisa con claridad.
+const ventanaBotin = crear('dialog');
+ventanaBotin.id = 'botin';
+document.body.append(ventanaBotin);
+
+function mostrarBotin(ids, { titulo, mensaje, tono = 'riesgo', boton: textoBoton = 'Entendido' }) {
+  const lista = crear('div', 'botin-piezas');
+  lista.append(...ids.filter((id) => PIEZAS.has(id)).map((id) => {
+    const pieza = PIEZAS.get(id);
+    const rareza = COLECCION.RAREZAS[pieza.rareza];
+    const el = crear('figure', 'pieza tengo');
+    el.style.setProperty('--rareza', rareza.color);
+    const img = crear('img');
+    img.src = imagenDePieza(id);
+    img.alt = '';
+    const pie = crear('figcaption');
+    pie.append(crear('strong', '', pieza.nombre), crear('em', '', rareza.nombre));
+    el.append(img, pie);
+    return el;
+  }));
+  const cerrar = crear('button', '', textoBoton);
+  cerrar.type = 'button';
+  cerrar.onclick = () => ventanaBotin.close();
+  ventanaBotin.className = tono;
+  ventanaBotin.replaceChildren(crear('h2', '', titulo), lista, crear('p', '', mensaje), cerrar);
+  if (!ventanaBotin.open) ventanaBotin.showModal();
+}
+
+function avisarHallazgo(ids) {
+  Sonido.tocar('tesoro');
+  mostrarBotin(ids, {
+    titulo: '¡Encontraste una reliquia!',
+    mensaje: '⚠ Todavía no es tuya. Solo la conservas si sales vivo de la mazmorra venciendo al jefe. Si tu grupo cae o abandonas la partida, se pierde.',
+  });
+}
+
+// Al terminar la partida: lo que se salvó o lo que se perdió.
+function desenlaceBotin(e) {
+  if (!e.botin?.length) return;
+  const vivo = e.fase === 'victoria';
+  mostrarBotin(e.botin, {
+    titulo: vivo ? '¡Saliste vivo!' : 'Tu grupo ha caído',
+    mensaje: vivo ? 'Estas reliquias ya son tuyas: están en tu Salón de trofeos.' : 'Las reliquias que llevabas se quedan en la mazmorra.',
+    tono: vivo ? 'salvado' : 'perdido',
+    boton: 'Continuar',
+  });
+}
+
+// Contador a la vista mientras se lleva algo.
+const botonMochila = crear('button');
+botonMochila.type = 'button';
+botonMochila.id = 'mochila';
+function pintarMochila(e) {
+  const llevo = ['victoria', 'derrota'].includes(e.fase) ? 0 : e.botin?.length || 0;
+  if (!llevo) { botonMochila.remove(); return; }
+  botonMochila.textContent = `🎒 En riesgo: ${llevo}`;
+  botonMochila.onclick = () => mostrarBotin(e.botin, { titulo: 'En tu mochila', mensaje: 'Las conservas solo si vences al jefe y sales vivo.' });
+  if (!botonMochila.isConnected) $('barra-mazmorra').append(botonMochila);
 }
 
 const botonColeccion = crear('button', '', '🏺 Salón de trofeos');

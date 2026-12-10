@@ -19,6 +19,7 @@ async function servidor(cuerpo, reintento = true) {
     if (r.status === 409 && reintento) return servidor(cuerpo, false); // dos peticiones a la vez: no se aplicó ninguna
     if (!r.ok) throw new Error(datos.error || `Error ${r.status}`);
     if (datos.nuevas?.length) avisarPiezas(datos.nuevas);
+    if (datos.encontradas?.length) avisarHallazgo(datos.encontradas);
     return datos;
   } finally { clearTimeout(reloj); }
 }
@@ -188,7 +189,9 @@ const botonAbandonar = crear('button', '', '🏳 Abandonar partida');
 botonAbandonar.type = 'button';
 botonAbandonar.id = 'abandonar-partida';
 botonAbandonar.onclick = async () => {
-  if (!window.confirm('¿Abandonar esta partida? Se pierde el avance y no entra en la tabla.')) return;
+  const llevo = partida?.botin?.length;
+  const perdida = llevo ? ` También se pierden las reliquias de tu mochila (${llevo}).` : '';
+  if (!window.confirm(`¿Abandonar esta partida? Se pierde el avance y no entra en la tabla.${perdida}`)) return;
   botonAbandonar.disabled = true;
   try {
     await servidor({ accion: 'abandonar', id: sesion });
@@ -556,6 +559,7 @@ function ambientar(e, jefe) {
     setTimeout(() => {
       if (partida !== e) return;
       Tabla.terminar(e, jugador, () => iniciarMazmorra(elegidos, e.mazmorra.id), () => { Sonido.ambientar(null); mostrar('pantalla-heroes'); }, idRanking);
+      desenlaceBotin(e);
     }, 2400);
   }
 }
@@ -570,6 +574,7 @@ function tipoDeLinea(t) {
 
 function pintar() {
   const e = partida;
+  pintarMochila(e);
   if (['victoria', 'derrota'].includes(e.fase)) botonAbandonar.remove();
   else if (!botonAbandonar.isConnected) $('barra-mazmorra').append(botonAbandonar);
   const jefe = e.enemigos.some((x) => x.jefe) && ['combate', 'victoria', 'derrota'].includes(e.fase);

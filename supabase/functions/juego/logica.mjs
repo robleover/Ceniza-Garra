@@ -88,6 +88,12 @@ export function crearManejador({ Mazmorra, HEROES, almacen, semilla, ahora = Dat
     const termino = ['victoria', 'derrota'].includes(e.fase);
     let puntaje = null;
     if (termino) puntaje = Mazmorra.puntaje(e);
+    // Reliquias: se anotan en la mochila de la partida, en el mismo guardado que la acción.
+    let encontradas = [];
+    if (coleccion && fila.usuario && e.evento > eventoAntes) {
+      encontradas = await premiar([() => coleccion.reliquia(fila.usuario, fila.mazmorra, e.botin)]);
+      if (encontradas.length) e.botin = [...(e.botin || []), ...encontradas];
+    }
     const guardado = await almacen.actualizar(fila.id, fila.version, { estado: Mazmorra.exportar(e), acciones: fila.acciones + 1, terminada: termino, actualizado: new Date(ahora()).toISOString() });
     if (!guardado) return error(409, 'Otra acción llegó al mismo tiempo. Reintenta.');
     let idRanking = null;
@@ -119,11 +125,12 @@ export function crearManejador({ Mazmorra, HEROES, almacen, semilla, ahora = Dat
       const vencidos = e.enemigos.filter((x) => x.vida <= 0 && !caidos.has(x)).map((x) => x.tipo);
       const tareas = [];
       if (vencidos.length) tareas.push(() => coleccion.bajas(fila.usuario, vencidos));
-      if (e.evento > eventoAntes) tareas.push(() => coleccion.reliquia(fila.usuario, fila.mazmorra));
+      // La mochila solo pasa a la colección si el grupo sale vivo.
+      if (e.fase === 'victoria' && e.botin) tareas.push(async () => { await coleccion.conservar(fila.usuario, e.botin); return []; });
       if (termino) tareas.push(() => coleccion.fundador(fila.usuario));
       nuevas = await premiar(tareas);
     }
-    return { estado: 200, cuerpo: { id: fila.id, estado: Mazmorra.exportar(e, true), puntaje, idRanking, nuevas } };
+    return { estado: 200, cuerpo: { id: fila.id, estado: Mazmorra.exportar(e, true), puntaje, idRanking, nuevas, encontradas } };
   }
 
   // Devuelve el estado actual de una partida en curso (para retomarla al recargar la página). Solo lee.
@@ -195,6 +202,12 @@ export function crearManejador({ Mazmorra, HEROES, almacen, semilla, ahora = Dat
     const usuario = await quien(cuerpo);
     if (!usuario) return error(401, 'Tu sesión venció. Vuelve a ingresar.');
     if (!coleccion) return error(503, 'La colección no está disponible.');
+    // Si al ganar falló la entrega de una mochila, se completa aquí.
+    const ganado = (await almacen.partidasDe(usuario)).filter((f) => f.estado.fase === 'victoria').flatMap((f) => f.estado.botin || []);
+    if (ganado.length) {
+      const { piezas } = await coleccion.ver(usuario);
+      await premiar([() => coleccion.conservar(usuario, ganado.filter((id) => !piezas[id]))]);
+    }
     return { estado: 200, cuerpo: await coleccion.ver(usuario) };
   }
 

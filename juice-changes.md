@@ -7,3 +7,10 @@
 - Destellos: uno en la intro y otro al impactar, separados más de 1 s (máx. 3 por segundo).
 - Reglas intactas: los efectos se lanzan justo antes de aplicar la jugada y no cambian ningún número; la pausa de la intro solo retrasa el turno.
 - Cómo revertir: en `resolver` (mazmorra.js) quitar los bloques `supremo` / `especial`, o poner los tres ajustes en `false`.
+
+## 2026-12-10 · Piezas vivas en el salón de trofeos
+- Archivos: `juego/coleccion-vida.js` (nuevo), `juego/coleccion.css`, `juego/coleccion.js`, `juego/index.html`.
+- Cada pieza conseguida tiene gesto, partículas y color propios; reflejo desde Épico y halo giratorio en Legendario y Mítico.
+- Constantes: `AJUSTES` en `coleccion-vida.js` (motas por rareza 3–10, variación 0,3).
+- Interruptor: "Animaciones" en ⚙ (`body.quieto`). Fuera de la vista se pausan.
+- Revertir: apagar el interruptor, o quitar `Vida.animar` en `tarjetaPieza` (dejando `img`).

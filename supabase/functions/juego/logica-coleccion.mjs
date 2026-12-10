@@ -25,17 +25,18 @@ export function crearColeccion({ COLECCION, almacen, azar = Math.random, ahora =
     return dar(usuario, ganadas);
   }
 
+  // Sortea una reliquia encontrada, sin entregarla: va a la mochila y solo es de la cuenta si sale viva.
   // Primero se sortea la rareza (entre las que aún tienen piezas) y después la pieza.
-  async function reliquia(usuario, mazmorra) {
+  async function reliquia(usuario, mazmorra, mochila = []) {
     if (azar() >= REGLAS.probReliquia) return [];
     const { piezas } = await almacen.coleccionDe(usuario);
-    const libres = RELIQUIAS.filter((r) => !piezas[r.id] && (!r.mazmorra || r.mazmorra === mazmorra));
+    const libres = RELIQUIAS.filter((r) => !piezas[r.id] && !mochila.includes(r.id) && (!r.mazmorra || r.mazmorra === mazmorra));
     if (!libres.length) return [];
     const rarezas = Object.keys(RAREZAS).filter((k) => libres.some((r) => r.rareza === k));
     let tiro = azar() * rarezas.reduce((s, k) => s + RAREZAS[k].peso, 0);
     const rareza = rarezas.find((k) => (tiro -= RAREZAS[k].peso) < 0) || rarezas[rarezas.length - 1];
     const delGrupo = libres.filter((r) => r.rareza === rareza);
-    return dar(usuario, [delGrupo[Math.floor(azar() * delGrupo.length)].id]);
+    return [delGrupo[Math.floor(azar() * delGrupo.length)].id];
   }
 
   async function ver(usuario) {
@@ -48,5 +49,5 @@ export function crearColeccion({ COLECCION, almacen, azar = Math.random, ahora =
     return { ...mia, comunidad };
   }
 
-  return { fundador, bajas, reliquia, ver };
+  return { fundador, bajas, reliquia, conservar: dar, ver };
 }
