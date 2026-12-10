@@ -11,6 +11,9 @@
   // Ataque especial del jefe: se carga con cada turno suyo una cantidad al azar (de 5 a 9 turnos para llenarse).
   const ESPECIAL = { max: 100, minimo: 12, maximo: 22, furia: 1.2, maremoto: 0.2 };
   const OXIGENO = { turnosPerdidos: 2, alRegresar: 50 };
+  // Gólem: probabilidad de desafiar en vez de golpear. Sectario: probabilidad de sacrificarse en cada turno que está solo.
+  const RETO = 0.35;
+  const SACRIFICIO = 0.2;
   const PROFUNDO = 4; // desde este evento los enemigos usan estrategia
   const REFUERZO = 5; // desde esta ronda llegan más monstruos, cada 3 rondas
 
@@ -26,7 +29,9 @@
         { nombre: 'Llama ritual', desde: [2, 3, 4], alcanza: [2, 3, 4], dmg: [5, 8] },
         { nombre: 'Daga ritual', desde: [1], alcanza: [1], dmg: [2, 5] }] },
     golem: { nombre: 'Gólem del muro', icono: '🗿', vida: 32, defensa: 3, vel: 2, frente: 1,
-      ataques: [{ nombre: 'Puño de piedra', desde: [1, 2], alcanza: [1, 2], dmg: [7, 11] }] },
+      ataques: [
+        { nombre: 'Puño de piedra', desde: [1, 2], alcanza: [1, 2], dmg: [7, 11] },
+        { nombre: 'Desafío de piedra', desde: [1, 2], alcanza: [1, 2, 3, 4], dmg: [3, 5], reta: 2 }] },
     goblin: { nombre: 'Goblin saqueador', icono: '👺', vida: 13, defensa: 0, vel: 7, frente: 2, goblin: true,
       ataques: [{ nombre: 'Puñalada sucia', desde: [1, 2, 3], alcanza: [1, 2], dmg: [3, 6] }] },
     'jefe-goblin': { nombre: 'Jefe goblin', icono: '👑', vida: 26, defensa: 1, vel: 8, frente: 1.5,
@@ -82,6 +87,8 @@
     { desde: 3, tipos: ['sepulturero', 'esqueleto', 'esqueleto'] },
     { desde: 3, tipos: ['madre-arana', 'arana', 'arana'] },
   ];
+  // Lo que puede traer el sectario al sacrificarse.
+  const LLAMADOS = [['jefe-goblin', 'goblin', 'goblin'], ['sepulturero', 'esqueleto', 'esqueleto'], ['madre-arana', 'arana', 'arana']];
   // El Chamán goblin llega solo y al empezar llama a tres aliados cualesquiera.
   const INVOCABLES = ['esqueleto', 'arana', 'sectario', 'golem', 'goblin', 'arpia'];
 
@@ -236,7 +243,7 @@
     mal.turnos = Math.max(mal.turnos, turnos);
     return mal;
   }
-  const limpio = () => ({ atrapado: 0, deslumbrado: false, respirando: 0, mejoras: [], males: [], escudo: 0, protector: null, protege: 0, trampa: 0, provoca: 0, provocaNueva: false, aturdido: false, recargas: {} });
+  const limpio = () => ({ atrapado: 0, deslumbrado: false, respirando: 0, mejoras: [], males: [], escudo: 0, protector: null, protege: 0, trampa: 0, provoca: 0, provocaNueva: false, retado: 0, retador: null, aturdido: false, recargas: {} });
 
   // Rabia (hombre lobo): gana hasta "rabia" de daño extra mientras más vida pierde.
   const rabiaDe = (u) => (u.rabia ? Math.floor((1 - Math.max(0, u.vida) / u.max) * u.rabia) : 0);
@@ -508,6 +515,7 @@
     else cargarSuper(actor, SUPER.porTurno);
     if (e.enemigos.some((x) => x.jefe)) e.marcas.turnosJefe += 1;
     if (actor.atrapado > 0) actor.atrapado -= 1;
+    if (actor.retado > 0) actor.retado -= 1;
     Object.keys(actor.recargas).forEach((k) => { actor.recargas[k] -= 1; });
     if (usado && usado.fx.recarga) actor.recargas[usado.nombre] = usado.fx.recarga;
     actor.mejoras = actor.mejoras.filter((m) => (m.nueva ? !(m.nueva = false) : --m.dura > 0));
@@ -533,7 +541,7 @@
 
   // Se llama una sola vez, al acabar cada combate.
   function contar(e) {
-    const caidos = e.enemigos.filter((x) => x.vida <= 0);
+    const caidos = e.enemigos.filter((x) => x.vida <= 0 && !x.sacrificado); // quien se sacrificó no lo venció el grupo
     e.marcas.golems += caidos.filter((x) => x.tipo === 'golem').length;
     e.marcas.enemigos += caidos.filter((x) => x.tipo !== 'golem' && !x.jefe).length;
     if (e.heroes.some((h) => h.vida <= 0)) e.marcas.bajas = true;
@@ -599,6 +607,7 @@
   function avanzar(e) {
     while (e.fase === 'combate' && !terminarSiCorresponde(e)) {
       panico(e);
+      soltarRetados(e);
       if (!e.cola.length) { nuevaRonda(e); e.cola = ordenar(e).map((u) => u.id); }
       const u = unidad(e, e.cola.shift());
       if (!u || u.vida <= 0) continue;
@@ -687,11 +696,17 @@
     en.turnos += 1;
     const especial = en.jefe && especialDelJefe(e, en);
     if (especial === 'maremoto') return;
+    if (en.tipo === 'sectario' && vivos(e.enemigos).length === 1 && e.azar() < SACRIFICIO) { sacrificar(e, en); return; }
     if (en.cura) {
       const herido = vivos(e.enemigos).find((x) => x.vida < x.max - 5);
       if (herido && e.azar() < 0.5) {
         herido.vida = Math.min(herido.max, herido.vida + en.cura);
         anotar(e, `${en.nombre} ${en.rezo || 'reza al toro'} y cura a ${herido.nombre}.`);
+        // El rezo del sectario además limpia los estados del herido.
+        if (en.tipo === 'sectario' && (herido.males.length || herido.aturdido || herido.ciego || herido.marca)) {
+          Object.assign(herido, { males: [], aturdido: false, ciego: 0, marca: 0 });
+          anotar(e, `${herido.nombre} se limpia de sus estados.`);
+        }
         return;
       }
     }
@@ -729,7 +744,9 @@
       anotar(e, `${en.nombre} avanza.`);
       return;
     }
-    let ataque = elegir(e.azar, posibles);
+    // El desafío solo se lanza si nadie está ya desafiado.
+    const reto = posibles.find((a) => a.reta);
+    let ataque = reto && !vivos(e.heroes).some((h) => h.retado > 0) && e.azar() < RETO ? reto : elegir(e.azar, posibles.filter((a) => !a.reta));
     const extra = bonoDeEquipo(e, en);
     if (extra) ataque = { ...ataque, dmg: ataque.dmg.map((d) => d + extra) };
     // Las crías envenenan poco por sí solas y mucho con su madre presente.
@@ -801,6 +818,22 @@
     return false;
   }
 
+  // El desafío se acaba si cae quien lo lanzó.
+  function soltarRetados(e) {
+    e.heroes.forEach((h) => {
+      if (h.retado > 0 && !vivos(e.enemigos).some((x) => x.id === h.retador)) h.retado = 0;
+    });
+  }
+
+  // El sectario que queda solo se entrega al toro y deja en su lugar a una cuadrilla (más chica contra un héroe solo).
+  function sacrificar(e, en) {
+    Object.assign(en, { vida: 0, sacrificado: true, males: [] });
+    const cuantos = Math.min(3, Math.max(2, e.heroes.length));
+    const llegan = elegir(e.azar, LLAMADOS).slice(0, cuantos).sort((x, y) => ENEMIGOS[x].frente - ENEMIGOS[y].frente)
+      .map((tipo) => invocar(e, tipo)).filter(Boolean);
+    anotar(e, `${en.nombre} se sacrifica al toro. De su sangre acuden: ${llegan.map((x) => x.nombre).join(', ')}.`);
+  }
+
   // Si cae el jefe goblin, su tropa entra en pánico.
   function panico(e) {
     e.enemigos.filter((x) => x.tipo === 'jefe-goblin' && x.vida <= 0 && !x.llorado).forEach((jefe) => {
@@ -860,6 +893,10 @@
     if (presa) anotar(e, `Presa fácil: ${objetivo.nombre} no puede esquivar. +${presa}.`);
     if (luz) anotar(e, `El señuelo delata a ${objetivo.nombre}: +${luz}.`);
     if (frenesi) anotar(e, `${en.nombre} entra en frenesí al oler la sangre: +${frenesi}.`);
+    if (ataque.reta && objetivo.vida > 0) {
+      Object.assign(objetivo, { retado: ataque.reta, retador: en.id });
+      anotar(e, `${en.nombre} provoca a ${objetivo.nombre}: durante ${ataque.reta} turnos solo podrá atacarlo a él.`);
+    }
     if (ataque.atrapa && objetivo.vida > 0) {
       objetivo.atrapado = ataque.atrapa;
       // Si ya estaba atrapado solo se renueva: la defensa no baja dos veces.
@@ -910,7 +947,12 @@
   // A quién se puede apuntar con un ataque ('grupo', 'yo' y 'enemigos' no piden objetivo).
   function objetivos(e, ataque) {
     const t = ataque.fx.t;
-    if (t === 'enemigo' || t === 'enemigos') return vivos(e.enemigos).filter((x) => alAlcance(e, x, ataque.alcanza)).map((x) => x.id);
+    if (t === 'enemigo' || t === 'enemigos') {
+      const lista = vivos(e.enemigos).filter((x) => alAlcance(e, x, ataque.alcanza)).map((x) => x.id);
+      // Desafiado: con lo que alcance al retador, solo puede apuntarle a él.
+      const actor = t === 'enemigo' && e.turno ? unidad(e, e.turno) : null;
+      return actor && actor.retado > 0 && lista.includes(actor.retador) ? [actor.retador] : lista;
+    }
     if (t === 'aliado') return vivos(e.heroes).filter((h) => !ataque.fx.proteger || h.id !== e.turno).map((h) => h.id);
     return [];
   }

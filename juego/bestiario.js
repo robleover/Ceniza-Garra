@@ -4,8 +4,8 @@
   const FICHAS = {
     esqueleto: ['Guerreros que nunca hallaron la salida.', ['No muerto: el Tajo consagrado le hace más daño.', 'Desde el 5.º evento surge de los huesos una vez, con la mitad de su vida, salvo que lo remate el Tajo consagrado.']],
     arana: ['Cazan en la oscuridad y caen sobre los de atrás.', ['Envenena el 30 % de las veces; con la Madre araña viva, el 85 %.']],
-    sectario: ['Adora al toro y mantiene en pie a los suyos.', ['A veces cura 6 de vida a un aliado herido en lugar de atacar.', 'Su fuego no sirve si queda al frente: usa una daga débil.']],
-    golem: ['Un trozo del propio laberinto que echó a andar.', ['Mucha vida y defensa. Es el muro que protege a los de atrás.']],
+    sectario: ['Adora al toro y mantiene en pie a los suyos.', ['A veces cura 6 de vida a un aliado herido en lugar de atacar, y le limpia los estados.', 'Si queda solo, rara vez se sacrifica e invoca a una cuadrilla de goblins, esqueletos o arañas.', 'Su fuego no sirve si queda al frente: usa una daga débil.']],
+    golem: ['Un trozo del propio laberinto que echó a andar.', ['Mucha vida y defensa. Es el muro que protege a los de atrás.', 'Desafío de piedra: a veces provoca a un héroe de cualquier puesto; durante 2 turnos solo puede atacar al gólem con lo que lo alcance.']],
     goblin: ['Pequeños, ruidosos y nunca vienen con las manos vacías.', ['Jauría: +2 de daño junto a otro goblin o a su jefe.', 'Entra en pánico y pierde el turno si cae su jefe.']],
     'jefe-goblin': ['Corona de chatarra y la voz más fuerte del clan.', ['Cada 3 turnos llama a un goblin, si hay un puesto libre.', '+2 de daño por cada goblin en juego.', 'Si muere, sus goblins pierden el turno.']],
     'chaman-goblin': ['Llega solo. No lo estará por mucho tiempo.', ['Al empezar el combate invoca 3 aliados al azar.', 'A veces cura 7 de vida a un aliado herido.']],

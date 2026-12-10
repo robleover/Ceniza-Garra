@@ -122,7 +122,7 @@ export function crearManejador({ Mazmorra, HEROES, almacen, semilla, ahora = Dat
     // Solo con cuenta, y después de guardar: una acción rechazada no cuenta dos veces.
     let nuevas = [];
     if (coleccion && fila.usuario) {
-      const vencidos = e.enemigos.filter((x) => x.vida <= 0 && !caidos.has(x)).map((x) => x.tipo);
+      const vencidos = e.enemigos.filter((x) => x.vida <= 0 && !x.sacrificado && !caidos.has(x)).map((x) => x.tipo);
       const tareas = [];
       if (vencidos.length) tareas.push(() => coleccion.bajas(fila.usuario, vencidos));
       // La mochila solo pasa a la colección si el grupo sale vivo.
