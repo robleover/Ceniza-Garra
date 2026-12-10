@@ -34,7 +34,7 @@
         { nombre: 'Desafío de piedra', desde: [1, 2], alcanza: [1, 2, 3, 4], dmg: [3, 5], reta: 2 }] },
     goblin: { nombre: 'Goblin saqueador', icono: '👺', vida: 13, defensa: 0, vel: 7, frente: 2, goblin: true,
       ataques: [{ nombre: 'Puñalada sucia', desde: [1, 2, 3], alcanza: [1, 2], dmg: [3, 6] }] },
-    'jefe-goblin': { nombre: 'Jefe goblin', icono: '👑', vida: 26, defensa: 1, vel: 8, frente: 1.5,
+    'jefe-goblin': { nombre: 'Jefe goblin', icono: '👑', vida: 26, defensa: 1, vel: 8, frente: 2.5,
       ataques: [{ nombre: 'Garrote', desde: [1, 2, 3], alcanza: [1, 2], dmg: [5, 9] }] },
     'chaman-goblin': { nombre: 'Chamán goblin', icono: '🪄', vida: 15, defensa: 0, vel: 6, cura: 7, rezo: 'agita sus amuletos', frente: 4,
       ataques: [{ nombre: 'Mal de ojo', desde: [1, 2, 3, 4], alcanza: [1, 2, 3, 4], dmg: [2, 4], veneno: [2, 2], clase: 'maldicion' }] },
@@ -80,17 +80,21 @@
         { nombre: 'Rayo del tridente', desde: [1], alcanza: [3, 4], dmg: [9, 13] }] },
   };
 
-  // Cuadrillas que pelean en equipo. El primero es el que manda: nunca se queda fuera.
+  // Cuadrillas: ningún grupo es una mezcla al azar, todos entran con una táctica. Con menos de 4 puestos se toman
+  // los primeros de la lista, así que los dos primeros ya tienen que combinar. "desde" es el evento en que aparecen.
   const CUADRILLAS = [
-    { desde: 0, tipos: ['jefe-goblin', 'goblin', 'goblin'] },
-    { desde: 2, tipos: ['arpia', 'arpia', 'arpia'] },
-    { desde: 3, tipos: ['sepulturero', 'esqueleto', 'esqueleto'] },
-    { desde: 3, tipos: ['madre-arana', 'arana', 'arana'] },
+    { desde: 0, nombre: 'Banda de saqueadores', tipos: ['jefe-goblin', 'goblin', 'goblin', 'goblin'] },
+    { desde: 0, nombre: 'El muro y el rezo', tipos: ['golem', 'sectario', 'esqueleto', 'sectario'] },
+    { desde: 0, nombre: 'Telaraña tras la piedra', tipos: ['golem', 'arana', 'arana', 'sectario'] },
+    { desde: 0, nombre: 'Huesos del culto', tipos: ['esqueleto', 'sectario', 'esqueleto', 'golem'] },
+    { desde: 2, nombre: 'Bandada de caza', tipos: ['arpia', 'arpia', 'arpia', 'golem'] },
+    { desde: 2, nombre: 'Presa arrastrada', tipos: ['arpia', 'golem', 'esqueleto', 'arpia'] },
+    { desde: 3, nombre: 'Procesión del sepulturero', tipos: ['sepulturero', 'esqueleto', 'esqueleto', 'golem'] },
+    { desde: 3, nombre: 'Nido de la madre', tipos: ['madre-arana', 'arana', 'arana', 'arana'] },
+    { desde: 4, nombre: 'Guardia del santuario', tipos: ['golem', 'sectario', 'sepulturero', 'esqueleto'] },
   ];
   // Lo que puede traer el sectario al sacrificarse.
   const LLAMADOS = [['jefe-goblin', 'goblin', 'goblin'], ['sepulturero', 'esqueleto', 'esqueleto'], ['madre-arana', 'arana', 'arana']];
-  // El Chamán goblin llega solo y al empezar llama a tres aliados cualesquiera.
-  const INVOCABLES = ['esqueleto', 'arana', 'sectario', 'golem', 'goblin', 'arpia'];
 
   const PUERTAS = [
     { arte: 'puerta-piedra', nombre: 'Arco de piedra' },
@@ -138,12 +142,13 @@
       jefe: 'rey-triton', jefeNombre: 'El Rey Tritón', iconoJefe: '🔱', fondoJefe: 'fondo-jefe', fondos: ['fondo-combate', 'fondo-puertas'],
       tipos: ['triton', 'naga', 'medusa', 'cangrejo', 'sirena', 'anguila', 'rastreador', 'pulpo', 'pez-linterna', 'tiburon'],
       cuadrillas: [
-        { desde: 0, tipos: ['triton', 'triton', 'naga'] },
-        { desde: 2, tipos: ['naga', 'medusa', 'medusa'] },
-        { desde: 2, tipos: ['sirena', 'sirena', 'anguila'] },
-        { desde: 3, tipos: ['cangrejo', 'rastreador', 'sirena'] },
-        { desde: 3, tipos: ['pulpo', 'pez-linterna', 'tiburon'] },
-        { desde: 4, tipos: ['pulpo', 'naga', 'tiburon'] },
+        { desde: 0, nombre: 'Marea de tridentes', tipos: ['triton', 'triton', 'naga', 'medusa'] },
+        { desde: 0, nombre: 'Veneno paciente', tipos: ['medusa', 'naga', 'medusa', 'naga'] },
+        { desde: 0, nombre: 'Muralla de coral', tipos: ['cangrejo', 'anguila', 'triton', 'sirena'] },
+        { desde: 2, nombre: 'Coro ahogado', tipos: ['sirena', 'anguila', 'sirena', 'cangrejo'] },
+        { desde: 2, nombre: 'Rastro de sangre', tipos: ['tiburon', 'rastreador', 'anguila', 'tiburon'] },
+        { desde: 3, nombre: 'Cacería del abismo', tipos: ['pulpo', 'pez-linterna', 'tiburon', 'rastreador'] },
+        { desde: 4, nombre: 'Abrazo venenoso', tipos: ['pulpo', 'naga', 'medusa', 'tiburon'] },
       ],
       chaman: false, refuerzos: ['triton', 'medusa', 'anguila'], refuerzoRespaldo: 'medusa',
       puertas: [
@@ -296,17 +301,23 @@
   }
 
   function grupoAlAzar(e) {
-    const tipos = e.mazmorra.tipos;
     // Más enemigos cuanto más adentro y cuanto más grande es el grupo.
-    const tope = Math.min(4, e.heroes.length, e.evento < 2 ? 2 : e.evento < 4 ? 3 : 4);
+    const tope = Math.min(4, e.heroes.length, e.evento < 3 ? 2 : e.evento < 7 ? 3 : 4);
     const cuantos = Math.max(1, tope - (e.azar() < 0.4 ? 1 : 0));
+    e.cuadrilla = null;
     if (e.mazmorra.chaman && e.evento >= 3 && e.azar() < 0.12) return ['chaman-goblin'];
-    const posibles = e.mazmorra.cuadrillas.filter((c) => c.desde <= e.evento);
-    if (cuantos > 1 && e.azar() < 0.4) return elegir(e.azar, posibles).tipos.slice(0, cuantos);
-    // En lo profundo no se repiten: cada grupo mezcla monstruos distintos.
-    const bolsa = tipos.slice();
-    return Array.from({ length: cuantos }, () => (e.evento < PROFUNDO ? elegir(e.azar, tipos)
-      : bolsa.splice(Math.floor(e.azar() * bolsa.length), 1)[0]));
+    if (cuantos === 1) return [elegir(e.azar, e.mazmorra.tipos)];
+    const cuadrilla = elegirCuadrilla(e);
+    e.cuadrilla = cuadrilla.nombre;
+    return cuadrilla.tipos.slice(0, cuantos);
+  }
+
+  // No se repite la táctica del combate anterior.
+  function elegirCuadrilla(e) {
+    const posibles = e.mazmorra.cuadrillas.filter((c) => c.desde <= e.evento && c.nombre !== e.ultima);
+    const cuadrilla = elegir(e.azar, posibles);
+    e.ultima = cuadrilla.nombre;
+    return cuadrilla;
   }
 
   function crearEnemigo(e, tipo, id) {
@@ -317,11 +328,17 @@
     return { ...base, id, tipo, vida, max: vida, fuerza: 0, marca: 0, ciego: 0, aturdido: false, males: [], turnos: 0, danoMult: 1, especial: base.jefe ? 0 : null };
   }
 
-  // Suma un monstruo al fondo, si queda alguno de los 4 puestos libre.
+  // Coloca a un recién llegado según su papel: los de pelea delante, los que apoyan detrás.
+  function formar(e, nuevo) {
+    const i = e.enemigos.findIndex((x) => x.vida > 0 && x.frente > nuevo.frente);
+    if (i < 0) e.enemigos.push(nuevo); else e.enemigos.splice(i, 0, nuevo);
+  }
+
+  // Suma un monstruo, si queda alguno de los 4 puestos libre.
   function invocar(e, tipo) {
     if (vivos(e.enemigos).length >= 4) return null;
     const nuevo = crearEnemigo(e, tipo, `invocado-${e.enemigos.length}`);
-    e.enemigos.push(nuevo);
+    formar(e, nuevo);
     return nuevo;
   }
 
@@ -337,10 +354,12 @@
       });
     }
     if (e.ronda >= REFUERZO && (e.ronda - REFUERZO) % 3 === 0 && vivos(e.enemigos).length < Math.min(4, e.heroes.length)) {
+      // Acuden compañeros de la misma táctica (nunca quien la encabeza).
+      const equipo = e.mazmorra.cuadrillas.find((c) => c.nombre === e.cuadrilla);
       const presentes = vivos(e.enemigos).map((x) => x.tipo);
-      const otros = e.mazmorra.refuerzos.filter((t) => !presentes.includes(t));
+      const otros = equipo ? equipo.tipos.slice(1) : e.mazmorra.refuerzos.filter((t) => !presentes.includes(t));
       const nuevo = crearEnemigo(e, elegir(e.azar, otros.length ? otros : [e.mazmorra.refuerzoRespaldo]), `refuerzo-${e.ronda}`);
-      e.enemigos.push(nuevo);
+      formar(e, nuevo);
       anotar(e, `El ruido atrae refuerzos: ${nuevo.nombre}.`);
     }
   }
@@ -392,12 +411,14 @@
     e.ronda = 0;
     e.enemigos = tipos.slice().sort((x, y) => ENEMIGOS[x].frente - ENEMIGOS[y].frente)
       .map((tipo, i) => crearEnemigo(e, tipo, `${tipo}-${i}`));
-    anotar(e, `¡Combate! ${e.enemigos.map((x) => x.nombre).join(', ')}.`);
+    anotar(e, `¡Combate!${e.cuadrilla && !tipos.includes('chaman-goblin') ? ` ${e.cuadrilla}:` : ''} ${e.enemigos.map((x) => x.nombre).join(', ')}.`);
     if (tipos.length === 1 && tipos[0] === 'chaman-goblin') {
       const chaman = e.enemigos.pop();
-      for (let i = 0; i < 3; i++) invocar(e, elegir(e.azar, INVOCABLES));
-      anotar(e, `El Chamán goblin invoca: ${e.enemigos.map((x) => x.nombre).join(', ')}.`);
-      e.enemigos.sort((x, y) => x.frente - y.frente).push(chaman);
+      const cuadrilla = elegirCuadrilla(e);
+      e.cuadrilla = cuadrilla.nombre;
+      cuadrilla.tipos.slice(0, 3).forEach((tipo) => invocar(e, tipo));
+      anotar(e, `El Chamán goblin invoca (${cuadrilla.nombre}): ${e.enemigos.map((x) => x.nombre).join(', ')}.`);
+      e.enemigos.push(chaman);
     }
     e.cola = [];
     avanzar(e);
@@ -765,6 +786,12 @@
     const provocador = blancos.find((h) => h.provoca > 0);
     if (provocador) return provocador;
     if (en.tipo === 'rastreador') return masHerido(blancos);
+    // Cada cazador busca la presa que le preparan sus compañeros.
+    if (en.tipo === 'naga') { const envenenado = blancos.find((h) => h.males.length); if (envenenado) return envenenado; }
+    if (en.tipo === 'tiburon') {
+      const presa = blancos.find((h) => h.vida < h.max / 2) || blancos.find((h) => h.atrapado > 0);
+      if (presa) return presa;
+    }
     const delatado = hayLinterna(e) && blancos.find((h) => h.deslumbrado);
     if (delatado && e.azar() < 0.7) return delatado;
     return apuntar(e, blancos);

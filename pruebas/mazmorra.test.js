@@ -154,10 +154,10 @@ test('la Nube pestilente envenena a todos y la vida se conserva entre fases', ()
 
 test('los monstruos juegan en equipo', () => {
   // Se fuerza la secuencia de azar al cruzar la puerta.
-  const combate = (tiradas) => {
+  const combate = (tiradas, evento = 4) => {
     const e = M.crearPartida(HEROES.slice(0, 4), () => 0.5);
     e.pausas = true;
-    e.evento = 4;
+    e.evento = evento;
     e.azar = () => (tiradas.length ? tiradas.shift() : 0.5);
     M.entrar(e, 0);
     return e;
@@ -166,7 +166,7 @@ test('los monstruos juegan en equipo', () => {
   assert.strictEqual(chaman.enemigos.length, 4);
   assert.strictEqual(chaman.enemigos[3].tipo, 'chaman-goblin');
 
-  const clan = combate([0.01, 0.9, 0.9, 0.1, 0.01]);
+  const clan = combate([0.01, 0.9, 0.9, 0.01], 3); // tres enemigos: queda un puesto libre
   const jefe = clan.enemigos.find((x) => x.tipo === 'jefe-goblin');
   assert.ok(jefe);
   const antes = clan.enemigos.length;

@@ -20,7 +20,7 @@ test('el sectario solo se sacrifica y deja una cuadrilla, sin contar como baja d
   const sectario = e.enemigos.find((x) => x.id === 's');
   assert.strictEqual(sectario.vida, 0);
   assert.strictEqual(sectario.sacrificado, true);
-  assert.deepStrictEqual(e.enemigos.filter((x) => x.vida > 0).map((x) => x.tipo), ['jefe-goblin', 'goblin', 'goblin']);
+  assert.deepStrictEqual(e.enemigos.filter((x) => x.vida > 0).map((x) => x.tipo), ['goblin', 'goblin', 'jefe-goblin']); // el jefe se queda detrás
   assert.strictEqual(e.marcas.enemigos, 0);
   assert.strictEqual(e.fase, 'combate');
 });
@@ -49,4 +49,21 @@ test('el desafío del gólem obliga a apuntarle y se acaba si cae', () => {
   e.enemigos[0].vida = 0;
   M.pasar(e);
   assert.strictEqual(heroe.retado, 0);
+});
+
+test('los grupos salen de una táctica y los recién llegados se ponen delante de quien apoya', () => {
+  const tacticas = M.MAZMORRAS.minotauro.cuadrillas;
+  for (let semilla = 1; semilla <= 300; semilla++) {
+    const e = M.crearPartida(grupo, semilla, 'minotauro');
+    e.pausas = true;
+    e.evento = 6;
+    M.entrar(e, 0);
+    if (e.fase !== 'combate' || !e.cuadrilla || e.enemigos.some((x) => x.tipo === 'chaman-goblin')) continue;
+    const tactica = tacticas.find((c) => c.nombre === e.cuadrilla);
+    assert.deepStrictEqual(e.enemigos.map((x) => x.tipo).sort(), tactica.tipos.slice(0, e.enemigos.length).sort());
+  }
+
+  const e = combate([enemigo('sepulturero', 's', { turnos: 0 })], 0.9);
+  M.turnoRival(e);
+  assert.deepStrictEqual(e.enemigos.map((x) => x.tipo), ['esqueleto', 'sepulturero']);
 });
