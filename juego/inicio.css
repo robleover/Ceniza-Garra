@@ -101,3 +101,9 @@ h1, h2, h3 { font-family: "New Rocker", Georgia, serif; font-weight: normal; let
 /* Enlaces a las páginas legal y de créditos, en la portada */
 #pie-legal { font-size: .9rem; text-shadow: 0 1px 4px #000; }
 #pie-legal a { color: var(--oro); }
+
+/* Cuenta con Google, en la portada */
+#cuenta { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; min-height: 40px; text-shadow: 0 1px 4px #000; }
+#cuenta .google { background: #fff; color: #17151a; border: 2px solid #17151a; padding: 8px 18px; font-weight: bold; text-shadow: none; }
+#cuenta .enlace { background: none; border: 0; color: var(--oro); text-decoration: underline; padding: 2px; }
+#cuenta .aviso { flex-basis: 100%; color: #ff9d8a; }
