@@ -28,7 +28,10 @@ function almacenFalso(reloj) {
     async ultimaDe(usuario) { const f = [...filas.values()].filter((x) => x.usuario === usuario && !x.terminada).pop(); return f ? { ...structuredClone(f), version: f.actualizado } : null; },
     async contarRecientes(ip) { return [...filas.values()].filter((f) => f.ip === ip).length; },
     async contarTerminadasRecientes(ip) { return [...filas.values()].filter((f) => f.ip === ip && f.terminada).length; },
-    async mejorDe(nombre, mazmorra) { return ranking.find((r) => r.mazmorra === mazmorra && r.nombre.toLowerCase() === nombre.toLowerCase()) || null; },
+    async mejorDe(usuario, mazmorra) { return ranking.find((r) => r.mazmorra === mazmorra && r.usuario === usuario) || null; },
+    async sinCuentaDe(nombre, mazmorra) { return ranking.find((r) => r.mazmorra === mazmorra && !r.usuario && r.nombre.toLowerCase() === nombre.toLowerCase()) || null; },
+    async partidasDe(usuario) { return [...filas.values()].filter((f) => f.usuario === usuario && f.terminada).map((f) => structuredClone(f)).reverse(); },
+    async duelosDe(usuario) { return (this.duelos || []).filter((d) => d.usuario_a === usuario || d.usuario_b === usuario); },
     async registrarPuntaje(f) { const fila = { id: ranking.length + 1, ...f }; ranking.push(fila); return fila.id; },
     async mejorarPuntaje(id, f) { Object.assign(ranking.find((r) => r.id === id), f); },
   };
@@ -209,12 +212,12 @@ test('una partida demasiado corta no entra al ranking', async () => {
   assert.strictEqual(ctx.almacen.ranking.length, 0);
 });
 
-test('cada nombre conserva solo su mejor puntaje y se limitan las partidas terminadas por IP', async () => {
+test('cada cuenta conserva solo su mejor puntaje y se limitan las partidas terminadas por IP', async () => {
   const ctx = await contexto();
   const a = await terminarPartida(ctx, 'Maria', 'ip2', 2500);
   assert.strictEqual(ctx.almacen.ranking.length, 1);
   const b = await terminarPartida(ctx, 'maria', 'ip3', 2500); // mismo nombre, otra IP y otra semilla
-  assert.strictEqual(ctx.almacen.ranking.length, 1, 'no duplica el nombre');
+  assert.strictEqual(ctx.almacen.ranking.length, 1, 'no duplica la cuenta');
   assert.strictEqual(b.idRanking, a.idRanking);
   assert.strictEqual(ctx.almacen.ranking[0].total, Math.max(a.puntaje.total, b.puntaje.total));
 
@@ -282,4 +285,31 @@ test('un invitado ve su puntaje pero no entra al ranking', async () => {
   const r = await manejar({ accion: 'jugar', id: cuerpo.id, tipo: 'continuar' }, '1.1.1.1');
   assert.strictEqual(r.estado, 200);
   assert.strictEqual(almacen.ranking.length, 0);
+});
+
+test('el ranking es por cuenta: una fila antigua con el mismo nombre solo la toma quien la supera', async () => {
+  const ctx = await contexto();
+  ctx.almacen.ranking.push({ id: 1, mazmorra: 'minotauro', nombre: 'Maria', total: 999999 });
+  await terminarPartida(ctx, 'Maria', 'ip5', 2500);
+  assert.strictEqual(ctx.almacen.ranking.length, 2, 'no toca el récord antiguo mayor');
+  assert.strictEqual(ctx.almacen.ranking[0].usuario, undefined);
+  assert.strictEqual(ctx.almacen.ranking[1].usuario, 'u-ana');
+});
+
+test('el perfil resume las partidas y duelos de la cuenta, y solo de esa cuenta', async () => {
+  const ctx = await contexto();
+  const fin = await terminarPartida(ctx, 'Ana', 'ip6', 2500);
+  ctx.almacen.duelos = [
+    { usuario_a: 'u-ana', usuario_b: 'u-x', nombre_a: 'Ana', nombre_b: 'Beto', ganador: 'a', actualizado: '2026-01-01' },
+    { usuario_a: 'u-x', usuario_b: 'u-ana', nombre_a: 'Beto', nombre_b: 'Ana', ganador: 'a', actualizado: '2026-01-02' },
+  ];
+  const { manejar } = await preparar();
+  assert.strictEqual((await manejar({ accion: 'perfil' }, 'a')).estado, 401);
+  const r = await ctx.manejar({ accion: 'perfil', sesion: 'x' }, 'ip6');
+  assert.strictEqual(r.estado, 200);
+  assert.strictEqual(r.cuerpo.historial.length, 1);
+  assert.strictEqual(r.cuerpo.historial[0].total, fin.puntaje.total);
+  assert.strictEqual(r.cuerpo.mazmorras.find((m) => m.id === 'minotauro').mejor, fin.puntaje.total);
+  assert.deepStrictEqual([r.cuerpo.duelos.ganados, r.cuerpo.duelos.perdidos], [1, 1]);
+  assert.strictEqual(r.cuerpo.duelos.ultimos[0].rival, 'Beto');
 });

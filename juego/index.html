@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Ceniza &amp; Garra</title>
-  <link rel="stylesheet" href="inicio.css?v=8">
+  <link rel="stylesheet" href="inicio.css?v=9">
   <link rel="stylesheet" href="mazmorra.css?v=6">
   <link rel="stylesheet" href="bestiario.css">
   <link rel="stylesheet" href="duelo.css?v=3">
@@ -71,6 +71,11 @@
     <div id="registro-mazmorra" aria-live="polite"></div>
   </section>
 
+  <dialog id="perfil" aria-label="Mi perfil">
+    <div class="ayuda-cabecera"><h2>Mi perfil</h2><button type="button" id="cerrar-perfil">✕ Cerrar</button></div>
+    <div class="ayuda-texto" id="perfil-texto"></div>
+  </dialog>
+
   <dialog id="ayuda-duelo" aria-label="Cómo jugar PvP">
     <div class="ayuda-cabecera"><h2>Cómo jugar PvP</h2><button type="button" id="cerrar-ayuda-duelo">✕ Cerrar</button></div>
     <div class="ayuda-texto">
@@ -133,6 +138,7 @@
   <script src="mazmorra-motor.js"></script>
   <script src="mazmorra.js"></script>
   <script src="duelo-motor.js"></script>
+  <script src="perfil.js"></script>
   <script src="duelo.js"></script>
   <script src="tabla.js"></script>
   <script src="opciones.js"></script>

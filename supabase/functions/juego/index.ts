@@ -57,9 +57,25 @@ const almacen = {
     if (!r.ok) throw new Error(`terminadas ${r.status}`);
     return (await r.json()).length;
   },
-  async mejorDe(nombre: string, mazmorra: string) {
+  async mejorDe(usuario: string, mazmorra: string) {
+    const r = await rest(`ranking?mazmorra=eq.${mazmorra}&usuario=eq.${encodeURIComponent(usuario)}&select=id,total&order=total.desc&limit=1`);
+    if (!r.ok) throw new Error(`mejor ${r.status}`);
+    return (await r.json())[0] ?? null;
+  },
+  async partidasDe(usuario: string) {
+    const r = await rest(`partidas?usuario=eq.${encodeURIComponent(usuario)}&terminada=eq.true&order=actualizado.desc&limit=200&select=mazmorra,estado,actualizado`);
+    if (!r.ok) throw new Error(`partidas ${r.status}`);
+    return await r.json();
+  },
+  async duelosDe(usuario: string) {
+    const u = encodeURIComponent(usuario);
+    const r = await rest(`duelos?or=(usuario_a.eq.${u},usuario_b.eq.${u})&fase=eq.terminado&order=actualizado.desc&limit=200&select=usuario_a,nombre_a,nombre_b,ganador,actualizado`);
+    if (!r.ok) throw new Error(`duelos ${r.status}`);
+    return await r.json();
+  },
+  async sinCuentaDe(nombre: string, mazmorra: string) {
     const patron = nombre.replace(/[\\*%_]/g, (c) => `\\${c}`); // escapa los comodines de ilike
-    const r = await rest(`ranking?mazmorra=eq.${mazmorra}&nombre=ilike.${encodeURIComponent(patron)}&select=id,total&order=total.desc&limit=1`);
+    const r = await rest(`ranking?mazmorra=eq.${mazmorra}&usuario=is.null&nombre=ilike.${encodeURIComponent(patron)}&select=id,total&order=total.desc&limit=1`);
     if (!r.ok) throw new Error(`mejor ${r.status}`);
     return (await r.json())[0] ?? null;
   },

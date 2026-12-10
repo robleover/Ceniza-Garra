@@ -124,3 +124,9 @@ h1, h2, h3 { font-family: "New Rocker", Georgia, serif; font-weight: normal; let
 /* Qué se pierde al jugar sin cuenta */
 #aviso-invitado { width: min(360px, 90vw); margin: -10px 0 0; padding: 8px 12px; font-size: .88rem; line-height: 1.4; background: rgba(8, 6, 5, .72); border-left: 3px solid #ff6a5c; text-align: left; }
 #aviso-invitado[hidden] { display: none; }
+
+/* Mi perfil */
+#perfil { width: min(760px, 96vw); height: min(85vh, 760px); padding: 0; background: var(--papel); color: var(--tinta); border: 5px solid var(--oro); }
+#perfil[open] { display: flex; flex-direction: column; }
+#perfil::backdrop { background: rgba(8, 6, 10, .82); }
+#perfil .ayuda-texto { overflow: auto; }

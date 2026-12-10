@@ -83,10 +83,15 @@ export function crearManejador({ Mazmorra, HEROES, almacen, semilla, ahora = Dat
     if (termino && fila.usuario && ahora() - Date.parse(fila.creado) >= MIN_MS_PARA_RANKING) {
       try {
         const filaRanking = {
-          mazmorra: fila.mazmorra, nombre: fila.nombre, total: puntaje.total, gano: e.fase === 'victoria',
+          usuario: fila.usuario, mazmorra: fila.mazmorra, nombre: fila.nombre, total: puntaje.total, gano: e.fase === 'victoria',
           evento: e.evento, heroes: e.heroes.map((h) => h.id), logros: puntaje.logros.map((l) => l.nombre),
         };
-        const previo = await almacen.mejorDe(fila.nombre, fila.mazmorra);
+        // Una fila por cuenta y mazmorra. Una fila antigua sin cuenta con el mismo nombre solo la toma quien la supera.
+        let previo = await almacen.mejorDe(fila.usuario, fila.mazmorra);
+        if (!previo) {
+          const antigua = await almacen.sinCuentaDe(fila.nombre, fila.mazmorra);
+          if (antigua && puntaje.total > antigua.total) previo = antigua;
+        }
         if (!previo) idRanking = await almacen.registrarPuntaje(filaRanking);
         else {
           idRanking = previo.id;
@@ -141,6 +146,28 @@ export function crearManejador({ Mazmorra, HEROES, almacen, semilla, ahora = Dat
     return { estado: 200, cuerpo: { id: fila.id } };
   }
 
+  // Historial y récords de la cuenta: partidas terminadas y duelos.
+  async function perfil(cuerpo) {
+    const usuario = await quien(cuerpo);
+    if (!usuario) return error(401, 'Tu sesión venció. Vuelve a ingresar.');
+    const partidas = (await almacen.partidasDe(usuario))
+      .filter((f) => ['victoria', 'derrota'].includes(f.estado.fase))
+      .map((f) => {
+        const e = Mazmorra.importar(f.estado);
+        return { fecha: f.actualizado, mazmorra: f.mazmorra, gano: e.fase === 'victoria', evento: e.evento, total: Mazmorra.puntaje(e).total, heroes: e.heroes.map((h) => h.id) };
+      });
+    const mazmorras = MAZMORRAS_VALIDAS.map((id) => {
+      const suyas = partidas.filter((p) => p.mazmorra === id);
+      return { id, jugadas: suyas.length, victorias: suyas.filter((p) => p.gano).length, mejor: Math.max(0, ...suyas.map((p) => p.total)) };
+    });
+    const duelos = (await almacen.duelosDe(usuario)).map((d) => {
+      const lado = d.usuario_a === usuario ? 'a' : 'b';
+      return { fecha: d.actualizado, rival: lado === 'a' ? d.nombre_b : d.nombre_a, gano: d.ganador === lado };
+    });
+    const ganados = duelos.filter((d) => d.gano).length;
+    return { estado: 200, cuerpo: { mazmorras, historial: partidas.slice(0, 10), duelos: { ganados, perdidos: duelos.length - ganados, ultimos: duelos.slice(0, 10) } } };
+  }
+
   return async function manejar(cuerpo, ip) {
     if (!cuerpo || typeof cuerpo !== 'object') return error(400, 'Petición inválida.');
     if (cuerpo.accion === 'iniciar') return iniciar(cuerpo, ip);
@@ -149,6 +176,7 @@ export function crearManejador({ Mazmorra, HEROES, almacen, semilla, ahora = Dat
     if (cuerpo.accion === 'guardar') return guardar(cuerpo);
     if (cuerpo.accion === 'mia') return mia(cuerpo);
     if (cuerpo.accion === 'abandonar') return abandonar(cuerpo);
+    if (cuerpo.accion === 'perfil') return perfil(cuerpo);
     return error(400, 'Acción desconocida.');
   };
 }

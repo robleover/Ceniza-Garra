@@ -34,9 +34,10 @@ async function preparar() {
   const reloj = crearReloj();
   const almacen = almacenFalso(reloj);
   let semilla = 100;
-  const m = crearManejadorDuelo({ Duelo, HEROES, almacen, semilla: () => ++semilla, token: () => randomUUID(), ahora: reloj.ahora, usuarioDe: async (t) => (t === 'cuenta' ? 'u1' : null) });
+  const m = crearManejadorDuelo({ Duelo, HEROES, almacen, semilla: () => ++semilla, token: () => randomUUID(), ahora: reloj.ahora, usuarioDe: async (t) => (t.startsWith('cuenta') ? `u-${t}` : null) });
   // Quien juega en las pruebas tiene cuenta, salvo que la prueba mande otra "sesion".
-  const manejar = async (cuerpo, ip = 'ip') => { reloj.avanzar(1000); return m({ sesion: 'cuenta', ...cuerpo }, ip); };
+  // Crear usa una cuenta y unirse otra: nadie juega contra sí mismo.
+  const manejar = async (cuerpo, ip = 'ip') => { reloj.avanzar(1000); return m({ sesion: cuerpo.accion === 'duelo-unirse' ? 'cuenta-b' : 'cuenta-a', ...cuerpo }, ip); };
   return { manejar, almacen, reloj, Duelo };
 }
 
@@ -197,4 +198,15 @@ test('un invitado no puede crear ni entrar a una sala', async () => {
     assert.strictEqual((await ctx.manejar({ accion: 'duelo-unirse', id: a.id, nombre: 'Intruso', sesion })).estado, 401);
   }
   assert.strictEqual(ctx.almacen.filas.size, 1);
+});
+
+test('cada duelo guarda las dos cuentas, sin mostrarlas, y nadie entra a su propia sala', async () => {
+  const ctx = await preparar();
+  const a = (await ctx.manejar({ accion: 'duelo-crear', nombre: 'Ana' })).cuerpo;
+  assert.strictEqual((await ctx.manejar({ accion: 'duelo-unirse', id: a.id, nombre: 'Yo', sesion: 'cuenta-a' })).estado, 409);
+  const b = (await ctx.manejar({ accion: 'duelo-unirse', id: a.id, nombre: 'Beto' })).cuerpo;
+  const fila = ctx.almacen.filas.get(a.id);
+  assert.deepStrictEqual([fila.usuario_a, fila.usuario_b], ['u-cuenta-a', 'u-cuenta-b']);
+  const v = await ctx.manejar({ accion: 'duelo-ver', id: a.id, token: b.token });
+  assert.ok(!JSON.stringify(v.cuerpo).includes('u-cuenta'));
 });

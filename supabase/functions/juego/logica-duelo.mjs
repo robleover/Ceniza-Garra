@@ -23,7 +23,7 @@ function limpiarNombre(texto) {
 
 export function crearManejadorDuelo({ Duelo, HEROES, almacen, semilla, token, ahora = Date.now, usuarioDe = async () => null }) {
   // El PvP es solo para cuentas: crear o entrar a una sala exige una sesión válida. Desde ahí manda el token de la sala.
-  const conCuenta = async (cuerpo) => typeof cuerpo.sesion === 'string' && cuerpo.sesion.length < 4000 && Boolean(await usuarioDe(cuerpo.sesion));
+  const cuentaDe = async (cuerpo) => (typeof cuerpo.sesion === 'string' && cuerpo.sesion.length < 4000 ? usuarioDe(cuerpo.sesion) : null);
   const SIN_CUENTA = 'El Duelo PvP necesita que ingreses con Google.';
   const heroePorId = new Map(HEROES.map((h) => [h.id, h]));
   const iso = (ms) => new Date(ms).toISOString();
@@ -85,25 +85,28 @@ export function crearManejadorDuelo({ Duelo, HEROES, almacen, semilla, token, ah
   }
 
   async function crear(cuerpo, ip) {
-    if (!await conCuenta(cuerpo)) return error(401, SIN_CUENTA);
+    const usuario = await cuentaDe(cuerpo);
+    if (!usuario) return error(401, SIN_CUENTA);
     const nombre = limpiarNombre(cuerpo.nombre);
     if (!nombre) return error(400, 'Falta el nombre.');
     if (await almacen.contarSalasRecientes(ip) >= LIMITE_SALAS_POR_HORA) return error(429, 'Demasiadas salas seguidas. Espera un rato.');
     const t = token();
-    const fila = await almacen.crear({ fase: 'esperando', nombre_a: nombre, token_a: t, ip_a: ip, turno_desde: iso(ahora()), acciones: 0 });
+    const fila = await almacen.crear({ fase: 'esperando', nombre_a: nombre, token_a: t, ip_a: ip, usuario_a: usuario, turno_desde: iso(ahora()), acciones: 0 });
     return { estado: 200, cuerpo: { id: fila.id, token: t, lado: 'a' } };
   }
 
   async function unirse(cuerpo, ip) {
-    if (!await conCuenta(cuerpo)) return error(401, SIN_CUENTA);
+    const usuario = await cuentaDe(cuerpo);
+    if (!usuario) return error(401, SIN_CUENTA);
     const nombre = limpiarNombre(cuerpo.nombre);
     if (!nombre) return error(400, 'Falta el nombre.');
     const fila = await cargar(cuerpo.id);
     if (!fila) return error(404, 'No existe esa sala.');
     if (fila.fase !== 'esperando') return error(409, 'Esa sala ya no está disponible.');
+    if (fila.usuario_a === usuario) return error(409, 'No puedes unirte a tu propia sala.');
     if (await almacen.contarSalasRecientes(ip) >= LIMITE_SALAS_POR_HORA) return error(429, 'Demasiadas salas seguidas. Espera un rato.');
     const t = token();
-    const ok = await almacen.actualizar(fila.id, fila.version, { fase: 'eligiendo', nombre_b: nombre, token_b: t, ip_b: ip, turno_desde: iso(ahora()), actualizado: iso(ahora()) });
+    const ok = await almacen.actualizar(fila.id, fila.version, { fase: 'eligiendo', nombre_b: nombre, token_b: t, ip_b: ip, usuario_b: usuario, turno_desde: iso(ahora()), actualizado: iso(ahora()) });
     if (!ok) return error(409, 'Alguien más entró primero.');
     return { estado: 200, cuerpo: { id: fila.id, token: t, lado: 'b' } };
   }

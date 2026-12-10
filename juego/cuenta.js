@@ -116,6 +116,7 @@ function pintarCuenta(aviso) {
     const quien = crear('span', 'quien', `Ingresaste como ${u.nombre}`);
     quien.title = u.correo || '';
     piezas.push(quien);
+    piezas.push(enlace('👤 Mi perfil', () => abrirPerfil()));
     if (oculto) piezas.push(enlace('Cambiar nombre', () => { cambiandoNombre = true; pintarCuenta(); $('nombre').focus(); }));
     piezas.push(enlace('Cerrar sesión', (ev) => cerrarSesionYSalir(ev.currentTarget)));
   } else {

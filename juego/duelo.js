@@ -536,6 +536,8 @@ botonSalir.onclick = () => cerrarSesionYSalir(botonSalir);
 function colocarBotonSalir() {
   const destinos = { 'pantalla-heroes': 'botones-guia', 'pantalla-mazmorra': 'barra-mazmorra', 'pantalla-listo': 'pantalla-listo', 'pantalla-duelo': 'pantalla-duelo' };
   const visible = Object.keys(destinos).find((id) => !$(id).hidden);
+  if (visible !== 'pantalla-heroes' || !Cuenta.usuario()) botonPerfil.remove();
+  else if (!botonPerfil.isConnected) $('botones-guia').append(botonPerfil);
   if (!visible || !Cuenta.usuario()) { botonSalir.remove(); return; }
   if (botonSalir.parentElement !== $(destinos[visible])) $(destinos[visible]).append(botonSalir);
 }
