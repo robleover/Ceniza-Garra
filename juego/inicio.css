@@ -115,11 +115,10 @@ h1, h2, h3 { font-family: "New Rocker", Georgia, serif; font-weight: normal; let
 #cuenta .aviso { flex-basis: 100%; color: #ff9d8a; }
 @media (prefers-reduced-motion: reduce) { #cuenta .google { transition: none; } }
 
-/* Cerrar sesión desde dentro del juego */
-#salir-cuenta { background: transparent; color: var(--papel); border: 2px solid var(--oro); padding: 4px 12px; font-size: .9rem; }
+/* Menú de opciones: volver al inicio, perfil y sesión */
 #abandonar-partida { background: transparent; color: var(--papel); border: 2px solid #ff6a5c; padding: 4px 12px; font-size: .9rem; }
-#botones-guia #salir-cuenta { color: var(--tinta); background: var(--papel); }
-#pantalla-listo > #salir-cuenta, #pantalla-duelo > #salir-cuenta { position: fixed; top: 8px; left: 8px; z-index: 5; }
+#opciones .menu { background: var(--oro); color: var(--tinta); border: 2px solid var(--tinta); padding: 6px 10px; font-weight: bold; font-size: .95rem; }
+#opciones .menu[hidden] { display: none; }
 
 /* Qué se pierde al jugar sin cuenta */
 #aviso-invitado { width: min(360px, 90vw); margin: -10px 0 0; padding: 8px 12px; font-size: .88rem; line-height: 1.4; background: rgba(8, 6, 5, .72); border-left: 3px solid #ff6a5c; text-align: left; }
@@ -130,3 +129,4 @@ h1, h2, h3 { font-family: "New Rocker", Georgia, serif; font-weight: normal; let
 #perfil[open] { display: flex; flex-direction: column; }
 #perfil::backdrop { background: rgba(8, 6, 10, .82); }
 #perfil .ayuda-texto { overflow: auto; }
+#opciones summary { color: var(--tinta); min-width: 1.4em; text-align: center; }

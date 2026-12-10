@@ -1,7 +1,10 @@
 // "Mi perfil": récords, historial y duelos de la cuenta. Los calcula el servidor.
 const botonPerfil = crear('button', '', '👤 Mi perfil');
 botonPerfil.type = 'button';
-botonPerfil.onclick = () => abrirPerfil();
+botonPerfil.onclick = () => {
+  if (Cuenta.usuario()) abrirPerfil();
+  else if (window.confirm('Tu perfil necesita una cuenta. ¿Ingresar con Google?')) Cuenta.entrar().catch(avisarError);
+};
 
 const NOMBRE_MAZMORRA = { minotauro: 'El laberinto del Minotauro', atlantida: 'Atlántida' };
 
