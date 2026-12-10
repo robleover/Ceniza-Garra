@@ -14,3 +14,10 @@
 - Constantes: `AJUSTES` en `coleccion-vida.js` (motas por rareza 3–10, variación 0,3).
 - Interruptor: "Animaciones" en ⚙ (`body.quieto`). Fuera de la vista se pausan.
 - Revertir: apagar el interruptor, o quitar `Vida.animar` en `tarjetaPieza` (dejando `img`).
+
+## 2026-12-10 · Auras de héroes en el selector
+- Archivos: `juego/heroes-aura.js` y `juego/heroes-aura.css` (nuevos), `juego/inicio.js`, `juego/index.html`.
+- Brillos, partículas y líneas de luz sobre armas y manos de los 8 héroes; más intensos al pasar el cursor o elegirlos.
+- Constantes: `HEROES_AURA` en `heroes-aura.js` (posición, tamaño, color y cantidad de cada punto).
+- Interruptor: "Animaciones" en ⚙ (queda un brillo suave y quieto).
+- Revertir: en `crearCartas`, usar `retrato(h)` sin `AuraHeroe.vestir`.

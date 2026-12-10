@@ -128,7 +128,7 @@ function crearCartas() {
     const carta = crear('button', 'carta');
     carta.dataset.id = h.id;
     carta.style.setProperty('--color', h.color);
-    carta.append(retrato(h), crear('strong', '', h.nombre), crear('small', '', h.clase));
+    carta.append(AuraHeroe.vestir(retrato(h), h.id), crear('strong', '', h.nombre), crear('small', '', h.clase));
     carta.onmouseenter = () => describir(h);
     carta.onfocus = () => describir(h);
     carta.onclick = () => {

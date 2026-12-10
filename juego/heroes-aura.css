@@ -1,0 +1,39 @@
+/* Auras de los héroes del selector (heroes-aura.js). El lienzo copia la proporción del dibujo. */
+.carta .figura { flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; container-type: size; }
+.carta .lienzo { position: relative; flex: none; width: min(100cqw * var(--ensanche), 100cqh * var(--proporcion)); aspect-ratio: var(--proporcion); container-type: size; }
+.carta .figura .lienzo img { display: block; width: 100%; height: 100%; max-width: none; object-fit: contain; }
+.carta .foco, .carta .trazo { position: absolute; pointer-events: none; --fuerza: .75; }
+.carta:hover .foco, .carta:hover .trazo, .carta:focus-visible .foco, .carta:focus-visible .trazo, .carta.elegida .foco, .carta.elegida .trazo { --fuerza: 1; }
+
+/* Brillo en un punto: mano, arma u ojo. */
+.carta .foco { width: var(--tam); height: var(--tam); translate: -50% -50%; }
+.carta .foco b { position: absolute; inset: -25%; border-radius: 50%; background: radial-gradient(closest-side, var(--tono), transparent); opacity: calc(var(--fuerza) * .55); animation: h-late 2.2s ease-in-out var(--fase) infinite; }
+
+/* Partículas. --x, --y y --lado van en fracciones del tamaño del brillo. */
+.carta .foco i { position: absolute; left: calc(50% + var(--x) * 100%); top: calc(50% + var(--y) * 100%); width: 1.5cqh; height: 1.5cqh; border-radius: 50%; background: var(--tono);
+  box-shadow: 0 0 1.2cqh var(--tono); opacity: 0; animation: h-sube var(--dura) ease-out var(--espera) infinite; }
+.carta .motas-heroe-llamas i { width: 2.2cqh; height: 4.4cqh; border-radius: 50% 50% 50% 50% / 70% 70% 30% 30%; filter: blur(.35cqh); }
+.carta .motas-heroe-brasas i { width: 1.2cqh; height: 1.2cqh; }
+.carta .motas-heroe-humo i { width: 4cqh; height: 4cqh; box-shadow: none; filter: blur(1.2cqh); }
+.carta .motas-heroe-destellos i { width: 3cqh; height: 3cqh; border-radius: 0; box-shadow: none; background: #fff6c8; filter: drop-shadow(0 0 .5cqh var(--tono)) drop-shadow(0 0 .3cqh var(--tono));
+  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); animation-name: h-titila; }
+.carta .motas-heroe-chispas i { width: .6cqh; height: 3cqh; border-radius: 0; animation-name: h-chispa; animation-timing-function: linear; }
+
+/* Líneas de luz: filo de un arma o láser. */
+.carta .trazo { transform-origin: 0 50%; translate: 0 -50%; border-radius: 99px; overflow: hidden; }
+.carta .trazo.filo { background: linear-gradient(90deg, transparent, var(--tono) 20% 80%, transparent); filter: blur(.5cqh); opacity: calc(var(--fuerza) * .6); animation: h-filo 2.6s ease-in-out var(--fase) infinite; }
+.carta .trazo.filo::after { content: ""; position: absolute; top: 0; bottom: 0; width: 28%; background: linear-gradient(90deg, transparent, #fff, transparent); animation: h-recorre 2.6s ease-in var(--fase) infinite; }
+.carta .trazo.laser { background: var(--tono); box-shadow: 0 0 1cqh var(--tono); overflow: visible; opacity: var(--fuerza); animation: h-laser 1.4s steps(1) var(--fase) infinite; }
+
+@keyframes h-late { 50% { opacity: var(--fuerza); transform: scale(1.22); } }
+@keyframes h-sube { 0% { opacity: 0; transform: translate(0, 0) scale(.5); } 25% { opacity: var(--fuerza); } 100% { opacity: 0; transform: translate(calc(var(--lado) * var(--tam)), calc(var(--tam) * -1.1)) scale(1.05); } }
+@keyframes h-titila { 0%, 45%, 100% { opacity: 0; transform: scale(0) rotate(0); } 72% { opacity: var(--fuerza); transform: scale(1.2) rotate(70deg); } }
+@keyframes h-chispa { 0% { opacity: 0; transform: translate(0, 0) rotate(calc(var(--lado) * 220deg)); } 15% { opacity: var(--fuerza); }
+  60%, 100% { opacity: 0; transform: translate(calc(var(--lado) * var(--tam) * 1.8), calc(var(--y) * var(--tam) * 1.8)) rotate(calc(var(--lado) * 220deg)); } }
+@keyframes h-filo { 50% { opacity: var(--fuerza); } }
+@keyframes h-recorre { 0%, 30% { left: -30%; } 80%, 100% { left: 105%; } }
+@keyframes h-laser { 0% { opacity: var(--fuerza); } 42% { opacity: .35; } 48% { opacity: var(--fuerza); } 70% { opacity: .5; } 74% { opacity: var(--fuerza); } }
+
+/* Con "Animaciones" apagado queda solo un brillo suave y quieto. */
+body.quieto .carta .foco *, body.quieto .carta .trazo, body.quieto .carta .trazo::after { animation: none !important; }
+body.quieto .carta .foco i, body.quieto .carta .trazo::after { display: none; }
