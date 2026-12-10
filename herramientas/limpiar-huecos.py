@@ -28,7 +28,78 @@ HUECOS = {
     'minotauro/minotauro.png': [(109, 358), (315, 334), (258, 514), (275, 122), (18, 423), (143, 499)],
     'atlantida/rey-triton.png': [(140, 352), (330, 329), (103, 589), (274, 534), (322, 609), (70, 116), (53, 193),
                                  (82, 187), (305, 115), (80, 126), (134, 438), (357, 536)],
+    'minotauro/esqueleto.png': [(191, 294), (317, 504), (197, 446), (99, 468), (260, 110), (308, 484), (211, 275), (325, 492),
+                                (281, 132), (356, 235), (191, 322), (210, 262), (188, 146), (170, 312), (217, 302), (337, 495),
+                                (342, 504), (335, 489)],
+    'minotauro/arana.png': [(185, 196), (160, 245), (260, 123), (233, 185), (426, 239), (352, 322)],
+    'minotauro/sectario.png': [(80, 129), (48, 165), (380, 414), (196, 364)],
+    'minotauro/golem.png': [(356, 436)],
+    'minotauro/goblin.png': [(230, 483), (325, 76)],
+    'minotauro/jefe-goblin.png': [(141, 387), (219, 57), (459, 496), (202, 53)],
+    'minotauro/chaman-goblin.png': [(59, 186), (107, 143), (113, 111), (97, 157), (76, 239)],
+    'minotauro/sepulturero.png': [(385, 287), (107, 496), (308, 89), (191, 290)],
+    'minotauro/madre-arana.png': [(168, 246), (434, 339), (422, 354), (150, 304), (488, 328), (213, 185), (77, 382), (439, 368),
+                                  (456, 366), (404, 354), (498, 301), (78, 269), (334, 390), (482, 310)],
+    'minotauro/arpia.png': [(325, 357), (98, 251), (78, 233), (212, 220), (358, 369)],
+    'atlantida/triton.png': [(392, 289), (209, 294), (382, 317), (102, 413), (128, 424), (115, 437)],
+    'atlantida/naga.png': [(285, 407), (273, 612), (81, 579), (286, 521), (318, 157), (161, 148), (272, 263), (305, 121)],
+    'atlantida/medusa.png': [(333, 480), (131, 395), (386, 257), (402, 374), (340, 293), (206, 424), (367, 341), (109, 298),
+                             (339, 252), (232, 499), (226, 367), (229, 449), (292, 543), (302, 449), (321, 204), (322, 226),
+                             (119, 316), (288, 257), (345, 227), (187, 396), (160, 594), (152, 307), (176, 313), (333, 184),
+                             (366, 450), (158, 286), (308, 426), (314, 446), (151, 270), (165, 332), (199, 527), (80, 591),
+                             (138, 266)],
+    'atlantida/cangrejo.png': [(277, 381), (118, 336), (174, 306), (149, 315), (461, 270)],
+    'atlantida/sirena.png': [(276, 294), (187, 604), (157, 665), (216, 467), (275, 179), (276, 111), (77, 139), (76, 162),
+                             (160, 33), (251, 79), (195, 482), (254, 247), (283, 167), (351, 387), (300, 674), (93, 183),
+                             (280, 588), (260, 89)],
+    'atlantida/anguila.png': [(187, 67), (401, 56), (406, 454), (145, 103), (461, 406), (452, 104), (87, 500), (226, 306),
+                              (91, 559), (201, 540), (410, 26), (262, 366), (490, 169), (366, 284), (357, 257)],
+    'atlantida/rastreador.png': [(325, 408)],
+    'atlantida/pulpo.png': [(417, 456), (462, 328), (196, 443), (260, 437), (318, 493), (327, 554), (74, 533), (39, 368),
+                            (412, 396), (292, 559), (65, 459), (194, 563), (396, 237), (443, 220), (217, 551), (182, 399),
+                            (267, 663), (339, 622), (73, 423), (294, 502), (303, 623), (230, 611), (254, 512), (480, 180),
+                            (252, 648), (336, 414), (379, 389)],
+    'atlantida/pez-linterna.png': [(134, 39), (307, 123), (79, 61), (226, 439), (412, 111)],
+    'atlantida/tiburon.png': [(424, 556), (470, 190), (508, 266), (520, 329), (361, 487)],
 }
+
+# Resplandores y telarañas dibujados sobre blanco (x0, y0, x1, y1): el blanco se vuelve transparencia y queda solo su color.
+RESPLANDORES = {
+    'minotauro/esqueleto.png': [(0, 0, 600, 700)],
+    'atlantida/pez-linterna.png': [(0, 90, 140, 250)],
+    'atlantida/triton.png': [(0, 420, 120, 570)],
+    'atlantida/medusa.png': [(0, 375, 55, 470), (0, 475, 80, 575), (330, 545, 425, 640), (390, 180, 468, 280)],
+}
+PALIDO = 190
+
+
+def aclarar(ruta, cajas):
+    imagen = Image.open(ruta).convert('RGBA')
+    ancho, alto = imagen.size
+    px = imagen.load()
+    total = 0
+    for x0, y0, x1, y1 in cajas:
+        caja = [(x, y) for x in range(max(0, x0), min(ancho, x1)) for y in range(max(0, y0), min(alto, y1))]
+        # Solo lo pálido que toca el exterior: los brillos encerrados por el dibujo no se tocan.
+        palidos = {p for p in caja if px[p][3] == 255 and min(px[p][:3]) >= PALIDO}
+        borde = [p for p in caja if 0 < px[p][3] < 255 and min(px[p][:3]) >= PALIDO]  # el filo claro del recorte
+        cola = deque(p for p in caja if px[p][3] < 255 and min(px[p][:3]) >= PALIDO)
+        halo = set(borde)
+        while cola:
+            x, y = cola.popleft()
+            for v in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                if v in palidos and v not in halo:
+                    halo.add(v)
+                    cola.append(v)
+        for p in halo:
+            r, g, b, opaco = px[p]
+            a = max(1, 255 - min(r, g, b)) / 255
+            color = tuple(max(0, min(255, round((c - 255 * (1 - a)) / a))) for c in (r, g, b))
+            px[p] = color + (round(opaco * min(1, a * 1.6)),)
+        total += len(halo)
+    if total:
+        imagen.save(ruta, optimize=True)
+    return total
 
 
 def limpiar(ruta, semillas):
@@ -68,3 +139,8 @@ for archivo, semillas in HUECOS.items():
     ruta = IMG / archivo
     if ruta.exists():
         print(f'{archivo}: {limpiar(ruta, semillas)} píxeles borrados')
+
+for archivo, cajas in RESPLANDORES.items():
+    ruta = IMG / archivo
+    if ruta.exists():
+        print(f'{archivo}: resplandor aclarado en {aclarar(ruta, cajas)} píxeles')
