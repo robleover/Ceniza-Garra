@@ -488,3 +488,9 @@ $('ver-duelo').onclick = abrirDuelo;
 // Guía "Cómo jugar PvP".
 $('cerrar-ayuda-duelo').onclick = () => $('ayuda-duelo').close();
 $('ayuda-duelo').onclick = (e) => { if (e.target === $('ayuda-duelo')) $('ayuda-duelo').close(); };
+
+// Al recargar la página: si había una partida o un duelo en curso, se vuelve a él en vez de ir al inicio.
+(async () => {
+  if (await retomarPartida()) return;
+  if (leerSalaGuardada() && $('nombre').value.trim()) abrirDuelo();
+})();

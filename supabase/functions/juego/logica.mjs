@@ -95,10 +95,20 @@ export function crearManejador({ Mazmorra, HEROES, almacen, semilla, ahora = Dat
     return { estado: 200, cuerpo: { id: fila.id, estado: Mazmorra.exportar(e, true), puntaje, idRanking } };
   }
 
+  // Devuelve el estado actual de una partida en curso (para retomarla al recargar la página). Solo lee.
+  async function ver(cuerpo) {
+    if (typeof cuerpo.id !== 'string' || !ID_VALIDO.test(cuerpo.id)) return error(400, 'Partida inválida.');
+    const fila = await almacen.leer(cuerpo.id);
+    if (!fila) return error(404, 'No existe esa partida.');
+    if (fila.terminada) return error(409, 'La partida ya terminó.');
+    return { estado: 200, cuerpo: { id: fila.id, estado: Mazmorra.exportar(Mazmorra.importar(fila.estado), true) } };
+  }
+
   return async function manejar(cuerpo, ip) {
     if (!cuerpo || typeof cuerpo !== 'object') return error(400, 'Petición inválida.');
     if (cuerpo.accion === 'iniciar') return iniciar(cuerpo, ip);
     if (cuerpo.accion === 'jugar') return accion(cuerpo);
+    if (cuerpo.accion === 'ver') return ver(cuerpo);
     return error(400, 'Acción desconocida.');
   };
 }

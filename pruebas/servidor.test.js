@@ -221,3 +221,18 @@ test('cada nombre conserva solo su mejor puntaje y se limitan las partidas termi
   for (let i = ctx.almacen.filas.size; i < 8; i++) await ctx.almacen.crear({ nombre: 'x', mazmorra: 'minotauro', ip: 'ip-llena', terminada: true });
   assert.strictEqual((await ctx.manejar(inicio(), 'ip-llena')).estado, 429);
 });
+
+test('ver devuelve la partida en curso sin el azar, sin modificarla, y rechaza ids falsos o terminadas', async () => {
+  const { manejar, almacen } = await preparar();
+  const r = await manejar(inicio(), '1.1.1.1');
+  const antes = JSON.stringify(almacen.filas.get(r.cuerpo.id));
+  const v = await manejar({ accion: 'ver', id: r.cuerpo.id }, '1.1.1.1');
+  assert.strictEqual(v.estado, 200);
+  assert.strictEqual(v.cuerpo.estado.fase, 'puertas');
+  assert.strictEqual('rng' in v.cuerpo.estado, false);
+  assert.strictEqual(JSON.stringify(almacen.filas.get(r.cuerpo.id)), antes, 'solo lee');
+  assert.strictEqual((await manejar({ accion: 'ver', id: 'no-es-un-id' }, '1.1.1.1')).estado, 400);
+  assert.strictEqual((await manejar({ accion: 'ver', id: '00000000-0000-4000-8000-000000000000' }, '1.1.1.1')).estado, 404);
+  almacen.filas.get(r.cuerpo.id).terminada = true;
+  assert.strictEqual((await manejar({ accion: 'ver', id: r.cuerpo.id }, '1.1.1.1')).estado, 409);
+});

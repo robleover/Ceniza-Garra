@@ -29,6 +29,7 @@ function adoptar(datos) {
   partida = Mazmorra.importar(datos.estado);
   partida.pausas = true;
   if (datos.idRanking) idRanking = datos.idRanking;
+  if (['victoria', 'derrota'].includes(partida.fase)) olvidarPartida();
 }
 
 function avisarError(err) {
@@ -127,6 +128,40 @@ async function iniciarMazmorra(heroes, mazmorra = 'minotauro') {
   fallosRival = 0;
   idRanking = null;
   sesion = datos.id;
+  guardarPartida(heroes.map((h) => h.id), mazmorra);
+  entrarEnPartida(datos);
+}
+
+// ---- Partida guardada, para seguir luchando si se recarga la página ---------------------------------------
+const CLAVE_PARTIDA = 'ceniza-garra:partida';
+function guardarPartida(heroes, mazmorra) {
+  try { localStorage.setItem(CLAVE_PARTIDA, JSON.stringify({ id: sesion, nombre: jugador, mazmorra, heroes })); } catch { /* sin almacenamiento */ }
+}
+function olvidarPartida() { try { localStorage.removeItem(CLAVE_PARTIDA); } catch { /* sin almacenamiento */ } }
+
+// Pide al servidor la partida guardada y vuelve a la pantalla de combate. Devuelve true si la retomó.
+async function retomarPartida() {
+  let guardada;
+  try { guardada = JSON.parse(localStorage.getItem(CLAVE_PARTIDA)); } catch { guardada = null; }
+  if (!guardada || !guardada.id || !Array.isArray(guardada.heroes)) return false;
+  try {
+    const datos = await servidor({ accion: 'ver', id: guardada.id });
+    jugador = guardada.nombre;
+    $('nombre').value = jugador;
+    elegidos.splice(0, elegidos.length, ...guardada.heroes.map((id) => HEROES.find((h) => h.id === id)).filter(Boolean));
+    sesion = datos.id;
+    idRanking = null;
+    rivalAnunciado = null;
+    fallosRival = 0;
+    entrarEnPartida(datos);
+    return true;
+  } catch (err) {
+    if (!/fetch|network|tard|abort/i.test(err.message + err.name)) olvidarPartida(); // ya no existe o ya terminó
+    return false;
+  }
+}
+
+function entrarEnPartida(datos) {
   adoptar(datos);
   cargarFondos(partida.mazmorra);
   Sonido.lugar(partida.mazmorra.id);
