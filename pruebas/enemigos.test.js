@@ -115,3 +115,32 @@ test('los seis enemigos nuevos tienen dibujo y aparecen en alguna táctica', () 
     }
   }
 });
+
+test('quienes invocan atacan y llaman a los suyos en el mismo turno, diciendo el nombre de la habilidad', () => {
+  for (const [tipo, turnos, habilidad] of [['sepulturero', 0, 'Fosa abierta'], ['jefe-goblin', 0, 'Silbido del clan'], ['madre-arana', 2, 'Saco de huevos']]) {
+    const e = combate([enemigo(tipo, 'invocador', { turnos })], 0.5);
+    const vida = () => e.heroes.reduce((n, h) => n + h.vida, 0);
+    const antes = vida();
+    M.turnoRival(e);
+    assert.ok(vida() < antes, `${tipo} ataca`);
+    assert.strictEqual(e.enemigos.length, 2, `${tipo} invoca`);
+    assert.ok(e.registro.some((t) => t.includes(`usa ${habilidad}`)), `${tipo} nombra su habilidad`);
+  }
+});
+
+test('curas, redoble, bramido y marea se activan solos y el enemigo igual ataca', () => {
+  const casos = [
+    ['sectario', 0, 'Plegaria al toro'], ['sacerdotisa', 0, 'Tinta sagrada'], ['tamborilero', 0, 'Redoble de guerra'],
+    ['minotauro', 3, 'Bramido'], ['rey-triton', 3, 'Marea alta'],
+  ];
+  for (const [tipo, turnos, habilidad] of casos) {
+    const jefe = ['minotauro', 'rey-triton'].includes(tipo) ? { jefe: true, especial: 0 } : {};
+    const usa = enemigo(tipo, 'uno', { turnos, ...jefe });
+    const e = combate([usa, enemigo('golem', 'otro', { vida: 30 })], 0.5);
+    const vida = () => e.heroes.reduce((n, h) => n + h.vida, 0);
+    const antes = vida();
+    M.turnoRival(e);
+    assert.ok(e.registro.some((t) => t.includes(habilidad)), `${tipo} usa ${habilidad}`);
+    assert.ok(vida() < antes, `${tipo} además ataca`);
+  }
+});

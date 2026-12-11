@@ -2,7 +2,7 @@
 // guarda la partida y, al terminar, calcula y registra el puntaje. No depende de Deno: se prueba con Node.
 //
 // "almacen" es quien guarda: crear(fila), leer(id), actualizar(id, versionAnterior, cambios), contarRecientes(ip),
-// contarTerminadasRecientes(ip), mejorDe(nombre, mazmorra), registrarPuntaje(fila) -> id, mejorarPuntaje(id, fila).
+// contarTerminadasRecientes(ip), gano(usuario, mazmorra) -> bool, mejorDe(nombre, mazmorra), registrarPuntaje(fila) -> id, mejorarPuntaje(id, fila).
 
 const LIMITE_PARTIDAS_POR_HORA = 40;
 const LIMITE_TERMINADAS_POR_HORA = 8;
@@ -46,9 +46,13 @@ export function crearManejador({ Mazmorra, HEROES, almacen, semilla, ahora = Dat
     if (await almacen.contarRecientes(ip) >= LIMITE_PARTIDAS_POR_HORA) return error(429, 'Demasiadas partidas seguidas. Espera un rato.');
     if (await almacen.contarTerminadasRecientes(ip) >= LIMITE_TERMINADAS_POR_HORA) return error(429, 'Ya jugaste muchas partidas completas en esta hora. Descansa un rato.');
 
+    const usuario = await quien(cuerpo);
+    if (cuerpo.mazmorra === 'atlantida') {
+      if (!usuario) return error(401, 'Para entrar a Atlántida ingresa con tu cuenta.');
+      if (!await almacen.gano(usuario, 'minotauro')) return error(403, 'Atlántida se abre cuando superes el laberinto del Minotauro.');
+    }
     const e = Mazmorra.crearPartida(ids.map((id) => heroePorId.get(id)), semilla(), cuerpo.mazmorra);
     e.pausas = true;
-    const usuario = await quien(cuerpo);
     const fila = await almacen.crear({ nombre, mazmorra: cuerpo.mazmorra, ip, estado: Mazmorra.exportar(e), acciones: 0, terminada: false, ...(usuario ? { usuario } : {}) });
     const nuevas = coleccion && usuario ? await premiar([() => coleccion.fundador(usuario)]) : [];
     return { estado: 200, cuerpo: { id: fila.id, estado: Mazmorra.exportar(e, true), nuevas } };
@@ -197,6 +201,13 @@ export function crearManejador({ Mazmorra, HEROES, almacen, semilla, ahora = Dat
     return { estado: 200, cuerpo: { mazmorras, historial: partidas.slice(0, 10), duelos: { ganados, perdidos: duelos.length - ganados, ultimos: duelos.slice(0, 10) } } };
   }
 
+  // Qué mazmorras tiene abiertas la cuenta. Atlántida pide haber ganado antes el laberinto.
+  async function accesos(cuerpo) {
+    const usuario = await quien(cuerpo);
+    if (!usuario) return error(401, 'Tu sesión venció. Vuelve a ingresar.');
+    return { estado: 200, cuerpo: { atlantida: await almacen.gano(usuario, 'minotauro') } };
+  }
+
   // Las piezas y las bajas acumuladas de la cuenta.
   async function galeria(cuerpo) {
     const usuario = await quien(cuerpo);
@@ -220,6 +231,7 @@ export function crearManejador({ Mazmorra, HEROES, almacen, semilla, ahora = Dat
     if (cuerpo.accion === 'mia') return mia(cuerpo);
     if (cuerpo.accion === 'abandonar') return abandonar(cuerpo);
     if (cuerpo.accion === 'perfil') return perfil(cuerpo);
+    if (cuerpo.accion === 'accesos') return accesos(cuerpo);
     if (cuerpo.accion === 'coleccion') return galeria(cuerpo);
     return error(400, 'Acción desconocida.');
   };

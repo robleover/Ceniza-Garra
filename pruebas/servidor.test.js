@@ -30,6 +30,7 @@ function almacenFalso(reloj) {
     async contarTerminadasRecientes(ip) { return [...filas.values()].filter((f) => f.ip === ip && f.terminada).length; },
     async mejorDe(usuario, mazmorra) { return ranking.find((r) => r.mazmorra === mazmorra && r.usuario === usuario) || null; },
     async sinCuentaDe(nombre, mazmorra) { return ranking.find((r) => r.mazmorra === mazmorra && !r.usuario && r.nombre.toLowerCase() === nombre.toLowerCase()) || null; },
+    async gano(usuario, mazmorra) { return [...filas.values()].some((f) => f.usuario === usuario && f.mazmorra === mazmorra && f.terminada && f.estado.fase === 'victoria'); },
     async partidasDe(usuario) { return [...filas.values()].filter((f) => f.usuario === usuario && f.terminada).map((f) => structuredClone(f)).reverse(); },
     async duelosDe(usuario) { return (this.duelos || []).filter((d) => d.usuario_a === usuario || d.usuario_b === usuario); },
     async registrarPuntaje(f) { const fila = { id: ranking.length + 1, ...f }; ranking.push(fila); return fila.id; },
@@ -77,6 +78,25 @@ test('limita las partidas por IP', async () => {
   for (let i = 0; i < 40; i++) assert.strictEqual((await manejar(inicio(), 'spam')).estado, 200);
   assert.strictEqual((await manejar(inicio(), 'spam')).estado, 429);
   assert.strictEqual((await manejar(inicio(), 'otra-ip')).estado, 200);
+});
+
+test('Atlántida solo se abre a la cuenta que ya ganó el laberinto', async () => {
+  const { manejar, almacen } = await preparar();
+  const atlantida = (extra = {}) => manejar(inicio({ mazmorra: 'atlantida', ...extra }), 'atl');
+  const abierta = async (sesion) => (await manejar({ accion: 'accesos', sesion }, 'atl')).cuerpo.atlantida;
+  assert.strictEqual((await atlantida()).estado, 401, 'sin cuenta no entra');
+  assert.strictEqual((await atlantida({ sesion: 'token-ana' })).estado, 403, 'sin victoria no entra');
+  assert.strictEqual(await abierta('token-ana'), false);
+
+  const { cuerpo } = await manejar(inicio({ sesion: 'token-ana' }), 'atl');
+  Object.assign(almacen.filas.get(cuerpo.id), { terminada: true, estado: { ...almacen.filas.get(cuerpo.id).estado, fase: 'derrota' } });
+  assert.strictEqual(await abierta('token-ana'), false, 'perder no abre');
+
+  almacen.filas.get(cuerpo.id).estado.fase = 'victoria';
+  assert.strictEqual(await abierta('token-ana'), true);
+  assert.strictEqual((await atlantida({ sesion: 'token-ana' })).estado, 200);
+  assert.strictEqual((await atlantida({ sesion: 'token-beto' })).estado, 403, 'la victoria es de cada cuenta');
+  assert.strictEqual((await manejar({ accion: 'accesos' }, 'atl')).estado, 401);
 });
 
 test('rechaza acciones inválidas y ajenas', async () => {

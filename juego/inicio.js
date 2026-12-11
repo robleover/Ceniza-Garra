@@ -29,6 +29,7 @@ function mostrar(pantalla) {
   // Portada: el dragón. Elegir héroes: la taberna. Elegir mazmorra: su tema. Duelo: la música del lobby. La mazmorra pone la suya.
   const fondo = { 'pantalla-nombre': 'portada', 'pantalla-heroes': 'taberna', 'pantalla-listo': 'mapa', 'pantalla-duelo': 'lobby' }[pantalla];
   if (fondo) { Sonido.lugar(fondo); Sonido.ambientar('lobby'); }
+  if (pantalla === 'pantalla-listo') revisarAtlantida();
   ['pantalla-nombre', 'pantalla-heroes', 'pantalla-listo', 'pantalla-duelo', 'pantalla-mazmorra'].forEach((id) => { $(id).hidden = id !== pantalla; });
 }
 
@@ -170,14 +171,37 @@ function elegirMazmorra(id) {
   iniciarMazmorra(elegidos, id);
 }
 $('entrar-minotauro').onclick = () => elegirMazmorra('minotauro');
-// Atlántida sigue cerrada al público: se abre con ?atlantida en la dirección.
-if (ATLANTIDA_ABIERTA) {
+$('entrar-atlantida').onclick = () => elegirMazmorra('atlantida');
+
+// Atlántida se abre para la cuenta que ya ganó el laberinto. El servidor lo vuelve a comprobar al entrar.
+const DESCRIPCION_ATLANTIDA = $('entrar-atlantida').querySelector('small').textContent;
+let atlantidaAbiertaPara = null; // una vez abierta no hace falta volver a preguntar
+
+// Sin motivo queda abierta; con motivo, cerrada y explicando por qué.
+function pintarAtlantida(motivo) {
   const puerta = $('entrar-atlantida');
-  puerta.disabled = false;
-  puerta.classList.remove('proximamente');
-  puerta.removeAttribute('aria-disabled');
-  puerta.querySelector('.sello').remove();
-  puerta.onclick = () => elegirMazmorra('atlantida');
+  puerta.disabled = Boolean(motivo);
+  puerta.classList.toggle('proximamente', Boolean(motivo));
+  puerta.setAttribute('aria-disabled', String(Boolean(motivo)));
+  const sello = puerta.querySelector('.sello');
+  sello.textContent = '🔒 Cerrada';
+  sello.hidden = !motivo;
+  puerta.querySelector('small').textContent = motivo || DESCRIPCION_ATLANTIDA;
+}
+
+async function revisarAtlantida() {
+  if (!ATLANTIDA_ABIERTA) return;
+  const usuario = Cuenta.usuario();
+  if (!usuario) { pintarAtlantida('Ingresa con tu cuenta y supera el laberinto del Minotauro para abrirla.'); return; }
+  if (atlantidaAbiertaPara === usuario.id) { pintarAtlantida(); return; }
+  const cerrada = 'Supera el laberinto del Minotauro una vez para abrirla.';
+  pintarAtlantida(cerrada);
+  try {
+    const { atlantida } = await servidor({ accion: 'accesos', sesion: (await Cuenta.token()) || undefined });
+    if (!atlantida) return;
+    atlantidaAbiertaPara = usuario.id;
+    pintarAtlantida();
+  } catch { pintarAtlantida('No se pudo comprobar tu progreso. Vuelve a esta pantalla para reintentar.'); }
 }
 
 $('ver-tabla').onclick = () => Tabla.ver();

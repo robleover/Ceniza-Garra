@@ -64,6 +64,11 @@ const almacen = {
     if (!r.ok) throw new Error(`mejor ${r.status}`);
     return (await r.json())[0] ?? null;
   },
+  async gano(usuario: string, mazmorra: string) {
+    const r = await rest(`partidas?usuario=eq.${encodeURIComponent(usuario)}&mazmorra=eq.${mazmorra}&terminada=eq.true&estado->>fase=eq.victoria&limit=1&select=id`);
+    if (!r.ok) throw new Error(`gano ${r.status}`);
+    return (await r.json()).length === 1;
+  },
   async partidasDe(usuario: string) {
     const r = await rest(`partidas?usuario=eq.${encodeURIComponent(usuario)}&terminada=eq.true&order=actualizado.desc&limit=200&select=mazmorra,estado,actualizado`);
     if (!r.ok) throw new Error(`partidas ${r.status}`);

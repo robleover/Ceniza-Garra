@@ -41,7 +41,7 @@ body.quieto .lienzo-taberna .luz { animation: none; }
 @keyframes cruzar-destello { 0%, 60% { translate: -180% 0; } 90%, 100% { translate: 520% 0; } }
 
 /* Cerrada al público: sin luces. */
-.entrada.proximamente { animation: none; box-shadow: none; }
+.entrada.proximamente, #pantalla-listo .entrada.proximamente { animation: none; box-shadow: none; }
 .entrada.proximamente .luz, .entrada.proximamente .particulas, .entrada.proximamente .destello-entrada { display: none; }
 
 /* Ajuste "Animaciones" apagado o "reducir movimiento" del sistema: queda el brillo quieto. */

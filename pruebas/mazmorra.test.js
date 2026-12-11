@@ -123,6 +123,8 @@ test('en lo profundo los esqueletos vuelven y las peleas largas traen refuerzos'
   e.azar = () => 0.01; // combate
   M.entrar(e, 0);
   e.azar = azar;
+  // Sin invocadores: ocuparían los cuatro puestos y no quedaría sitio para el esqueleto.
+  e.enemigos = e.enemigos.filter((x) => x.tipo !== 'jefe-goblin');
   const primero = e.enemigos.length;
   const hueso = e.enemigos[0];
   Object.assign(hueso, { tipo: 'esqueleto', vida: 0 });
@@ -462,7 +464,7 @@ test('el especial del jefe se carga al azar y se lanza al llenarse: furia del Mi
   assert.strictEqual(e.enemigos[0].danoMult, 1.2);
   assert.strictEqual(e.enemigos[0].especial, 0, 'la carga se reinicia');
 
-  // En el mismo turno de la furia también ataca, aunque le tocara bramar (cada 4 turnos).
+  // En el mismo turno de la furia también ataca, y si toca bramar (cada 4 turnos) además brama.
   for (const turnos of [0, 2, 3]) {
     e = jefeEn('minotauro', 'minotauro');
     e.azar = () => 0.5;
@@ -471,7 +473,7 @@ test('el especial del jefe se carga al azar y se lanza al llenarse: furia del Mi
     turnosHasta(e);
     assert.strictEqual(e.enemigos[0].danoMult, 1.2);
     assert.ok(e.heroes.reduce((t, h) => t + h.vida, 0) < vidaAntes, `sin golpe con ${turnos} turnos previos`);
-    assert.strictEqual(e.enemigos[0].fuerza, 0, 'no bramó');
+    assert.strictEqual(e.enemigos[0].fuerza, turnos === 3 ? 1 : 0, 'el bramido se suma cada 4 turnos, sin quitarle el golpe');
   }
 
   // Maremoto: cada héroe pierde el 20 % de su vida actual.

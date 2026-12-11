@@ -41,7 +41,7 @@ const module = { exports: {} };
       ataques: [{ nombre: 'Puñalada sucia', desde: [1, 2, 3], alcanza: [1, 2], dmg: [3, 6] }] },
     'jefe-goblin': { nombre: 'Jefe goblin', icono: '👑', vida: 26, defensa: 1, vel: 8, frente: 2.5,
       ataques: [{ nombre: 'Garrote', desde: [1, 2, 3], alcanza: [1, 2], dmg: [5, 9] }] },
-    'chaman-goblin': { nombre: 'Chamán goblin', icono: '🪄', vida: 15, defensa: 0, vel: 6, cura: 7, rezo: 'agita sus amuletos', frente: 4,
+    'chaman-goblin': { nombre: 'Chamán goblin', icono: '🪄', vida: 15, defensa: 0, vel: 6, cura: 7, rezo: 'Rezo de amuletos', frente: 4,
       ataques: [{ nombre: 'Mal de ojo', desde: [1, 2, 3, 4], alcanza: [1, 2, 3, 4], dmg: [2, 4], veneno: [2, 2], clase: 'maldicion' }] },
     sepulturero: { nombre: 'Sepulturero', icono: '⚰', vida: 22, defensa: 1, vel: 3, frente: 3.5,
       ataques: [{ nombre: 'Palazo', desde: [1, 2, 3, 4], alcanza: [1, 2, 3], dmg: [4, 7] }] },
@@ -93,7 +93,7 @@ const module = { exports: {} };
       ataques: [{ nombre: 'Cuchillo corta-tubos', desde: [1, 2, 3], alcanza: [1, 2, 3], dmg: [6, 9], aire: 20 }] },
     morena: { nombre: 'Morena abisal', icono: '🐍', mazmorra: 'atlantida', vida: 23, defensa: 1, vel: 8, frente: 2,
       ataques: [{ nombre: 'Doble mandíbula', desde: [1, 2, 3], alcanza: [1, 2, 3], dmg: [6, 10] }] },
-    sacerdotisa: { nombre: 'Sacerdotisa de la tinta', icono: '🦑', mazmorra: 'atlantida', vida: 20, defensa: 0, vel: 6, cura: 7, rezo: 'derrama su tinta sagrada', frente: 4,
+    sacerdotisa: { nombre: 'Sacerdotisa de la tinta', icono: '🦑', mazmorra: 'atlantida', vida: 20, defensa: 0, vel: 6, cura: 7, rezo: 'Tinta sagrada', frente: 4,
       ataques: [{ nombre: 'Nube de tinta', desde: [1, 2, 3, 4], alcanza: [1, 2, 3, 4], dmg: [3, 5], entinta: 2 }] },
     'rey-triton': { nombre: 'El Rey Tritón', especialNombre: 'Maremoto', icono: '👑', mazmorra: 'atlantida', vida: 190, defensa: 2, vel: 5, jefe: true, frente: 1,
       ataques: [
@@ -381,7 +381,7 @@ const module = { exports: {} };
       e.enemigos.filter((x) => x.tipo === 'esqueleto' && x.vida <= 0 && !x.alzado).forEach((x) => {
         if (vivos(e.enemigos).length >= 4) return;
         Object.assign(x, { vida: Math.ceil(x.max / 2), alzado: true, males: [], aturdido: false, marca: 0, ciego: 0 });
-        anotar(e, `${x.nombre} surge de los huesos.`);
+        anotar(e, `Huesos inquietos: ${x.nombre} vuelve a levantarse.`);
       });
     }
     if (e.ronda >= REFUERZO && (e.ronda - REFUERZO) % 3 === 0 && vivos(e.enemigos).length < Math.min(4, e.heroes.length)) {
@@ -448,7 +448,7 @@ const module = { exports: {} };
       const cuadrilla = elegirCuadrilla(e);
       e.cuadrilla = cuadrilla.nombre;
       cuadrilla.tipos.slice(0, 3).forEach((tipo) => invocar(e, tipo));
-      anotar(e, `El Chamán goblin invoca (${cuadrilla.nombre}): ${e.enemigos.map((x) => x.nombre).join(', ')}.`);
+      anotar(e, `El Chamán goblin usa Llamada de los amuletos (${cuadrilla.nombre}): ${e.enemigos.map((x) => x.nombre).join(', ')}.`);
       e.enemigos.push(chaman);
     }
     e.cola = [];
@@ -747,46 +747,51 @@ const module = { exports: {} };
   function turnoEnemigo(e, en) {
     en.turnos += 1;
     const especial = en.jefe && especialDelJefe(e, en);
-    if (especial === 'maremoto') return;
     if (en.tipo === 'sectario' && vivos(e.enemigos).length === 1 && e.azar() < SACRIFICIO) { sacrificar(e, en); return; }
-    if (en.cura) {
-      const herido = vivos(e.enemigos).find((x) => x.vida < x.max - 5);
-      if (herido && e.azar() < 0.5) {
-        herido.vida = Math.min(herido.max, herido.vida + en.cura);
-        anotar(e, `${en.nombre} ${en.rezo || 'reza al toro'} y cura a ${herido.nombre}.`);
-        // El rezo del sectario además limpia los estados del herido.
-        if (en.tipo === 'sectario' && (herido.males.length || herido.aturdido || herido.ciego || herido.marca)) {
-          Object.assign(herido, { males: [], aturdido: false, ciego: 0, marca: 0 });
-          anotar(e, `${herido.nombre} se limpia de sus estados.`);
-        }
-        return;
+    // El Maremoto es en sí el ataque del turno.
+    if (especial !== 'maremoto') atacarEnTurno(e, en);
+    habilidades(e, en);
+  }
+
+  // Habilidades: se activan solas cuando se cumple su condición y no le quitan el turno al enemigo.
+  function habilidades(e, en) {
+    if (en.vida <= 0) return;
+    const segundo = en.turnos % 2 === 1; // turno por medio, desde el primero
+    // Solo cura a otros: un sanador que se curara a sí mismo podría alargar la pelea sin fin.
+    const herido = en.cura && segundo && vivos(e.enemigos).find((x) => x !== en && x.vida < x.max - 5);
+    if (herido) {
+      herido.vida = Math.min(herido.max, herido.vida + en.cura);
+      anotar(e, `${en.nombre} usa ${en.rezo || 'Plegaria al toro'} y cura a ${herido.nombre}.`);
+      // El rezo del sectario además limpia los estados del herido.
+      if (en.tipo === 'sectario' && (herido.males.length || herido.aturdido || herido.ciego || herido.marca)) {
+        Object.assign(herido, { males: [], aturdido: false, ciego: 0, marca: 0 });
+        anotar(e, `${herido.nombre} se limpia de sus estados.`);
       }
     }
-    // El tamborilero redobla turno por medio mientras tenga a quién enardecer.
-    if (en.tipo === 'tamborilero' && en.turnos % 2 === 1 && (en.ritmo || 0) < SINERGIA.redobleMax && vivos(e.enemigos).length > 1) {
+    // El tamborilero redobla mientras tenga a quién enardecer.
+    if (en.tipo === 'tamborilero' && segundo && (en.ritmo || 0) < SINERGIA.redobleMax && vivos(e.enemigos).length > 1) {
       en.ritmo = (en.ritmo || 0) + SINERGIA.redoble;
-      anotar(e, `${en.nombre} redobla: sus aliados pegan +${en.ritmo} mientras siga en pie.`);
-      return;
+      anotar(e, `${en.nombre} usa Redoble de guerra: sus aliados pegan +${en.ritmo} mientras siga en pie.`);
     }
-    if (habilidadDeEquipo(e, en)) return;
     if (en.tipo === 'rey-triton' && en.turnos % 4 === 0) {
-      anotar(e, 'El Rey Tritón alza su tridente: la marea sube y a todos les falta el aire.');
+      anotar(e, 'El Rey Tritón usa Marea alta: la marea sube y a todos les falta el aire.');
       vivos(e.heroes).forEach((h) => perderCordura(e, h, 20));
-      return;
     }
+    if (en.tipo === 'minotauro' && en.turnos % 4 === 0) {
+      en.fuerza += 1;
+      anotar(e, 'El Minotauro usa Bramido: su furia crece.');
+    }
+    invocarApoyo(e, en);
+  }
+
+  function atacarEnTurno(e, en) {
     if (en.tipo === 'rey-triton' && en.turnos % 3 === 0) {
-      anotar(e, 'El Rey Tritón desata una ola de presión sobre todo el grupo.');
+      anotar(e, 'El Rey Tritón usa Ola de presión sobre todo el grupo.');
       vivos(e.heroes).forEach((h) => golpear(e, en, h, { dmg: [5, 8], aire: 15 }));
       return;
     }
-    // Con la furia recién soltada no se queda bramando: ataca.
-    if (en.tipo === 'minotauro' && especial !== 'furia' && en.turnos % 4 === 0) {
-      en.fuerza += 1;
-      anotar(e, 'El Minotauro brama: su furia crece.');
-      return;
-    }
     if (en.tipo === 'minotauro' && en.turnos % 3 === 0) {
-      anotar(e, 'El Minotauro embiste a todo el grupo y rompe la formación.');
+      anotar(e, 'El Minotauro usa Embestida brutal: golpea a todo el grupo y rompe la formación.');
       const primero = vivos(e.heroes)[0];
       vivos(e.heroes).forEach((h) => golpear(e, en, h, { dmg: [7, 11] }));
       if (primero.vida > 0) {
@@ -868,25 +873,21 @@ const module = { exports: {} };
     return 0;
   }
 
-  // Lo que algunos monstruos hacen por los suyos en vez de atacar.
-  function habilidadDeEquipo(e, en) {
-    if (vivos(e.enemigos).length >= 4) return false;
+  // Los que llaman a los suyos.
+  function invocarApoyo(e, en) {
+    if (en.vida <= 0 || vivos(e.enemigos).length >= 4) return;
     if (en.tipo === 'jefe-goblin' && en.turnos % 3 === 1) {
       invocar(e, 'goblin');
-      anotar(e, `${en.nombre} silba: acude otro goblin.`);
-      return true;
+      anotar(e, `${en.nombre} usa Silbido del clan: acude otro goblin.`);
     }
     if (en.tipo === 'sepulturero' && en.turnos % 2 === 1) {
       invocar(e, 'esqueleto');
-      anotar(e, `${en.nombre} excava y desentierra un esqueleto.`);
-      return true;
+      anotar(e, `${en.nombre} usa Fosa abierta: desentierra un esqueleto.`);
     }
     if (en.tipo === 'madre-arana' && en.turnos % 3 === 0) {
       invocar(e, 'arana');
-      anotar(e, `${en.nombre} rompe un saco de huevos: aparece una cría.`);
-      return true;
+      anotar(e, `${en.nombre} usa Saco de huevos: aparece una cría.`);
     }
-    return false;
   }
 
   // El desafío se acaba si cae quien lo lanzó.
@@ -902,7 +903,7 @@ const module = { exports: {} };
     const cuantos = Math.min(3, Math.max(2, e.heroes.length));
     const llegan = elegir(e.azar, LLAMADOS).slice(0, cuantos).sort((x, y) => ENEMIGOS[x].frente - ENEMIGOS[y].frente)
       .map((tipo) => invocar(e, tipo)).filter(Boolean);
-    anotar(e, `${en.nombre} se sacrifica al toro. De su sangre acuden: ${llegan.map((x) => x.nombre).join(', ')}.`);
+    anotar(e, `${en.nombre} usa Sangre para el toro: se sacrifica y de su sangre acuden: ${llegan.map((x) => x.nombre).join(', ')}.`);
   }
 
   // Si cae el jefe goblin, su tropa entra en pánico.
@@ -911,7 +912,7 @@ const module = { exports: {} };
       jefe.llorado = true;
       const tropa = vivos(e.enemigos).filter((x) => x.goblin);
       tropa.forEach((x) => { x.aturdido = true; });
-      if (tropa.length) anotar(e, 'Sin su jefe, los goblins entran en pánico y pierden el turno.');
+      if (tropa.length) anotar(e, 'Pánico: sin su jefe, los goblins pierden el turno.');
     });
   }
 
@@ -961,17 +962,17 @@ const module = { exports: {} };
     perderCordura(e, objetivo, Math.ceil(dano * CORDURA.porDano));
     cargarSuper(objetivo, Math.ceil(dano * SUPER.porDano), true);
     anotar(e, `${en.nombre}${ataque.nombre ? ` usa ${ataque.nombre} e` : ''} hiere a ${objetivo.nombre}: ${dano}.`);
-    if (corriente) anotar(e, `La corriente del tridente carga el golpe: +${corriente}.`);
-    if (remate) anotar(e, `${en.nombre} remata al envenenado: +${remate}.`);
+    if (corriente) anotar(e, `Corriente del tridente: el golpe va cargado, +${corriente}.`);
+    if (remate) anotar(e, `Remate venenoso: ${en.nombre} remata al envenenado, +${remate}.`);
     if (presa) anotar(e, `Presa fácil: ${objetivo.nombre} no puede esquivar. +${presa}.`);
-    if (luz) anotar(e, `El señuelo delata a ${objetivo.nombre}: +${luz}.`);
-    if (frenesi) anotar(e, `${en.nombre} entra en frenesí al oler la sangre: +${frenesi}.`);
-    if (ejecucion) anotar(e, `${en.nombre} ejecuta al encadenado: +${ejecucion}.`);
-    if (asfixia) anotar(e, `${en.nombre} muerde a quien se ahoga: +${asfixia}.`);
+    if (luz) anotar(e, `Señuelo luminoso: delata a ${objetivo.nombre}, +${luz}.`);
+    if (frenesi) anotar(e, `Sed de sangre: ${en.nombre} entra en frenesí, +${frenesi}.`);
+    if (ejecucion) anotar(e, `Ejecución: ${en.nombre} ejecuta al encadenado, +${ejecucion}.`);
+    if (asfixia) anotar(e, `Olfato de asfixia: ${en.nombre} muerde a quien se ahoga, +${asfixia}.`);
     if (ataque.entinta && objetivo.vida > 0) {
       objetivo.mejoras = objetivo.mejoras.filter((m) => !m.tinta); // se renueva, no se acumula
       objetivo.mejoras.push({ cambio: { daño: -2 }, dura: ataque.entinta, nueva: false, tinta: true });
-      anotar(e, `${objetivo.nombre} queda cubierto de tinta: −2 de daño durante ${ataque.entinta} turnos.`);
+      anotar(e, `Nube de tinta: ${objetivo.nombre} queda cubierto, −2 de daño durante ${ataque.entinta} turnos.`);
     }
     if (ataque.reta && objetivo.vida > 0) {
       Object.assign(objetivo, { retado: ataque.reta, retador: en.id });
@@ -1020,7 +1021,7 @@ const module = { exports: {} };
     const parte = Math.max(1, Math.floor(dano / 2));
     vecino.vida = Math.max(0, vecino.vida - parte);
     perderCordura(e, vecino, Math.ceil(parte * CORDURA.porDano));
-    anotar(e, `El arco eléctrico salta a ${vecino.nombre}: ${parte}.`);
+    anotar(e, `Descarga en cadena: el arco salta a ${vecino.nombre}: ${parte}.`);
     if (vecino.vida === 0) anotar(e, `${vecino.nombre} cae.`);
   }
 
