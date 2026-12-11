@@ -295,6 +295,8 @@ function luchador(u, enemigo) {
 const puntos = (lista) => [1, 2, 3, 4].map((n) => (lista.includes(n) ? '●' : '○')).join('');
 
 function textoAlcance(a) {
+  // Las que solo se usan desde el fondo (Milagro, Canto del alba) no valen «desde cualquier puesto».
+  if (a.alFondo) return a.alcanza ? `Solo desde el último puesto · Alcanza ${puntos(a.alcanza)}` : 'Solo desde el último puesto';
   // "Desde" se lee 4-3-2-1, igual que tu grupo en pantalla; "Alcanza", 1-2-3-4, como los enemigos.
   const desde = `Desde ${[...puntos(a.desde)].reverse().join('')}`;
   return a.alcanza ? `${desde} · Alcanza ${puntos(a.alcanza)}` : desde;
