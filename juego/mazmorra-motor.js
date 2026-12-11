@@ -106,6 +106,8 @@
 
   // Probabilidad de cada tipo de evento (suman 100).
   const PESOS = [['combate', 66.4], ['tesoro', 9.8], ['bendicion', 8.4], ['maldicion', 8.4], ['fuente', 7]];
+  // Las salas sin combate (tesoro, bendición, maldición y fuente) se reparten: nunca juntas y pocas por partida.
+  const HALLAZGOS = Object.freeze({ separacion: 2, maximo: 3 }); // combates entre una y otra, y tope en los 10 eventos
 
   const BENDICIONES = [
     { texto: 'El altar de Ariadna les da fuerza: +2 de daño a todos.', cambio: { daño: 2 } },
@@ -294,7 +296,11 @@
   function entrar(e, indice) {
     if (e.fase !== 'puertas' || !e.puertas[indice]) return false;
     let tirada = e.azar() * 100;
-    const [tipo] = PESOS.find(([, peso]) => (tirada -= peso) < 0) || PESOS[0];
+    let [tipo] = PESOS.find(([, peso]) => (tirada -= peso) < 0) || PESOS[0];
+    const salas = e.salas || (e.salas = []); // las partidas guardadas de antes no la traen
+    const reciente = salas.slice(-HALLAZGOS.separacion).some((s) => s !== 'combate');
+    if (reciente || salas.filter((s) => s !== 'combate').length >= HALLAZGOS.maximo) tipo = 'combate';
+    salas.push(tipo);
     if (tipo === 'combate') empezarCombate(e, grupoAlAzar(e));
     else hallar(e, tipo);
     return true;
