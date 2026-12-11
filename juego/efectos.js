@@ -420,6 +420,20 @@ const Efectos = (() => {
       });
       gsap.delayedCall(0.55, () => { sacudir(FX.sacudidaImpacto); flash(color, 0.4); });
     },
+    // El alambique revienta: nube turquesa sobre los enemigos y vapor que sube por cada aliado.
+    'Gran destilado': ({ actor, aliados, enemigos, color }) => {
+      if (actor) sprite('explosion', centro(actor), { color, ancho: 320, dur: 0.7 });
+      enemigos.forEach((en, i) => {
+        const c = centro(en);
+        sprite('humo-veneno', c, { color, ancho: 300, de: 0.4, a: 1.3, dur: 1.1, retardo: 0.2 + i * 0.1 });
+        gsap.delayedCall(0.35 + i * 0.1, () => { chispas(c, color, 14); anillo(c, color); });
+      });
+      aliados.forEach((a, i) => {
+        const c = centro(a);
+        sprite('bendicion', { x: c.x, y: c.y - 20 }, { color, ancho: 140, alto: 340, de: 0.5, a: 1, dur: 0.9, retardo: 0.7 + i * 0.1 });
+      });
+      gsap.delayedCall(0.4, () => { sacudir(FX.sacudidaImpacto); flash(color, 0.35); });
+    },
     'Inferno': ({ enemigos, color }) => {
       enemigos.forEach((en) => {
         const c = centro(en);

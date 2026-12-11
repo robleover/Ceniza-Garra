@@ -111,6 +111,8 @@ const ESTILOS = {
   'Baluarte sagrado': ['apoyo', 'metal'], 'Mil cortes': ['rayo', 'laser'], 'Legión de almas': ['orbe', 'magia'], 'Milagro': ['apoyo', 'bendicion'],
   'Descarga arcana': ['rayo', 'magia'], 'Runa del discípulo': ['apoyo', 'bendicion'], 'Prisión de cristal': ['orbe', 'magia'],
   'Tormenta de runas': ['orbe', 'magia'], 'Cataclismo arcano': ['orbe', 'arcano'],
+  'Frasco corrosivo': ['orbe', 'maldicion'], 'Maleficio embotellado': ['orbe', 'maldicion'], 'Tónico amargo': ['apoyo', null],
+  'Vapores restauradores': ['apoyo', 'bendicion'], 'Gran destilado': ['orbe', 'maldicion'],
   'Cacería total': ['rayo', 'disparo'], 'Inferno': ['cuerpo', 'golpeFuerte'], 'Furia sin freno': ['cuerpo', 'golpeFuerte'],
 };
 // Un toque propio en el golpe de cada enemigo: agua, veneno, sangre o telaraña.

@@ -7,8 +7,10 @@ from PIL import Image, ImageDraw, ImageFilter
 IMG = Path(__file__).resolve().parent.parent / 'juego' / 'img'
 MARCA = 128
 
-def recortar(origen, destino):
+def recortar(origen, destino, espejo=False):
     original = Image.open(origen).convert('RGB')
+    if espejo:  # el dibujo llegó mirando hacia el lado contrario
+        original = original.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
     # 255 = casi blanco, 0 = dibujo
     claro = original.convert('L').point(lambda v: 255 if v >= 244 else 0)
     ancho, alto = claro.size
@@ -76,6 +78,9 @@ if 'heroes' in SECCIONES:
         origen = next((c for c in (IMG / f'{archivo}.jpeg', IMG / 'heroes' / f'{archivo}.jpeg') if c.exists()), None)
         if origen:
             recortar(origen, IMG / 'heroes' / f"{archivo.split('-')[0].lower()}.png")
+    boticario = IMG / 'heroes' / 'Boticario oscuro-georgie boy.jpeg'
+    if boticario.exists():
+        recortar(boticario, IMG / 'heroes' / 'georgie.png', espejo=True)
 
 if 'minotauro' in SECCIONES:
     procesar(IMG / 'minotauro', [('fondo-puerta', 'fondo-puertas'), ('fondo-puertass', 'fondo-puertas'),

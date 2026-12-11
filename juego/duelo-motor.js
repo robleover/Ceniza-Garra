@@ -332,6 +332,7 @@
       else if (fx.t === 'enemigos') blancos = objetivos(e, ataque).slice(0, fx.maximo).map((id) => unidad(e, id));
       else blancos = [unidad(e, objetivoId)];
       blancos.forEach((b) => aplicar(e, actor, b, fx, hostil));
+      if (fx.curaGrupo) vivos(e.lados[actor.lado]).forEach((a) => aplicar(e, actor, a, { cura: fx.curaGrupo }, false));
       if (fx.avanza) {
         const antes = formacion(e, actor.lado);
         if (desplazar(e, actor, -1)) avisarFormacion(e, actor.lado, antes, actor, `avanza con ${ataque.nombre}`, `cede su puesto: ${actor.nombre} le pasó por delante`);

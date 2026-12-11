@@ -1014,6 +1014,7 @@ const module = { exports: {} };
     else blancos = [unidad(e, objetivoId)];
 
     blancos.forEach((b) => aplicar(e, actor, b, fx));
+    if (fx.curaGrupo) vivos(e.heroes).forEach((a) => aplicar(e, actor, a, { cura: fx.curaGrupo }));
     if (fx.avanza) {
       const antes = formacion(e);
       if (desplazar(e, actor, -1)) avisarFormacion(e, antes, actor, `avanza con ${ataque.nombre}`, `cede su puesto: ${actor.nombre} le pasó por delante`);

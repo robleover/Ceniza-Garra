@@ -120,6 +120,18 @@ const HEROES = [
       { nombre: 'Cataclismo arcano', super: true, desde: [1, 2, 3, 4], alcanza: [1, 2, 3, 4], dato: 'Supremo · 9–13 a todos', texto: 'Maestro y discípula cantan juntos: una explosión violeta que atraviesa la defensa de todos los enemigos y puede aturdirlos.', fx: { t: 'enemigos', dmg: [9, 13], perfora: true, aturde: 0.4 } },
     ],
   },
+  {
+    id: 'georgie', puesto: 5.5, nombre: 'Georgie Boy', clase: 'Boticario Oscuro', color: '#3fd6d0', rol: 'Venenos y remedios',
+    epica: 'Georgie Boy no distingue entre veneno y medicina: dice que todo es cuestión de dosis, y nunca revela cuál te tocó. Con los lentes oscuros puestos y el incensario humeando, reparte frascos a ambos bandos. Los suyos se levantan. Los otros preferirían no haber respirado.',
+    stats: { vida: 29, daño: 5, defensa: 5, velocidad: 6, poder: 9 },
+    ataques: [
+      { nombre: 'Frasco corrosivo', desde: [2, 3, 4], alcanza: [1, 2, 3], dato: '4–6 + veneno', texto: 'Un frasco que estalla y envenena durante tres turnos.', fx: { t: 'enemigo', dmg: [4, 6], veneno: [2, 3] } },
+      { nombre: 'Maleficio embotellado', desde: [2, 3, 4], alcanza: [1, 2, 3, 4], dato: 'Maldición + ciega', texto: 'Una maldición destilada que consume durante tres turnos y puede cegar.', fx: { t: 'enemigo', veneno: [2, 3], clase: 'maldicion', ciega: 0.5 } },
+      { nombre: 'Tónico amargo', desde: [1, 2, 3, 4], dato: 'Cura 6–9', texto: 'Sabe horrible, pero cierra heridas: cura a un aliado y le limpia venenos y maldiciones.', fx: { t: 'aliado', cura: [6, 9], limpia: true } },
+      { nombre: 'Vapores restauradores', desde: [1, 2, 3, 4], dato: 'Cura 3–5 a todos', texto: 'El incensario cubre al grupo con un humo que sana. Se repite cada tres turnos.', fx: { t: 'grupo', cura: [3, 5], recarga: 2 } },
+      { nombre: 'Gran destilado', super: true, desde: [1, 2, 3, 4], alcanza: [1, 2, 3, 4], dato: 'Supremo · 5–8 a todos + cura', texto: 'Rompe el alambique: una nube que hiere y maldice a todos los enemigos mientras cura 6–9 a todo el grupo.', fx: { t: 'enemigos', dmg: [5, 8], veneno: [3, 3], clase: 'maldicion', curaGrupo: [6, 9] } },
+    ],
+  },
 ];
 
 if (typeof module !== 'undefined') module.exports = HEROES;
