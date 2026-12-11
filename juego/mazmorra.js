@@ -113,6 +113,8 @@ const ESTILOS = {
   'Tormenta de runas': ['orbe', 'magia'], 'Cataclismo arcano': ['orbe', 'arcano'],
   'Frasco corrosivo': ['orbe', 'maldicion'], 'Maleficio embotellado': ['orbe', 'maldicion'], 'Tónico amargo': ['apoyo', null],
   'Vapores restauradores': ['apoyo', 'bendicion'], 'Gran destilado': ['orbe', 'maldicion'],
+  'Mordida carnívora': ['cuerpo', 'mordida'], 'Esporas venenosas': ['orbe', 'maldicion'], 'Polen embriagador': ['orbe', 'magia'],
+  'Abrazo de raíces': ['orbe', 'golpe'], 'Jardín devorador': ['orbe', 'mordida'],
   'Cacería total': ['rayo', 'disparo'], 'Inferno': ['cuerpo', 'golpeFuerte'], 'Furia sin freno': ['cuerpo', 'golpeFuerte'],
 };
 // Un toque propio en el golpe de cada enemigo: agua, veneno, sangre o telaraña.

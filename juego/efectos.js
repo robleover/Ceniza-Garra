@@ -434,6 +434,21 @@ const Efectos = (() => {
       });
       gsap.delayedCall(0.4, () => { sacudir(FX.sacudidaImpacto); flash(color, 0.35); });
     },
+    // La pradera despierta: nube de polen desde Mar y una boca de planta que se cierra sobre cada enemigo.
+    'Jardín devorador': ({ actor, enemigos, color }) => {
+      if (actor) {
+        sprite('onda', centro(actor), { color, ancho: 420, de: 0.2, a: 1.5, dur: 1 });
+        chispas(centro(actor), color, 24);
+      }
+      enemigos.forEach((en, i) => {
+        const c = centro(en);
+        const retardo = 0.25 + i * 0.12;
+        sprite('humo-veneno', c, { color, ancho: 290, de: 0.4, a: 1.25, dur: 1.1, retardo });
+        sprite('mordida', c, { color: '#8fd45a', ancho: 300, de: 1.4, a: 0.9, dur: 0.7, retardo: retardo + 0.25 });
+        gsap.delayedCall(retardo + 0.35, () => { chispas(c, color, 12); chispas(c, '#8fd45a', 10); anillo(c, color); });
+      });
+      gsap.delayedCall(0.6, () => { sacudir(FX.sacudidaImpacto); flash(color, 0.35); });
+    },
     'Inferno': ({ enemigos, color }) => {
       enemigos.forEach((en) => {
         const c = centro(en);

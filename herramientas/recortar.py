@@ -81,6 +81,9 @@ if 'heroes' in SECCIONES:
     boticario = IMG / 'heroes' / 'Boticario oscuro-georgie boy.jpeg'
     if boticario.exists():
         recortar(boticario, IMG / 'heroes' / 'georgie.png', espejo=True)
+    princesa = IMG / 'heroes' / 'Princesa pradera-mar.jpeg'
+    if princesa.exists():
+        recortar(princesa, IMG / 'heroes' / 'mar.png')
 
 if 'minotauro' in SECCIONES:
     procesar(IMG / 'minotauro', [('fondo-puerta', 'fondo-puertas'), ('fondo-puertass', 'fondo-puertas'),

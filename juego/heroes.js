@@ -132,6 +132,18 @@ const HEROES = [
       { nombre: 'Gran destilado', super: true, desde: [1, 2, 3, 4], alcanza: [1, 2, 3, 4], dato: 'Supremo · 5–8 a todos + cura', texto: 'Rompe el alambique: una nube que hiere y maldice a todos los enemigos mientras cura 6–9 a todo el grupo.', fx: { t: 'enemigos', dmg: [5, 8], veneno: [3, 3], clase: 'maldicion', curaGrupo: [6, 9] } },
     ],
   },
+  {
+    id: 'mar', puesto: 3.5, nombre: 'Mar', clase: 'Princesa Pradera', color: '#ff6fae', rol: 'Control y venenos',
+    epica: 'Mar dejó el trono porque allí no crecía nada. Se fue a la pradera con una corona de espinas y una planta que muerde a quien ella no saluda. Cuando sopla su polen, los monstruos olvidan a quién iban a atacar. La planta nunca lo olvida.',
+    stats: { vida: 27, daño: 6, defensa: 4, velocidad: 7, poder: 8 },
+    ataques: [
+      { nombre: 'Mordida carnívora', desde: [1, 2, 3], alcanza: [1, 2], dato: '6–9 de daño', texto: 'Su planta se lanza con las fauces abiertas. A veces muerde donde más duele.', fx: { t: 'enemigo', dmg: [6, 9], critico: 0.2 } },
+      { nombre: 'Esporas venenosas', desde: [2, 3, 4], alcanza: [1, 2, 3, 4], dato: '3 de veneno', texto: 'Esporas que echan raíz en la carne: envenenan durante tres turnos.', fx: { t: 'enemigo', veneno: [3, 3] } },
+      { nombre: 'Polen embriagador', desde: [1, 2, 3, 4], alcanza: [1, 2, 3, 4], dato: 'Confunde a todos', texto: 'Una nube rosa envuelve a los enemigos: cada uno puede quedar cegado y fallar su próximo ataque. Se repite cada tres turnos.', fx: { t: 'enemigos', ciega: 0.4, recarga: 2 } },
+      { nombre: 'Abrazo de raíces', desde: [2, 3, 4], alcanza: [1, 2, 3], dato: '3–5 + aturde', texto: 'Las raíces atrapan a un enemigo y pueden aturdirlo. Turno por medio.', fx: { t: 'enemigo', dmg: [3, 5], aturde: 0.6, recarga: 1 } },
+      { nombre: 'Jardín devorador', super: true, desde: [1, 2, 3, 4], alcanza: [1, 2, 3, 4], dato: 'Supremo · 7–10 a todos', texto: 'La pradera entera despierta: muerde a todos los enemigos, los envenena y el polen puede confundirlos.', fx: { t: 'enemigos', dmg: [7, 10], veneno: [3, 3], ciega: 0.6 } },
+    ],
+  },
 ];
 
 if (typeof module !== 'undefined') module.exports = HEROES;

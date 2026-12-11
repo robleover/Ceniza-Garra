@@ -18,6 +18,7 @@ HUECOS = {
     'heroes/wilsiton.png': [(98, 274)],
     'heroes/rodrigo.png': [(29, 96), (57, 102), (39, 151), (122, 280)],
     'heroes/georgie.png': [(95, 125), (88, 160), (72, 258), (66, 272), (122, 300), (127, 282)],
+    'heroes/mar.png': [(300, 266), (289, 271), (57, 430), (315, 443), (295, 475), (298, 562), (272, 645)],
     'heroes/sunred.png': [(108, 270), (267, 342)],
     'heroes/suazini.png': [(44, 429), (31, 311), (57, 306)],
     'heroes/chelito.png': [(109, 282), (386, 241), (370, 208)],
@@ -67,6 +68,7 @@ HUECOS = {
 
 # Resplandores y telarañas dibujados sobre blanco (x0, y0, x1, y1): el blanco se vuelve transparencia y queda solo su color.
 RESPLANDORES = {
+    'heroes/mar.png': [(232, 45, 444, 150)],
     'heroes/georgie.png': [(300, 78, 397, 185)],
     'minotauro/esqueleto.png': [(0, 0, 600, 700)],
     'atlantida/pez-linterna.png': [(0, 90, 140, 250)],

@@ -52,6 +52,12 @@ const AuraHeroe = (() => {
       foco(89, 7, 9, '#8ff0ea', 'humo', 3),
       foco(43, 73, 10, '#d9d3cc', 'humo', 4),
     ] },
+    mar: { ancho: 444, ensanche: 1.25, puntos: [
+      foco(81, 13, 15, '#ff6fae', 'destellos', 7),
+      foco(80, 23, 8, '#ff9cc8', 'motas', 4),
+      foco(84, 57, 9, '#ff4f9a', 'motas', 3),
+      foco(36, 9, 5, '#ff9cc8', 'destellos', 3),
+    ] },
     chelito: { ancho: 508, ensanche: 1.35, puntos: [
       foco(80, 34, 22, '#e3242b', 'brasas', 9),
       foco(21, 55, 11, '#e3242b', 'humo', 4),
