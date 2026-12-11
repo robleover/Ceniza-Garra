@@ -1,6 +1,6 @@
 // Sonido: música y la mayoría de los efectos se generan con Web Audio; los golpes, la interfaz y las puertas
 // usan muestras cortas de Kenney (CC0, carpeta sonidos/). Si una muestra no carga, suena el efecto generado.
-// La portada, la taberna del selector y la entrada a la mazmorra tienen grabaciones propias.
+// La portada, los selectores de héroes y mazmorra y la entrada a la mazmorra tienen grabaciones propias.
 // Rutas: efectos -> bus sfx; música -> bus musica (con "ducking"); todo pasa por un limitador.
 const Sonido = (() => {
   let ctx = null;
@@ -251,15 +251,17 @@ const Sonido = (() => {
   }
 
   // ---- Sonidos propios del juego -----------------------------------------------------------------------
-  const PROPIOS = { rugido: 'dragon-rugido', calma: 'dragon-calma', entrada: 'entrada-mazmorra', taberna: 'taberna' };
+  const PROPIOS = { rugido: 'dragon-rugido', calma: 'dragon-calma', entrada: 'entrada-mazmorra', taberna: 'taberna', timbales: 'timbales', mapa: 'selector-mazmorra' };
 
   // Fondos grabados, tramo tras tramo. En la portada un dragón duerme: calma y, cada dos, un rugido, para que no canse.
-  // Al elegir héroes se oye el murmullo de una taberna, una vuelta fundida con la siguiente.
+  // Entre rugido y rugido también retumban unos timbales.
+  // Al elegir héroes se oye el murmullo de una taberna y al elegir mazmorra su propio tema, cada vuelta fundida con la siguiente.
   const FONDOS = Object.freeze({
-    portada: ['calma', 'rugido', 'calma'], // en bucle: tras el primer rugido quedan dos calmas seguidas
+    portada: ['calma', 'rugido', 'calma', 'calma', 'timbales', 'calma'], // en bucle: dos calmas entre rugido y timbales
     taberna: ['taberna'],
+    mapa: ['mapa'],
   });
-  const NIVEL = Object.freeze({ calma: 0.8, rugido: 0.6, taberna: 2 });
+  const NIVEL = Object.freeze({ calma: 0.8, rugido: 0.6, timbales: 0.5, taberna: 2, mapa: 0.3 });
   const VELADO = Object.freeze({ calma: 600 }); // Hz: sin agudos queda lejano y solo acompaña al rugido
   const FUNDIDO = 1.2; // segundos de cruce entre tramos
   const sonando = new Set();
@@ -276,7 +278,7 @@ const Sonido = (() => {
     const fuente = ctx.createBufferSource();
     fuente.buffer = buf;
     const g = ctx.createGain();
-    const fundido = nombre === 'rugido' ? 0.05 : FUNDIDO; // el rugido entra de golpe
+    const fundido = nombre === 'rugido' || nombre === 'timbales' ? 0.05 : FUNDIDO; // los golpes entran sin fundido
     g.gain.setValueAtTime(0.0001, t);
     g.gain.linearRampToValueAtTime(NIVEL[nombre], t + fundido);
     g.gain.setValueAtTime(NIVEL[nombre], t + buf.duration - fundido);

@@ -1,3 +1,12 @@
+/* Selector de héroes: la taberna ocupa toda la pantalla, detrás de todo y oscurecida para que se lea. */
+.fondo-taberna { position: fixed; inset: 0; z-index: -1; overflow: hidden; container-type: size; pointer-events: none; }
+.lienzo-taberna { position: absolute; left: 50%; top: 50%; width: max(100cqw, 178cqh); aspect-ratio: 16 / 9; translate: -50% -50%; }
+.lienzo-taberna img { display: block; width: 100%; height: 100%; object-fit: cover; filter: brightness(.72); }
+.lienzo-taberna .luz { opacity: .6; }
+#pantalla-heroes header h2, #pantalla-heroes header p { text-shadow: 0 2px 4px #000, 0 0 10px #000; }
+body.quieto .lienzo-taberna .luz { animation: none; }
+@media (prefers-reduced-motion: reduce) { .lienzo-taberna .luz { animation: none; } }
+
 /* Selector de mazmorra: marco que late, brillos sobre el dibujo, partículas y un reflejo que lo cruza. */
 #pantalla-listo .entrada { box-shadow: 0 0 12px var(--brillo); animation: marco-epico 3.2s ease-in-out infinite; transition: transform .25s; }
 #pantalla-listo .entrada:hover, #pantalla-listo .entrada:focus-visible { transform: translateY(-4px) scale(1.025); animation-duration: 1.3s; }

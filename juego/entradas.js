@@ -1,3 +1,26 @@
+// La taberna detrás del selector de héroes, con el fuego y las velas parpadeando.
+(() => {
+  const LUCES = [ // x, y y ancho en % del dibujo
+    [23.5, 69, 24, '#ff8a2a'], [11.3, 22, 9, '#ffb347'], [44.6, 18, 5, '#ffc45e'], [47.3, 16, 5, '#ffc45e'],
+    [53.9, 16, 5, '#ffc45e'], [56.5, 18, 5, '#ffc45e'], [52, 38, 9, '#ffb347'], [35.7, 41, 5, '#ffb347'],
+    [67.5, 42, 5, '#ffb347'], [94.8, 30.5, 9, '#ffa62b'],
+  ];
+  const fondo = crear('div', 'fondo-taberna');
+  fondo.setAttribute('aria-hidden', 'true');
+  const lienzo = crear('div', 'lienzo-taberna');
+  const dibujo = new Image();
+  dibujo.src = 'img/fondo-taberna.jpg';
+  dibujo.alt = '';
+  lienzo.append(dibujo, ...LUCES.map(([x, y, tam, color]) => {
+    const luz = crear('i', 'luz llama');
+    Object.entries({ left: `${x}%`, top: `${y}%`, width: `${tam}%`, '--tono': color, '--espera': `${-(Math.random() * 2).toFixed(2)}s` })
+      .forEach(([k, v]) => luz.style.setProperty(k, v));
+    return luz;
+  }));
+  fondo.append(lienzo);
+  document.getElementById('pantalla-heroes').prepend(fondo);
+})();
+
 // Brillos de las entradas en el selector de mazmorra: ojos, antorchas, runas y partículas. Solo es presentación.
 // Las posiciones van en % del dibujo (x desde la izquierda, y desde arriba) y el tamaño en % de su ancho.
 (() => {

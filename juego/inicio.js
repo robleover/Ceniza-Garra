@@ -26,8 +26,8 @@ function retrato(h) {
 }
 
 function mostrar(pantalla) {
-  // Portada: el dragón. Elegir héroes y mazmorra: la taberna. Duelo: la música del lobby. La mazmorra pone la suya.
-  const fondo = { 'pantalla-nombre': 'portada', 'pantalla-heroes': 'taberna', 'pantalla-listo': 'taberna', 'pantalla-duelo': 'lobby' }[pantalla];
+  // Portada: el dragón. Elegir héroes: la taberna. Elegir mazmorra: su tema. Duelo: la música del lobby. La mazmorra pone la suya.
+  const fondo = { 'pantalla-nombre': 'portada', 'pantalla-heroes': 'taberna', 'pantalla-listo': 'mapa', 'pantalla-duelo': 'lobby' }[pantalla];
   if (fondo) { Sonido.lugar(fondo); Sonido.ambientar('lobby'); }
   ['pantalla-nombre', 'pantalla-heroes', 'pantalla-listo', 'pantalla-duelo', 'pantalla-mazmorra'].forEach((id) => { $(id).hidden = id !== pantalla; });
 }
