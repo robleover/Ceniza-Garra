@@ -6,7 +6,7 @@ botonPerfil.onclick = () => {
   else if (window.confirm('Tu perfil necesita una cuenta. ¿Ingresar con Google?')) Cuenta.entrar().catch(avisarError);
 };
 
-const NOMBRE_MAZMORRA = { minotauro: 'El laberinto del Minotauro', atlantida: 'Atlántida' };
+const NOMBRE_MAZMORRA = { minotauro: 'El laberinto del Minotauro', atlantida: 'Atlántida', jardin: 'El Jardín Petrificado' };
 
 function tablaPerfil(titulos, filas) {
   const tabla = crear('table');

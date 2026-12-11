@@ -119,12 +119,15 @@ const ESTILOS = {
 };
 // Un toque propio en el golpe de cada enemigo: agua, veneno, sangre o telaraña.
 const EXTRA_RIVAL = { arana: 'telarana', 'madre-arana': 'telarana', naga: 'veneno', medusa: 'veneno', sirena: 'agua', pulpo: 'agua', cangrejo: 'agua',
-  triton: 'agua', 'rey-triton': 'agua', buzo: 'agua', sacerdotisa: 'agua', morena: 'sangre', verdugo: 'sangre', tiburon: 'sangre', rastreador: 'sangre', goblin: 'sangre', 'jefe-goblin': 'sangre', minotauro: 'sangre' };
+  triton: 'agua', 'rey-triton': 'agua', basilisco: 'veneno', 'vibora-coral': 'veneno', gorgona: 'veneno', escultor: 'sangre', buzo: 'agua', sacerdotisa: 'agua', morena: 'sangre', verdugo: 'sangre', tiburon: 'sangre', rastreador: 'sangre', goblin: 'sangre', 'jefe-goblin': 'sangre', minotauro: 'sangre' };
 const SONIDO_RIVAL = { esqueleto: 'tajo', arana: 'mordida', sectario: 'fuego', golem: 'golpeFuerte', minotauro: 'mugido',
   goblin: 'tajo', 'jefe-goblin': 'golpeFuerte', 'chaman-goblin': 'magia', sepulturero: 'golpe', 'madre-arana': 'mordida', arpia: 'tajo',
   triton: 'tajo', naga: 'mordida', medusa: 'maldicion', cangrejo: 'golpeFuerte', sirena: 'magia', anguila: 'laser', rastreador: 'mordida', 'rey-triton': 'golpeFuerte',
   pulpo: 'golpe', 'pez-linterna': 'magia', tiburon: 'mordida',
-  carcelero: 'metal', verdugo: 'golpeFuerte', tamborilero: 'golpe', buzo: 'tajo', morena: 'mordida', sacerdotisa: 'maldicion' };
+  carcelero: 'metal', verdugo: 'golpeFuerte', tamborilero: 'golpe', buzo: 'tajo', morena: 'mordida', sacerdotisa: 'maldicion',
+  'estatua-hoplita': 'metal', basilisco: 'magia', 'vibora-coral': 'mordida', jardinera: 'magia', escultor: 'golpeFuerte', 'raiz-espinosa': 'golpe', gorgona: 'maldicion' };
+// El especial de cada jefe: qué efecto muestra y de qué color es su nombre.
+const ESPECIAL_JEFE = { minotauro: ['furia', '#ff3b2f'], 'rey-triton': ['maremoto', '#7fd8ff'], gorgona: ['granMirada', '#3ee08f'] };
 let preparando = null;
 
 const nodoDe = (id) => document.querySelector(`#escena-mazmorra [data-id="${id}"]`);
@@ -244,6 +247,7 @@ function luchador(u, enemigo) {
   el.dataset.id = u.id;
   if (u.id === partida.turno) el.classList.add('en-turno');
   if (u.id === rivalAnunciado) el.classList.add('amenazando');
+  if (u.petrificado) el.classList.add('petrificado');
   if (marcable) el.classList.add('objetivo');
   if (u.vida <= 0) el.classList.add('caido');
   if (u.jefe) el.classList.add('jefe');
@@ -302,7 +306,7 @@ function lineaDeTiempo() {
     el.title = `${u.nombre} (puesto ${Mazmorra.puesto(partida, u)})`;
     el.append(
       enemigo ? dibujo(`${ARTE}/${u.tipo}.png`, u.icono, u.nombre) : dibujo(rutaHeroe(u.id, u.forma), u.nombre[0], u.nombre),
-      crear('small', '', `${u.aturdido ? '💫 ' : ''}${u.nombre.replace(/^El /, '').split(' ')[0]}`),
+      crear('small', '', `${u.aturdido ? '💫 ' : ''}${u.nombre.replace(/^(El|La) /, '').split(' ')[0]}`),
     );
     if (malesDe(u).length) {
       const marca = crear('div', 'marca-turno');
@@ -425,6 +429,7 @@ function resolver(jugada, golpe = {}) {
     const texto = nuevas.join(' ');
     if (/falla|crítico/.test(texto)) Sonido.tocar(texto.includes('falla') ? 'fallo' : 'golpeFuerte');
     if (/escudo de luz protege/.test(texto)) Sonido.tocar('escudo');
+    if (texto.includes('La Mirada de la Gorgona')) { Efectos.mirada(); Sonido.tocar('maldicion'); }
     if (!rival && estilo === 'apoyo') blancos.map(nodoDe).filter(Boolean).forEach((el) => Efectos.anillo(Efectos.centro(el), color));
     if (nuevas.length && partida.fase === 'combate') {
       const cartel = crear('div', rival ? 'cartel rival' : 'cartel');
@@ -450,7 +455,7 @@ function seguirRivales() {
       const listo = rival.jefe && rival.especial >= Mazmorra.ESPECIAL.max;
       resolver(() => jugarEnServidor({ tipo: 'rival' }), {
         actor: id, estilo: listo && rival.tipo !== 'minotauro' ? 'apoyo' : 'cuerpo', sonido: rival.base ? 'maldicion' : SONIDO_RIVAL[rival.tipo], extra: EXTRA_RIVAL[rival.tipo], rival: true,
-        especial: listo ? { tipo: rival.tipo === 'minotauro' ? 'furia' : 'maremoto', nombre: rival.especialNombre, color: rival.tipo === 'minotauro' ? '#ff3b2f' : '#7fd8ff' } : null,
+        especial: listo ? { tipo: ESPECIAL_JEFE[rival.tipo][0], nombre: rival.especialNombre, color: ESPECIAL_JEFE[rival.tipo][1] } : null,
       });
     }
   }, (anunciado ? PAUSA_ANUNCIO : PAUSA_ANTES) + Math.min(fallosRival, 4) * 2000); // si el servidor falla, se espera más entre intentos
@@ -577,7 +582,7 @@ function ambientar(e, jefe) {
 
 // Color de cada línea del detalle: daño, debilidad o ayuda.
 function tipoDeLinea(t) {
-  if (/de daño por |queda (aturdido|cegado|marcado|envenenado|paralizado|atrapado|deslumbrado)|sufre |pierde|sin aire/.test(t)) return 'debil';
+  if (/de daño por |queda (aturdido|cegado|marcado|envenenado|paralizado|atrapado|deslumbrado|entumecido|petrificado)|petrifica |sufre |pierde|sin aire/.test(t)) return 'debil';
   if (/recibe \d|hiere a|cae|red de .*de daño|crítico/.test(t)) return 'dano';
   if (/recupera|absorbe|gana|protege|durante|limpia/.test(t)) return 'ayuda';
   return '';
@@ -629,11 +634,12 @@ function pintar() {
       el.append(...(enemigo ? puestos : puestos.reverse()));
       return el;
     };
-    escena.replaceChildren(bando(e.heroes, false), bando(e.enemigos, true));
+    const cara = Efectos.caraGorgona();
+    escena.replaceChildren(...(cara ? [cara] : []), bando(e.heroes, false), bando(e.enemigos, true));
     if (e.fase === 'combate') panel.replaceChildren(...panelCombate());
     else {
       panel.replaceChildren(
-        crear('h2', '', e.fase === 'victoria' ? `¡${jugador}, has vencido ${e.mazmorra.jefeNombre.replace(/^El /, 'al ')}!` : `${jugador}, tu grupo ha caído`),
+        crear('h2', '', e.fase === 'victoria' ? `¡${jugador}, has vencido ${e.mazmorra.jefeNombre.replace(/^El /, 'al ').replace(/^La /, 'a la ')}!` : `${jugador}, tu grupo ha caído`),
         crear('p', '', `Puntaje: ${Mazmorra.puntaje(e).total}`),
         boton('Intentar de nuevo', () => iniciarMazmorra(elegidos, e.mazmorra.id)),
         boton('Cambiar héroes', () => { Sonido.ambientar(null); mostrar('pantalla-heroes'); }),

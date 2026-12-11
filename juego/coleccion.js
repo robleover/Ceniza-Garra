@@ -2,7 +2,7 @@
 const PIEZAS = new Map([...COLECCION.TROFEOS, ...COLECCION.RELIQUIAS, ...COLECCION.HAZANAS].map((p) => [p.id, p]));
 const imagenDePieza = (id) => `img/coleccion/${id}.webp`;
 const miles = (n) => n.toLocaleString('es-CL');
-const cerrada = (mazmorra) => mazmorra === 'atlantida' && $('entrar-atlantida').disabled;
+const cerrada = (mazmorra) => ['atlantida', 'jardin'].includes(mazmorra) && $(`entrar-${mazmorra}`).disabled;
 
 function tarjetaPieza(pieza, fecha, mia) {
   const rareza = COLECCION.RAREZAS[pieza.rareza];
@@ -30,7 +30,7 @@ function tarjetaPieza(pieza, fecha, mia) {
   if (fecha) {
     const dia = `Conseguida el ${new Date(fecha).toLocaleDateString('es-CL')}`;
     detalle = esReliquia ? dia : `${detalle} · ${dia}`;
-  } else if (cerrada(pieza.mazmorra)) detalle = 'Atlántida: próximamente';
+  } else if (cerrada(pieza.mazmorra)) detalle = `${pieza.mazmorra === 'jardin' ? 'El Jardín' : 'Atlántida'}: próximamente`;
   else if (pieza.activa === false) detalle = secreta ? 'Secreta · próximamente' : `${pieza.como} (próximamente)`;
   else if (esReliquia) detalle = 'Aparece al superar eventos. Debes salir vivo para conservarla';
   pie.append(crear('small', '', detalle));

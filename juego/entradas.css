@@ -32,12 +32,14 @@ body.quieto .lienzo-taberna .luz { animation: none; }
 .particulas { position: absolute; inset: 0; pointer-events: none; container-type: size; }
 .particulas i { position: absolute; bottom: -8px; width: var(--tam); height: var(--tam); border-radius: 50%; opacity: 0; animation: subir-mota var(--dura) linear var(--espera) infinite; }
 .particulas.brasas i { background: #ffd27a; box-shadow: 0 0 6px 2px #ff5a1f; }
+.particulas.esporas i { background: #c9ffd9; box-shadow: 0 0 7px 2px #2bc46f; }
 .particulas.burbujas i { background: transparent; border: 1px solid #bffcf5; box-shadow: 0 0 6px #2fe6d8; }
 @keyframes subir-mota { 0% { opacity: 0; translate: 0 0; } 15% { opacity: 1; } 80% { opacity: .7; } 100% { opacity: 0; translate: var(--lado) -100cqh; } }
 
 .destello-entrada { position: absolute; top: -20%; bottom: -20%; left: 0; width: 28%; pointer-events: none; mix-blend-mode: screen; rotate: 12deg; translate: -180% 0;
   background: linear-gradient(90deg, transparent, rgba(255, 236, 190, .45), transparent); animation: cruzar-destello 6s ease-in-out infinite; }
 #entrar-atlantida .destello-entrada { animation-delay: -3s; background: linear-gradient(90deg, transparent, rgba(190, 255, 245, .4), transparent); }
+#entrar-jardin .destello-entrada { animation-delay: -1.5s; background: linear-gradient(90deg, transparent, rgba(190, 255, 210, .35), transparent); }
 @keyframes cruzar-destello { 0%, 60% { translate: -180% 0; } 90%, 100% { translate: 520% 0; } }
 
 /* Cerrada al público: sin luces. */

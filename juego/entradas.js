@@ -40,6 +40,13 @@
         [40.8, 62, 7, '#2fe6d8', 'runa'], [59.4, 62, 7, '#2fe6d8', 'runa'], [50, 66, 20, '#12a79c', 'cielo'],
       ],
     },
+    'entrar-jardin': {
+      color: '#3ee08f', motas: 'esporas', cuantas: 20,
+      focos: [
+        [58.3, 13.2, 6, '#5dff9e', 'ojo'], [61.8, 13, 6, '#5dff9e', 'ojo'],
+        [60, 15, 26, '#139a5a', 'cielo'], [60, 56, 20, '#0f7a48', 'cielo'],
+      ],
+    },
   };
   const azar = (min, max) => min + Math.random() * (max - min);
   const poner = (el, datos) => Object.entries(datos).forEach(([k, v]) => el.style.setProperty(k, v));

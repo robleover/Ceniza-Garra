@@ -29,12 +29,21 @@
     'pez-linterna': ['Su farol es lo último que ven muchos.', [['Señuelo luminoso', 'Deslumbra a un héroe y los enemigos lo prefieren (70 %).'], ['Presa delatada', 'Mientras viva, los golpes contra el deslumbrado hacen +3 de daño. Derríbalo primero.']]],
     tiburon: ['Mitad bestia, mitad máquina, siempre hambriento.', [['Sed de sangre', '+4 de daño contra héroes con menos de la mitad de su vida.'], ['Nado veloz', 'Muy rápido: suele actuar antes que tu grupo.']]],
     'rey-triton': ['El soberano de Atlántida. Te estaba esperando.', [['Tamaño colosal', 'Es tan grande que cualquier alcance lo toca.'], ['Marea alta', 'Cada 4 turnos la marea sube: +20 de oxígeno gastado a todos.'], ['Voluntad real', 'Es muy difícil aturdirlo.']]],
+    'estatua-hoplita': ['Un soldado que miró de frente. Aún no suelta la lanza.', [['Piel de mármol', 'Los venenos, sangrados, quemaduras y maldiciones no le afectan.'], ['Muro de mármol', 'Mucha vida y defensa: protege a los de atrás.']]],
+    basilisco: ['Mira poco, pero basta.', [['Mirada pétrea', 'Entumece: −2 de velocidad durante 2 turnos. Prepara el golpe del Escultor y de la Víbora.']]],
+    'vibora-coral': ['Tallada en mármol y muy despierta.', [['Presa lenta', 'Va primero por los entumecidos y a ellos los envenena siempre.']]],
+    jardinera: ['Riega las estatuas sin saber que ya no crecen.', [['Riego de mármol', 'Cada 2 turnos, si otro de los suyos está herido, le cura 7 de vida y le quita los estados.']]],
+    escultor: ['Busca el gesto perfecto. El tuyo le sirve.', [['Obra maestra', '+4 de daño contra quien esté entumecido o petrificado, y va primero por él.']]],
+    'raiz-espinosa': ['Lo único que crece aquí, y no suelta.', [['Zarcillo', 'Arrastra hacia delante y atrapa 2 turnos: un atrapado no puede huir de la Mirada de la Gorgona.']]],
+    gorgona: ['La dueña del jardín. Cada estatua fue una visita.', [['Mirada de la Gorgona', 'En todo el jardín, al empezar el turno de quien va delante se lanza un dado de 20: con un 10 o un 20 huye al último puesto. Si no puede huir queda petrificado y pierde el turno.'], ['Gran Mirada', 'Al llenarse su barra petrifica a los dos héroes del frente: pierden su próximo turno.'], ['Cabellera sibilante', 'Cada 4 turnos sus serpientes envenenan a todo el grupo.'], ['Tamaño colosal', 'Es tan grande que cualquier alcance la toca.'], ['Sangre fría', 'Es muy difícil aturdirla.']]],
     minotauro: ['El dueño del laberinto. Te estaba esperando.', [['Tamaño colosal', 'Es tan grande que cualquier alcance lo toca.'], ['Bramido', 'Cada 4 turnos brama y gana 1 de daño.'], ['Furia del Minotauro', 'Se carga con cada turno suyo. Al llenarse, su daño sube un 20 % para siempre.'], ['Terquedad de toro', 'Es muy difícil aturdirlo.']]],
   };
 
   // Ataques de jefe a todo el grupo: [nombre, daño, cuándo, efecto]. Ocupan el ataque de ese turno.
   const ESPECIALES = {
     minotauro: [['Embestida brutal', [7, 11], 'Cada 3 turnos, a todo el grupo', 'Manda al fondo a quien iba delante.']],
+    gorgona: [['Coletazo', [6, 9], 'Cada 3 turnos, a todo el grupo', 'Ocupa el lugar de su ataque.'],
+      ['Gran Mirada', null, 'Al llenarse su barra, a los dos del frente', 'Quedan petrificados: pierden un turno, pero la piedra les da +9 de defensa.']],
     'rey-triton': [['Ola de presión', [5, 8], 'Cada 3 turnos, a todo el grupo', 'Además les quita aire.'],
       ['Maremoto', null, 'Al llenarse su barra, a todo el grupo', 'Cada héroe pierde el 20 % de su vida actual.']],
   };
@@ -87,6 +96,7 @@
   const MAZMORRAS = [
     { id: 'minotauro', nombre: 'Laberinto del Minotauro' },
     { id: 'atlantida', nombre: 'Atlántida', cerrada: !ATLANTIDA_ABIERTA },
+    { id: 'jardin', nombre: 'Jardín Petrificado', cerrada: !JARDIN_ABIERTO },
   ].filter((m) => !m.cerrada);
   let enPestana = MAZMORRAS[0].id;
 

@@ -333,3 +333,26 @@ test('el perfil resume las partidas y duelos de la cuenta, y solo de esa cuenta'
   assert.deepStrictEqual([r.cuerpo.duelos.ganados, r.cuerpo.duelos.perdidos], [1, 1]);
   assert.strictEqual(r.cuerpo.duelos.ultimos[0].rival, 'Beto');
 });
+
+test('El Jardín Petrificado solo se abre a la cuenta que ya ganó Atlántida', async () => {
+  const { manejar, almacen } = await preparar();
+  const entrar = (mazmorra, extra = {}) => manejar(inicio({ mazmorra, ...extra }), 'jar');
+  const acceso = async (sesion) => (await manejar({ accion: 'accesos', sesion }, 'jar')).cuerpo;
+  const ganar = async (mazmorra, sesion) => {
+    const { cuerpo } = await entrar(mazmorra, { sesion });
+    Object.assign(almacen.filas.get(cuerpo.id), { terminada: true, estado: { ...almacen.filas.get(cuerpo.id).estado, fase: 'victoria' } });
+  };
+  assert.strictEqual((await entrar('jardin')).estado, 401, 'sin cuenta no entra');
+  assert.strictEqual((await entrar('jardin', { sesion: 'token-ana' })).estado, 403);
+
+  await ganar('minotauro', 'token-ana');
+  assert.deepStrictEqual(await acceso('token-ana'), { atlantida: true, jardin: false }, 'el laberinto solo abre Atlántida');
+  assert.strictEqual((await entrar('jardin', { sesion: 'token-ana' })).estado, 403);
+
+  await ganar('atlantida', 'token-ana');
+  assert.deepStrictEqual(await acceso('token-ana'), { atlantida: true, jardin: true });
+  const { estado, cuerpo } = await entrar('jardin', { sesion: 'token-ana' });
+  assert.strictEqual(estado, 200);
+  assert.strictEqual(cuerpo.estado.mazmorra, 'jardin');
+  assert.strictEqual((await entrar('jardin', { sesion: 'token-beto' })).estado, 403, 'la victoria es de cada cuenta');
+});

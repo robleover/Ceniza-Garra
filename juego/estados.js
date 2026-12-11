@@ -19,6 +19,8 @@ const ESTADOS = {
   presa: { icono: '🪓', nombre: 'Presa del verdugo', soloMazmorra: true, texto: 'El carcelero lo dejó listo: el Verdugo va primero por él y le pega +4.' },
   deslumbrado: { icono: '🏮', nombre: 'Deslumbrado', atlantida: true, soloMazmorra: true, texto: 'Los enemigos lo prefieren y le hacen +3 de daño mientras viva el pez linterna.' },
   respirando: { icono: '🫧', nombre: 'Sin aire', numero: 'turnos que quedan', atlantida: true, soloMazmorra: true, texto: 'Sube a tomar aire y pierde esos turnos.' },
+  petrificado: { icono: '🗿', nombre: 'Petrificado', jardin: true, soloMazmorra: true, texto: 'Convertido en piedra: pierde el turno, pero tiene +9 de defensa.' },
+  entumecido: { icono: '🧊', nombre: 'Entumecido', numero: 'turnos que quedan', jardin: true, soloMazmorra: true, texto: 'Pierde 2 de velocidad. El Escultor le pega +4 y la Víbora lo envenena seguro.' },
   enloquecido: { icono: '🌀', nombre: 'Enloquecido', texto: 'Actúa solo y ataca a cualquiera.' },
 };
 
@@ -42,7 +44,7 @@ function estadosActivos(u, loco) {
   if (u.retado > 0) poner('retado', u.retado);
 
   const cambios = (m) => Object.entries(m.cambio).map(([k, v]) => `${v > 0 ? '+' : '−'}${Math.abs(v)} de ${k}`).join(', ');
-  const mejoras = (u.mejoras || []).filter((m) => !m.atrapa);
+  const mejoras = (u.mejoras || []).filter((m) => !m.atrapa && !m.piedra && !m.entumece);
   [['potenciado', (m) => Object.values(m.cambio).some((v) => v > 0)],
     ['debilitado', (m) => Object.values(m.cambio).every((v) => v <= 0)]].forEach(([clave, cumple]) => {
     const suyas = mejoras.filter(cumple);
@@ -55,6 +57,9 @@ function estadosActivos(u, loco) {
   if (u.atrapado > 0) poner('atrapado', u.atrapado);
   if (u.presa && u.atrapado > 0) poner('presa');
   if (u.deslumbrado) poner('deslumbrado');
+  if (u.petrificado) poner('petrificado');
+  const frio = (u.mejoras || []).find((m) => m.entumece);
+  if (frio) poner('entumecido', frio.dura);
   if (u.respirando > 0) poner('respirando', u.respirando);
   else if (loco) poner('enloquecido');
   return lista;
@@ -83,11 +88,12 @@ document.querySelectorAll('table.tabla-estados').forEach((tabla) => {
   tabla.append(cabecera);
   Object.entries(ESTADOS).forEach(([clave, estado]) => {
     if (estado.soloMazmorra && 'pvp' in tabla.dataset) return;
+    if (estado.jardin && !JARDIN_ABIERTO) return;
     const fila = crear('tr');
     const icono = crear('td');
     icono.append(crear('span', `ficha-estado ${clave}`, estado.icono));
     const texto = estado.numero ? `${estado.texto} El número indica los ${estado.numero}.` : estado.texto;
-    fila.append(icono, crear('td', '', estado.atlantida ? `${estado.nombre} (Atlántida)` : estado.nombre), crear('td', '', texto));
+    fila.append(icono, crear('td', '', estado.atlantida ? `${estado.nombre} (Atlántida)` : estado.jardin ? `${estado.nombre} (Jardín)` : estado.nombre), crear('td', '', texto));
     tabla.append(fila);
   });
 });

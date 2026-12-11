@@ -500,11 +500,35 @@ const Efectos = (() => {
     if (hacer) hacer(datos);
   }
 
-  // Especiales de jefe: Furia (el Minotauro) y Maremoto (el Rey Tritón).
+  // La Mirada de la Gorgona: su cara asoma detrás de los enemigos. Vive dentro de la escena (no sobre ella),
+  // así que la pantalla la conserva al repintar: la pide con caraGorgona().
+  let cara = null;
+  const caraGorgona = () => cara;
+  function mirada(grande = false) {
+    if (!ajustes.movimiento) return;
+    cara?.remove();
+    const nueva = document.createElement('div');
+    nueva.className = grande ? 'cara-gorgona grande' : 'cara-gorgona';
+    nueva.setAttribute('aria-hidden', 'true');
+    nueva.append(dibujo('img/jardin/mirada-gorgona.png', '👁', ''));
+    cara = nueva;
+    document.getElementById('escena-mazmorra').prepend(nueva);
+    gsap.timeline({ onComplete: () => { nueva.remove(); if (cara === nueva) cara = null; } })
+      .fromTo(nueva, { opacity: 0, scale: 0.6, yPercent: 25 }, { opacity: 1, scale: 1, yPercent: 0, duration: 0.45, ease: 'back.out(1.6)' })
+      .to(nueva, { scale: 1.08, duration: grande ? 1.2 : 0.8, ease: 'sine.inOut' })
+      .to(nueva, { opacity: 0, scale: 1.15, duration: 0.5, ease: 'power1.in' });
+    flash('#3ee08f', 0.3);
+  }
+
+  // Especiales de jefe: Furia (el Minotauro), Maremoto (el Rey Tritón) y Gran Mirada (la Gorgona).
   function especialJefe(tipo, jefe, heroes) {
     if (!jefe || !ajustes.movimiento) return;
     const c = centro(jefe);
-    if (tipo === 'furia') {
+    if (tipo === 'granMirada') {
+      mirada(true);
+      heroes.slice(0, 2).map(centro).forEach((p, i) => gsap.delayedCall(0.35 + i * 0.12, () => { anillo(p, '#3ee08f'); chispas(p, '#b9c7bd', 16); }));
+      sacudir(FX.sacudidaImpacto);
+    } else if (tipo === 'furia') {
       const cuerpo = arte(jefe);
       gsap.timeline({ onComplete: () => gsap.set(cuerpo, { clearProps: 'filter,transform' }) })
         .to(cuerpo, { filter: 'brightness(1.5) sepia(1) saturate(7) hue-rotate(-40deg)', duration: 0.25 })
@@ -527,5 +551,5 @@ const Efectos = (() => {
     }
   }
 
-  return { ajustes, FX, preparar, intro, efectoSupremo, especialJefe, herir, sanar, anillo, centro, sacudir, foto, caer, titulo, aparecer, cruzar, movido };
+  return { ajustes, FX, preparar, intro, efectoSupremo, especialJefe, mirada, caraGorgona, herir, sanar, anillo, centro, sacudir, foto, caer, titulo, aparecer, cruzar, movido };
 })();

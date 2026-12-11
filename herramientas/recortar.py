@@ -43,7 +43,7 @@ def recortar(origen, destino, espejo=False):
 import sys
 
 # Uso: python herramientas/recortar.py [heroes] [minotauro] [atlantida]   (sin argumentos: todo)
-SECCIONES = set(sys.argv[1:]) or {'heroes', 'minotauro', 'atlantida'}
+SECCIONES = set(sys.argv[1:]) or {'heroes', 'minotauro', 'atlantida', 'jardin'}
 
 
 def nombre_limpio(origen, renombres=()):
@@ -88,6 +88,9 @@ if 'heroes' in SECCIONES:
 if 'minotauro' in SECCIONES:
     procesar(IMG / 'minotauro', [('fondo-puerta', 'fondo-puertas'), ('fondo-puertass', 'fondo-puertas'),
                                  ('gobling', 'goblin'), ('arana-madre', 'madre-arana'), ('vergugo', 'verdugo')])
+
+if 'jardin' in SECCIONES:
+    procesar(IMG / 'jardin')
 
 # Atlántida: enemigo-<nombre>.jpeg -> <nombre>.png
 if 'atlantida' in SECCIONES:

@@ -19,6 +19,11 @@ const module = { exports: {} };
   const PROFUNDO = 4; // desde este evento los enemigos usan estrategia
   const ESTELA = [2, 3]; // veneno que deja la medusa al morir: daño y turnos
   const REFUERZO = 5; // desde esta ronda llegan más monstruos, cada 3 rondas
+  // Jardín Petrificado. La Mirada de la Gorgona: al empezar el turno de quien va delante se tira un dado de 20 y,
+  // si sale 10 o 20, huye al último puesto; si no puede huir queda petrificado y pierde ese turno.
+  const MIRADA = Object.freeze({ dado: 20, caras: [10, 20], defensa: 9 });
+  // Entumecer: la velocidad que quita el basilisco. Escultor: daño extra contra quien ya está entumecido o de piedra.
+  const JARDIN = Object.freeze({ entumece: 2, escultor: 4, nido: [1, 2] });
   // Verdugo: daño extra contra encadenados. Tamborilero: daño que suma cada redoble y su tope. Morena: desde cuánto
   // oxígeno gastado huele a un ahogado y cuánto más le pega.
   const SINERGIA = Object.freeze({ verdugo: 4, redoble: 1, redobleMax: 3, ahogado: 50, morena: 4 });
@@ -100,6 +105,26 @@ const module = { exports: {} };
       ataques: [
         { nombre: 'Tridente real', desde: [1], alcanza: [1, 2], dmg: [12, 17] },
         { nombre: 'Rayo del tridente', desde: [1], alcanza: [3, 4], dmg: [9, 13] }] },
+
+    // El Jardín Petrificado: la raíz sujeta, el basilisco entumece, el escultor remata y la Mirada hace el resto.
+    'estatua-hoplita': { nombre: 'Hoplita petrificado', icono: '🗿', mazmorra: 'jardin', vida: 34, defensa: 4, vel: 2, frente: 1,
+      ataques: [{ nombre: 'Lanza partida', desde: [1, 2], alcanza: [1, 2], dmg: [7, 11] }] },
+    basilisco: { nombre: 'Basilisco', icono: '🦎', mazmorra: 'jardin', vida: 22, defensa: 1, vel: 6, frente: 2,
+      ataques: [{ nombre: 'Mirada pétrea', desde: [1, 2, 3], alcanza: [1, 2, 3], dmg: [4, 7], entumece: 2 }] },
+    'vibora-coral': { nombre: 'Víbora de mármol', icono: '🐍', mazmorra: 'jardin', vida: 18, defensa: 0, vel: 8, frente: 2.5,
+      ataques: [{ nombre: 'Colmillos de mármol', desde: [1, 2, 3], alcanza: [1, 2, 3, 4], dmg: [4, 7], veneno: [2, 3] }] },
+    jardinera: { nombre: 'Jardinera ciega', icono: '🪴', mazmorra: 'jardin', vida: 20, defensa: 0, vel: 5, cura: 7, rezo: 'Riego de mármol', frente: 4,
+      ataques: [{ nombre: 'Vapor espeso', desde: [1, 2, 3, 4], alcanza: [1, 2, 3, 4], dmg: [2, 4] }] },
+    escultor: { nombre: 'Escultor loco', icono: '🔨', mazmorra: 'jardin', vida: 28, defensa: 1, vel: 4, frente: 1.5,
+      ataques: [{ nombre: 'Cincel', desde: [1, 2, 3], alcanza: [1, 2], dmg: [7, 11] }] },
+    'raiz-espinosa': { nombre: 'Raíz estranguladora', icono: '🌿', mazmorra: 'jardin', vida: 26, defensa: 1, vel: 3, frente: 2.2,
+      ataques: [
+        { nombre: 'Zarcillo', desde: [1, 2, 3, 4], alcanza: [2, 3, 4], dmg: [2, 4], arrastra: true, atrapa: 2 },
+        { nombre: 'Latigazo de espinas', desde: [1, 2], alcanza: [1, 2], dmg: [5, 8] }] },
+    gorgona: { nombre: 'La Gorgona', especialNombre: 'Gran Mirada', icono: '👁', mazmorra: 'jardin', vida: 190, defensa: 2, vel: 5, jefe: true, frente: 1,
+      ataques: [
+        { nombre: 'Cola de serpiente', desde: [1], alcanza: [1, 2], dmg: [11, 16] },
+        { nombre: 'Flecha ofidia', desde: [1], alcanza: [3, 4], dmg: [9, 13], veneno: [2, 2] }] },
   };
 
   // Cuadrillas: ningún grupo es una mezcla al azar, todos entran con una táctica. Con menos de 4 puestos se toman
@@ -209,6 +234,49 @@ const module = { exports: {} };
       victoria: 'El Rey Tritón se hunde en la oscuridad. Atlántida, por fin, descansa.', derrota: 'El mar se queda con ellos.',
       sonidoJefe: 'golpeFuerte', dividen: 'La ciudad se abre en',
     },
+    jardin: {
+      id: 'jardin', nombre: 'El Jardín Petrificado', carpeta: 'jardin', recurso: 'cordura', mirada: true,
+      jefe: 'gorgona', jefeNombre: 'La Gorgona', iconoJefe: '🐍', fondoJefe: 'fondo-jefe', fondos: ['fondo-combate', 'fondo-puertas'],
+      tipos: ['estatua-hoplita', 'basilisco', 'vibora-coral', 'jardinera', 'escultor', 'raiz-espinosa'],
+      cuadrillas: [
+        { desde: 0, nombre: 'Estatuas bien regadas', tipos: ['estatua-hoplita', 'jardinera', 'vibora-coral', 'vibora-coral'] },
+        { desde: 0, nombre: 'Nido de mármol', tipos: ['basilisco', 'vibora-coral', 'basilisco', 'vibora-coral'] },
+        { desde: 0, nombre: 'Poda y riego', tipos: ['escultor', 'basilisco', 'jardinera', 'vibora-coral'] },
+        { desde: 2, nombre: 'Jardín que atrapa', tipos: ['raiz-espinosa', 'escultor', 'basilisco', 'jardinera'] },
+        { desde: 3, nombre: 'El taller del escultor', tipos: ['basilisco', 'escultor', 'estatua-hoplita', 'jardinera'] },
+        { desde: 4, nombre: 'Guardia de la Gorgona', tipos: ['estatua-hoplita', 'raiz-espinosa', 'basilisco', 'jardinera'] },
+      ],
+      chaman: false, refuerzos: ['vibora-coral', 'basilisco', 'raiz-espinosa'], refuerzoRespaldo: 'vibora-coral',
+      puertas: [
+        { arte: 'puerta-reja', nombre: 'Reja de las serpientes' },
+        { arte: 'puerta-seto', nombre: 'Arco de seto' },
+        { arte: 'puerta-estatuas', nombre: 'Portal de las estatuas' },
+        { arte: 'puerta-rostro', nombre: 'Rostro de piedra' },
+      ],
+      susurros: ['Se oye un siseo.', 'Cruje la grava.', 'Huele a flores secas.', 'Una sombra con serpientes.', 'Un resplandor verde.', 'Silencio de mármol.', 'Alguien parece mirar.'],
+      iconoPuerta: '🌿',
+      bendiciones: [
+        { texto: 'Un escudo espejado devuelve la luz: +2 de defensa a todos.', cambio: { defensa: 2 } },
+        { texto: 'Una corona de laurel vivo: +2 de daño a todos.', cambio: { daño: 2 } },
+        { texto: 'Sandalias aladas de un héroe: +2 de velocidad a todos.', cambio: { velocidad: 2 } },
+      ],
+      maldiciones: [
+        { texto: 'El polvo de mármol pesa en los brazos: −1 de daño a todos.', cambio: { daño: -1 } },
+        { texto: 'La humedad del jardín oxida las armaduras: −1 de defensa a todos.', cambio: { defensa: -1 } },
+        { texto: 'Un seto de espinas se cierra sobre el grupo: todos pierden 6 de vida.', herida: 6 },
+      ],
+      tesoros: [
+        { texto: 'Frutos de las Hespérides: todos ganan 5 de vida máxima.', vidaMax: 5 },
+        { texto: 'Armas de las estatuas: +1 de daño a todos.', cambio: { daño: 1 } },
+        { texto: 'Escudos de bronce pulido: +1 de defensa.', cambio: { defensa: 1 } },
+        { texto: 'Néctar de una flor viva: todos recuperan 12 de vida.', cura: 12 },
+      ],
+      fuente: 'La única agua viva del jardín: recuperan la mitad de su vida y los caídos vuelven a levantarse.',
+      intro: 'La reja se cierra sola. Entre las estatuas, algo sisea.',
+      salaJefe: 'El sendero termina en un templo roto. La Gorgona abre los ojos.',
+      victoria: 'La cabeza de la Gorgona cae. El jardín, por fin, vuelve a respirar.', derrota: 'El jardín suma estatuas nuevas.',
+      sonidoJefe: 'golpeFuerte', dividen: 'El jardín se abre en',
+    },
   };
 
   // Daños que se repiten cada turno.
@@ -276,7 +344,7 @@ const module = { exports: {} };
     mal.turnos = Math.max(mal.turnos, turnos);
     return mal;
   }
-  const limpio = () => ({ atrapado: 0, presa: false, deslumbrado: false, respirando: 0, mejoras: [], males: [], escudo: 0, protector: null, protege: 0, trampa: 0, provoca: 0, provocaNueva: false, retado: 0, retador: null, aturdido: false, recargas: {} });
+  const limpio = () => ({ atrapado: 0, presa: false, petrificado: false, porPerder: 0, deslumbrado: false, respirando: 0, mejoras: [], males: [], escudo: 0, protector: null, protege: 0, trampa: 0, provoca: 0, provocaNueva: false, retado: 0, retador: null, aturdido: false, recargas: {} });
 
   // Rabia (hombre lobo): gana hasta "rabia" de daño extra mientras más vida pierde.
   const rabiaDe = (u) => (u.rabia ? Math.floor((1 - Math.max(0, u.vida) / u.max) * u.rabia) : 0);
@@ -663,6 +731,34 @@ const module = { exports: {} };
     return false;
   }
 
+  // Convertido en estatua: no actúa, pero la piedra lo protege. "porPerder" son los turnos que aún le faltan por perder.
+  function petrificar(h, porPerder) {
+    h.petrificado = true;
+    h.porPerder = porPerder;
+    h.mejoras = h.mejoras.filter((m) => !m.piedra);
+    h.mejoras.push({ cambio: { defensa: MIRADA.defensa }, dura: 99, nueva: false, piedra: true });
+  }
+  function despetrificar(h) {
+    h.petrificado = false;
+    h.mejoras = h.mejoras.filter((m) => !m.piedra);
+  }
+
+  // La Mirada de la Gorgona sobre quien va delante. Devuelve true si lo dejó de piedra y pierde el turno.
+  function mirada(e, h) {
+    if (!e.mazmorra.mirada || puesto(e, h) !== 1) return false;
+    if (!MIRADA.caras.includes(1 + Math.floor(e.azar() * MIRADA.dado))) return false;
+    if (!h.atrapado && vivos(e.heroes).length > 1) {
+      const antes = formacion(e);
+      while (desplazar(e, h, 1));
+      anotar(e, `La Mirada de la Gorgona asoma tras los enemigos: ${h.nombre} huye para no volverse piedra.`);
+      avisarFormacion(e, antes, h, 'huye de la Mirada de la Gorgona', `avanza un puesto: ${h.nombre} huyó al fondo`);
+      return false;
+    }
+    petrificar(h, 0);
+    anotar(e, `La Mirada de la Gorgona alcanza a ${h.nombre}, que no puede huir: queda petrificado y pierde el turno.`);
+    return true;
+  }
+
   // Resuelve turnos hasta que le toque elegir a un héroe.
   function avanzar(e) {
     while (e.fase === 'combate' && !terminarSiCorresponde(e)) {
@@ -691,6 +787,16 @@ const module = { exports: {} };
         u.males = u.males.filter((m) => m.turnos > 0);
         if (u.vida <= 0) { anotar(e, `${u.nombre} cae.`); continue; }
       }
+      if (u.base && u.petrificado) {
+        if (u.porPerder > 0) {
+          u.porPerder -= 1;
+          anotar(e, `${u.nombre} sigue de piedra y pierde el turno.`);
+          cerrarTurno(e, u);
+          continue;
+        }
+        despetrificar(u);
+        anotar(e, `${u.nombre} rompe la piedra y vuelve a la lucha.`);
+      }
       if (u.base && u.respirando > 0) { respirar(e, u); continue; }
       if (u.aturdido) {
         u.aturdido = false;
@@ -698,6 +804,7 @@ const module = { exports: {} };
         anotar(e, `${u.nombre} pierde el turno.`);
         continue;
       }
+      if (u.base && mirada(e, u)) { cerrarTurno(e, u); continue; }
       if (u.base && loco(u)) {
         delirar(e, u);
         cerrarTurno(e, u);
@@ -737,6 +844,12 @@ const module = { exports: {} };
       en.danoMult = Math.round(en.danoMult * ESPECIAL.furia * 100) / 100;
       e.especiales.push({ id: en.id, tipo: 'furia' });
       anotar(e, `Furia del Minotauro: sus ojos se inyectan de rojo y su daño aumenta un 20 % para siempre (x${en.danoMult}).`);
+    } else if (en.tipo === 'gorgona') {
+      e.especiales.push({ id: en.id, tipo: 'granMirada' });
+      const alcanzados = vivos(e.heroes).slice(0, 2);
+      alcanzados.forEach((h) => petrificar(h, 1));
+      anotar(e, `Gran Mirada: la Gorgona petrifica a ${alcanzados.map((h) => h.nombre).join(' y a ')}. Pierden su próximo turno.`);
+      return 'granMirada';
     } else {
       e.especiales.push({ id: en.id, tipo: 'maremoto' });
       anotar(e, 'Maremoto: el Rey Tritón levanta una ola gigante que golpea a todo el grupo.');
@@ -775,8 +888,8 @@ const module = { exports: {} };
     marcarPresa(e, en);
     const especial = en.jefe && especialDelJefe(e, en);
     if (en.tipo === 'sectario' && vivos(e.enemigos).length === 1 && e.azar() < SACRIFICIO) { sacrificar(e, en); return; }
-    // El Maremoto es en sí el ataque del turno.
-    if (especial !== 'maremoto') atacarEnTurno(e, en);
+    // El Maremoto y la Gran Mirada son en sí la acción del turno.
+    if (!['maremoto', 'granMirada'].includes(especial)) atacarEnTurno(e, en);
     habilidades(e, en);
   }
 
@@ -808,10 +921,20 @@ const module = { exports: {} };
       en.fuerza += 1;
       anotar(e, 'El Minotauro usa Bramido: su furia crece.');
     }
+    // Cabellera sibilante: las serpientes de la Gorgona muerden a todo el grupo.
+    if (en.tipo === 'gorgona' && en.turnos % 4 === 0) {
+      vivos(e.heroes).forEach((h) => ponerMal(h, JARDIN.nido));
+      anotar(e, 'La Gorgona usa Cabellera sibilante: sus serpientes envenenan a todo el grupo.');
+    }
     invocarApoyo(e, en);
   }
 
   function atacarEnTurno(e, en) {
+    if (en.tipo === 'gorgona' && en.turnos % 3 === 0) {
+      anotar(e, 'La Gorgona usa Coletazo sobre todo el grupo.');
+      vivos(e.heroes).forEach((h) => golpear(e, en, h, { dmg: [6, 9] }));
+      return;
+    }
     if (en.tipo === 'rey-triton' && en.turnos % 3 === 0) {
       anotar(e, 'El Rey Tritón usa Ola de presión sobre todo el grupo.');
       vivos(e.heroes).forEach((h) => golpear(e, en, h, { dmg: [5, 8], aire: 15 }));
@@ -857,6 +980,7 @@ const module = { exports: {} };
     if (en.tipo === 'rastreador') return masHerido(blancos);
     if (en.tipo === 'verdugo') { const encadenado = blancos.find((h) => h.presa) || blancos.find((h) => h.atrapado > 0); if (encadenado) return encadenado; }
     if (en.tipo === 'morena') { const ahogado = blancos.find((h) => h.cordura >= SINERGIA.ahogado); if (ahogado) return ahogado; }
+    if (en.tipo === 'escultor' || en.tipo === 'vibora-coral') { const rigido = blancos.find(entumecido); if (rigido) return rigido; }
     // Cada cazador busca la presa que le preparan sus compañeros.
     if (en.tipo === 'naga') { const envenenado = blancos.find((h) => h.males.length); if (envenenado) return envenenado; }
     if (en.tipo === 'tiburon') {
@@ -867,6 +991,8 @@ const module = { exports: {} };
     if (delatado && e.azar() < 0.7) return delatado;
     return apuntar(e, blancos);
   }
+
+  const entumecido = (h) => h.petrificado || h.mejoras.some((m) => m.entumece);
 
   // El rastreador sigue el rastro de sangre: siempre va por el más herido.
   const masHerido = (blancos) => blancos.reduce((a, b) => (b.vida / b.max < a.vida / a.max ? b : a));
@@ -996,13 +1122,16 @@ const module = { exports: {} };
     const frenesi = en.tipo === 'tiburon' && objetivo.vida < objetivo.max / 2 ? 4 : 0;
     const ejecucion = en.tipo === 'verdugo' && objetivo.atrapado > 0 ? SINERGIA.verdugo : 0;
     const asfixia = en.tipo === 'morena' && objetivo.cordura >= SINERGIA.ahogado ? SINERGIA.morena : 0;
-    const golpe = Math.round((entre(e.azar, ataque.dmg) + en.fuerza + corriente + remate + presa + luz + frenesi + ejecucion + asfixia) * DIFICULTAD * (en.danoMult || 1));
+    const obra = en.tipo === 'escultor' && entumecido(objetivo) ? JARDIN.escultor : 0;
+    const presaLenta = en.tipo === 'vibora-coral' && entumecido(objetivo);
+    const golpe = Math.round((entre(e.azar, ataque.dmg) + en.fuerza + corriente + remate + presa + luz + frenesi + ejecucion + asfixia + obra) * DIFICULTAD * (en.danoMult || 1));
     const dano = Math.max(1, golpe - Math.floor(Math.max(0, valor(objetivo, 'defensa')) / 3));
     objetivo.vida = Math.max(0, objetivo.vida - dano);
     e.marcas.herido = true;
     perderCordura(e, objetivo, Math.ceil(dano * CORDURA.porDano));
     cargarSuper(objetivo, Math.ceil(dano * SUPER.porDano), true);
     anotar(e, `${en.nombre}${ataque.nombre ? ` usa ${ataque.nombre} e` : ''} hiere a ${objetivo.nombre}: ${dano}.`);
+    if (obra) anotar(e, `Obra maestra: ${en.nombre} esculpe a quien apenas se mueve, +${obra}.`);
     if (corriente) anotar(e, `Corriente del tridente: el golpe va cargado, +${corriente}.`);
     if (remate) anotar(e, `Remate venenoso: ${en.nombre} remata al envenenado, +${remate}.`);
     if (presa) anotar(e, `Presa fácil: ${objetivo.nombre} no puede esquivar. +${presa}.`);
@@ -1039,7 +1168,13 @@ const module = { exports: {} };
       objetivo.aturdido = true;
       anotar(e, `${objetivo.nombre} queda paralizado: pierde su próximo turno.`);
     }
-    if (ataque.veneno && objetivo.vida > 0 && e.azar() < (ataque.prob ?? 0.5)) {
+    if (ataque.entumece && objetivo.vida > 0) {
+      objetivo.mejoras = objetivo.mejoras.filter((m) => !m.entumece); // se renueva, no se acumula
+      objetivo.mejoras.push({ cambio: { velocidad: -JARDIN.entumece }, dura: ataque.entumece, nueva: false, entumece: true });
+      anotar(e, `${objetivo.nombre} queda entumecido: −${JARDIN.entumece} de velocidad durante ${ataque.entumece} turnos.`);
+    }
+    if (presaLenta) anotar(e, `Presa lenta: el veneno entra seguro en ${objetivo.nombre}.`);
+    if (ataque.veneno && objetivo.vida > 0 && (presaLenta || e.azar() < (ataque.prob ?? 0.5))) {
       const mal = ponerMal(objetivo, ataque.veneno, ataque.clase);
       anotar(e, `${objetivo.nombre} sufre ${nombreContinuo(mal)}: −${mal.dano} por turno, ${mal.turnos} turnos.`);
     }
@@ -1162,7 +1297,8 @@ const module = { exports: {} };
     }
     // A un enemigo que ya cayó no se le aplican debilidades.
     if (b.vida <= 0) return;
-    if (fx.veneno) {
+    if (fx.veneno && b.tipo === 'estatua-hoplita') anotar(e, `Piel de mármol: a ${b.nombre} no le afecta.`);
+    else if (fx.veneno) {
       const mal = ponerMal(b, fx.veneno, fx.clase);
       anotar(e, `${b.nombre} sufre ${nombreContinuo(mal)}: −${mal.dano} por turno, ${mal.turnos} turnos.`);
     }

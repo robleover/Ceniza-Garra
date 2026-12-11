@@ -9,7 +9,10 @@ const LIMITE_TERMINADAS_POR_HORA = 8;
 const LIMITE_ACCIONES = 5000;
 const MIN_MS_ENTRE_ACCIONES = 300;       // más rápido que esto no es una persona
 const MIN_MS_PARA_RANKING = 120_000;      // una partida más corta no entra al ranking
-const MAZMORRAS_VALIDAS = ['minotauro', 'atlantida'];
+const MAZMORRAS_VALIDAS = ['minotauro', 'atlantida', 'jardin'];
+// Para entrar a una mazmorra hay que haber ganado antes esta otra, con la misma cuenta.
+const REQUISITO = { atlantida: 'minotauro', jardin: 'atlantida' };
+const NOMBRE = { minotauro: 'el laberinto del Minotauro', atlantida: 'Atlántida', jardin: 'El Jardín Petrificado' };
 const ID_VALIDO = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 const error = (estado, mensaje) => ({ estado, cuerpo: { error: mensaje } });
@@ -47,9 +50,10 @@ export function crearManejador({ Mazmorra, HEROES, almacen, semilla, ahora = Dat
     if (await almacen.contarTerminadasRecientes(ip) >= LIMITE_TERMINADAS_POR_HORA) return error(429, 'Ya jugaste muchas partidas completas en esta hora. Descansa un rato.');
 
     const usuario = await quien(cuerpo);
-    if (cuerpo.mazmorra === 'atlantida') {
-      if (!usuario) return error(401, 'Para entrar a Atlántida ingresa con tu cuenta.');
-      if (!await almacen.gano(usuario, 'minotauro')) return error(403, 'Atlántida se abre cuando superes el laberinto del Minotauro.');
+    const previa = REQUISITO[cuerpo.mazmorra];
+    if (previa) {
+      if (!usuario) return error(401, `Para entrar a ${NOMBRE[cuerpo.mazmorra]} ingresa con tu cuenta.`);
+      if (!await almacen.gano(usuario, previa)) return error(403, `${NOMBRE[cuerpo.mazmorra]} se abre cuando superes ${NOMBRE[previa]}.`);
     }
     const e = Mazmorra.crearPartida(ids.map((id) => heroePorId.get(id)), semilla(), cuerpo.mazmorra);
     e.pausas = true;
@@ -201,11 +205,12 @@ export function crearManejador({ Mazmorra, HEROES, almacen, semilla, ahora = Dat
     return { estado: 200, cuerpo: { mazmorras, historial: partidas.slice(0, 10), duelos: { ganados, perdidos: duelos.length - ganados, ultimos: duelos.slice(0, 10) } } };
   }
 
-  // Qué mazmorras tiene abiertas la cuenta. Atlántida pide haber ganado antes el laberinto.
+  // Qué mazmorras tiene abiertas la cuenta: Atlántida pide haber ganado el laberinto, y el Jardín, Atlántida.
   async function accesos(cuerpo) {
     const usuario = await quien(cuerpo);
     if (!usuario) return error(401, 'Tu sesión venció. Vuelve a ingresar.');
-    return { estado: 200, cuerpo: { atlantida: await almacen.gano(usuario, 'minotauro') } };
+    const atlantida = await almacen.gano(usuario, 'minotauro');
+    return { estado: 200, cuerpo: { atlantida, jardin: atlantida && await almacen.gano(usuario, 'atlantida') } };
   }
 
   // Las piezas y las bajas acumuladas de la cuenta.

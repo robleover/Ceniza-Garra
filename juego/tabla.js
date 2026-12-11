@@ -9,6 +9,7 @@ const Tabla = (() => {
   const MAZMORRAS = [
     { id: 'minotauro', nombre: 'Minotauro', carpeta: 'minotauro', fondoGanar: 'fondo-minotauro', vencio: 'Venció al Minotauro', cayo: 'Cayó ante el Minotauro' },
     { id: 'atlantida', nombre: 'Atlántida', carpeta: 'atlantida', fondoGanar: 'fondo-jefe', vencio: 'Venció al Rey Tritón', cayo: 'Cayó ante el Rey Tritón', pronto: !ATLANTIDA_ABIERTA },
+    { id: 'jardin', nombre: 'Jardín', carpeta: 'jardin', fondoGanar: 'fondo-jefe', vencio: 'Venció a la Gorgona', cayo: 'Cayó ante la Gorgona', pronto: !JARDIN_ABIERTO },
   ];
   const MAZMORRA_ACTUAL = 'minotauro'; // la única jugable por ahora
   const mazmorraDe = (id) => MAZMORRAS.find((m) => m.id === id) || MAZMORRAS[0];
