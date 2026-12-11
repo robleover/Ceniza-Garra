@@ -251,55 +251,56 @@ const Sonido = (() => {
   }
 
   // ---- Sonidos propios del juego -----------------------------------------------------------------------
-  const PROPIOS = { rugido: 'dragon-rugido', calma: 'dragon-calma', entrada: 'entrada-mazmorra', taberna: 'taberna', timbales: 'timbales', mapa: 'selector-mazmorra' };
+  const PROPIOS = { rugido: 'dragon-rugido', fuego: 'fuego-portada', entrada: 'entrada-mazmorra', taberna: 'taberna', timbales: 'timbales', mapa: 'selector-mazmorra' };
 
-  // Fondos grabados, tramo tras tramo. En la portada un dragón duerme: calma y, cada dos, un rugido, para que no canse.
-  // Entre rugido y rugido también retumban unos timbales.
-  // Al elegir héroes se oye el murmullo de una taberna y al elegir mazmorra su propio tema, cada vuelta fundida con la siguiente.
-  const FONDOS = Object.freeze({
-    portada: ['calma', 'rugido', 'calma', 'calma', 'timbales', 'calma'], // en bucle: dos calmas entre rugido y timbales
-    taberna: ['taberna'],
-    mapa: ['mapa'],
-  });
-  const NIVEL = Object.freeze({ calma: 0.8, rugido: 0.6, timbales: 0.5, taberna: 2, mapa: 0.3 });
-  const VELADO = Object.freeze({ calma: 600 }); // Hz: sin agudos queda lejano y solo acompaña al rugido
-  const FUNDIDO = 1.2; // segundos de cruce entre tramos
+  // Fondos grabados: uno continuo por lugar, cada vuelta fundida con la siguiente. En la portada arde un fuego
+  // y, de vez en cuando, por encima se oye al dragón o retumban unos timbales.
+  const FONDOS = Object.freeze({ portada: 'fuego', taberna: 'taberna', mapa: 'mapa' });
+  const SOBRE_FONDO = Object.freeze({ portada: ['rugido', 'timbales'] }); // se turnan
+  const PAUSA = Object.freeze({ primera: 6, min: 14, max: 24 }); // segundos hasta el primero y entre uno y otro
+  const NIVEL = Object.freeze({ fuego: 0.5, rugido: 0.6, timbales: 0.5, taberna: 2, mapa: 0.3 });
+  const FUNDIDO = 1.2; // segundos de cruce entre una vuelta y la siguiente
   const sonando = new Set();
-  let tramo = 0;
-  let siguiente = 0;
+  let siguiente = 0; // cuándo termina la vuelta actual del fondo
+  let proximo = null; // cuándo toca el siguiente sonido suelto
+  let turno = 0;
 
-  function pulsoFondo() {
-    const t = ctx.currentTime + 0.05;
-    if (t < siguiente - FUNDIDO) return;
-    const ciclo = FONDOS[paisaje];
-    const nombre = ciclo[tramo % ciclo.length];
+  // Devuelve cuánto dura, o 0 si la grabación aún está cargando.
+  function grabacion(nombre, t, fundido) {
     const buf = buffers[PROPIOS[nombre]];
-    if (!buf) return; // aún cargando: se intenta en el siguiente pulso
+    if (!buf) return 0;
     const fuente = ctx.createBufferSource();
     fuente.buffer = buf;
     const g = ctx.createGain();
-    const fundido = nombre === 'rugido' || nombre === 'timbales' ? 0.05 : FUNDIDO; // los golpes entran sin fundido
     g.gain.setValueAtTime(0.0001, t);
     g.gain.linearRampToValueAtTime(NIVEL[nombre], t + fundido);
     g.gain.setValueAtTime(NIVEL[nombre], t + buf.duration - fundido);
     g.gain.linearRampToValueAtTime(0.0001, t + buf.duration);
-    let origen = fuente;
-    if (VELADO[nombre]) {
-      origen = ctx.createBiquadFilter();
-      origen.type = 'lowpass';
-      origen.frequency.value = VELADO[nombre];
-      fuente.connect(origen);
-    }
-    origen.connect(g).connect(musica);
+    fuente.connect(g).connect(musica);
     const voz = { fuente, g };
     sonando.add(voz);
     fuente.onended = () => sonando.delete(voz);
     fuente.start(t);
-    siguiente = t + buf.duration;
-    tramo += 1;
+    return buf.duration;
   }
 
-  // Al cambiar de lugar, el fondo que esté sonando se apaga en medio segundo.
+  function pulsoFondo() {
+    const t = ctx.currentTime + 0.05;
+    if (t >= siguiente - FUNDIDO) {
+      const dura = grabacion(FONDOS[paisaje], t, FUNDIDO);
+      if (dura) siguiente = t + dura;
+    }
+    const sueltos = SOBRE_FONDO[paisaje];
+    if (!sueltos) return;
+    if (proximo === null) proximo = t + PAUSA.primera;
+    if (t < proximo) return;
+    const dura = grabacion(sueltos[turno % sueltos.length], t, 0.05); // los golpes entran sin fundido
+    if (!dura) return;
+    turno += 1;
+    proximo = t + dura + PAUSA.min + Math.random() * (PAUSA.max - PAUSA.min);
+  }
+
+  // Al cambiar de lugar, lo que esté sonando se apaga en medio segundo.
   function callarFondo() {
     if (!ctx) return;
     const t = ctx.currentTime;
@@ -310,8 +311,9 @@ const Sonido = (() => {
       fuente.stop(t + 0.55);
     });
     sonando.clear();
-    tramo = 0;
     siguiente = 0;
+    proximo = null;
+    turno = 0;
   }
 
   // Al elegir mazmorra. Va entero, sin variar el tono, y la música baja mientras suena.
