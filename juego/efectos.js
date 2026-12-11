@@ -36,8 +36,8 @@ const Efectos = (() => {
   const sacudir = (cuanto) => { trauma = Math.min(1, trauma + cuanto); };
 
   // Antes de resolver: embestida o proyectil. Devuelve cuántos ms esperar hasta el impacto.
-  function preparar(actor, blancos, estilo, color, haciaDerecha, sonido) {
-    ultimoGolpe = { tiempo: performance.now(), estilo, sonido, color };
+  function preparar(actor, blancos, estilo, color, haciaDerecha, sonido, extra) {
+    ultimoGolpe = { tiempo: performance.now(), estilo, sonido, color, extra };
     if (!actor || !ajustes.movimiento) return 0;
     const lado = haciaDerecha ? 1 : -1;
     const cuerpo = arte(actor);
@@ -55,6 +55,13 @@ const Efectos = (() => {
     const origen = centro(actor);
     if (estilo === 'apoyo') {
       anillo(origen, color);
+      // Un círculo rúnico gira bajo quien recibe el apoyo (o bajo el autor si es para sí mismo).
+      (blancos.length ? blancos : [actor]).forEach((b) => {
+        const c = centro(b);
+        const s = sprite('circulo-runico', { x: c.x, y: c.y + 90 }, { color, ancho: 260, alto: 120, de: 0.4, a: 1.05, dur: 0.9, retardo: 0.1 });
+        if (s) gsap.to(s, { rotation: 25, duration: 0.9 });
+        if (sonido === 'bendicion') sprite('bendicion', { x: c.x, y: c.y - 20 }, { color, ancho: 150, alto: 360, de: 0.5, a: 1, dur: 0.9, retardo: 0.2 });
+      });
       return 220;
     }
     blancos.forEach((b) => {
@@ -98,7 +105,8 @@ const Efectos = (() => {
   }
 
   // ---- Imágenes de efectos (img/fx): fondo negro, se funden con la escena y se tiñen del color del autor ----
-  const IMAGENES_FX = ['tajo-1', 'tajo-2', 'tajo-3', 'impacto', 'orbe', 'estela-orbe', 'rayo', 'descarga', 'onda', 'explosion'];
+  const IMAGENES_FX = ['tajo-1', 'tajo-2', 'tajo-3', 'impacto', 'orbe', 'estela-orbe', 'rayo', 'descarga', 'onda', 'explosion',
+    'circulo-runico', 'llamas', 'bendicion', 'agua', 'mordida', 'humo-veneno', 'salpicadura', 'telarana'];
   IMAGENES_FX.forEach((n) => { new Image().src = `img/fx/${n}.png`; });
   const alAzar = (lista) => lista[Math.floor(Math.random() * lista.length)];
 
@@ -131,16 +139,22 @@ const Efectos = (() => {
     const { estilo, sonido } = g;
     const giro = azar(-30, 30);
     if (estilo === 'cuerpo') {
-      if (sonido === 'tajo') sprite('tajo-1', c, { color, ancho: 270, giro: giro - 10, espejo: Math.random() < 0.5, dur: 0.45 });
-      else if (sonido === 'mordida') sprite('tajo-2', c, { color, ancho: 250, giro, dur: 0.5 });
+      if (sonido === 'tajo') sprite(alAzar(['tajo-1', 'tajo-1', 'tajo-2']), c, { color, ancho: 270, giro: giro - 10, espejo: Math.random() < 0.5, dur: 0.45 });
+      else if (sonido === 'mordida') sprite('mordida', c, { ancho: 230, giro: giro / 2, dur: 0.55 });
       else if (sonido === 'fallo') sprite('tajo-3', c, { color, ancho: 230, giro, dur: 0.45 });
       else sprite('impacto', c, { color, ancho: grande ? 300 : 230, giro, dur: 0.5 });
     } else if (estilo === 'orbe') {
+      if (sonido === 'fuego') sprite('llamas', { x: c.x, y: c.y - 30 }, { color: '#ff7a2a', ancho: 240, de: 0.4, a: 1.1, dur: 0.8 });
+      if (sonido === 'maldicion') sprite('humo-veneno', c, { ancho: 260, de: 0.5, a: 1.15, dur: 0.9 });
       sprite('explosion', c, { color, ancho: grande ? 300 : 220, dur: 0.55 });
     } else if (estilo === 'rayo') {
       sprite('descarga', c, { color, ancho: 230, alto: 300, giro: azar(-12, 12), dur: 0.45 });
     }
     if (grande && estilo !== 'orbe') sprite('onda', c, { color, ancho: 240, de: 0.3, a: 1.3, dur: 0.6 });
+    if (g.extra === 'agua') sprite('agua', { x: c.x, y: c.y + 30 }, { color: '#7fd8ff', ancho: 260, de: 0.4, a: 1.1, dur: 0.7 });
+    else if (g.extra === 'veneno') sprite('humo-veneno', c, { ancho: 260, de: 0.5, a: 1.15, dur: 0.9 });
+    else if (g.extra === 'sangre') sprite('salpicadura', c, { ancho: 230, giro: azar(-40, 40), de: 0.5, a: 1.05, dur: 0.7 });
+    else if (g.extra === 'telarana') sprite('telarana', c, { ancho: 270, de: 0.6, a: 1, dur: 1.3 });
   }
 
   function numero({ x, y }, texto, clase, grande) {
@@ -192,6 +206,7 @@ const Efectos = (() => {
   function sanar(el, cantidad) {
     numero(centro(el), `+${cantidad}`, 'cura');
     sprite('onda', centro(el), { color: '#5dff9a', ancho: 230, de: 0.3, a: 1.2, dur: 0.7 });
+    sprite('bendicion', { x: centro(el).x, y: centro(el).y - 20 }, { color: '#5dff9a', ancho: 140, alto: 340, de: 0.5, a: 1, dur: 0.9 });
     anillo(centro(el), '#5dff9a');
     chispas(centro(el), '#7dffb0', 14);
   }
@@ -386,6 +401,7 @@ const Efectos = (() => {
         o.style.setProperty('--color', color);
         gsap.fromTo(o, { scale: 0.3, opacity: 0.9 }, { scale: 14, opacity: 0, duration: 1, ease: 'power2.out', onComplete: quitar(o) });
         sprite('onda', centro(actor), { color, ancho: 420, de: 0.2, a: 1.5, dur: 1 });
+        sprite('circulo-runico', { x: centro(actor).x, y: centro(actor).y + 100 }, { color, ancho: 340, alto: 150, de: 0.4, a: 1.1, dur: 1.2 });
       }
       enemigos.forEach((en, i) => {
         const c = centro(en);
@@ -410,6 +426,7 @@ const Efectos = (() => {
         const bola = pieza('fx-llama', c.x, c.y);
         gsap.fromTo(bola, { scale: 0.3, opacity: 1 }, { scale: 3.4, opacity: 0, duration: 0.7, ease: 'power2.out', onComplete: quitar(bola) });
         sprite('explosion', c, { color: '#ff7a2a', ancho: 380, dur: 0.8 });
+        sprite('llamas', { x: c.x, y: c.y - 40 }, { color: '#ff7a2a', ancho: 320, de: 0.4, a: 1.15, dur: 1, retardo: 0.15 });
         chispas(c, '#ffb23d', FX.llamas);
         chispas(c, color, FX.llamas);
       });

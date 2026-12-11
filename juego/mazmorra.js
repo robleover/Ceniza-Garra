@@ -112,6 +112,9 @@ const ESTILOS = {
   'Tormenta de runas': ['orbe', 'magia'], 'Cataclismo arcano': ['orbe', 'magia'],
   'Cacería total': ['rayo', 'disparo'], 'Inferno': ['cuerpo', 'golpeFuerte'], 'Furia sin freno': ['cuerpo', 'golpeFuerte'],
 };
+// Un toque propio en el golpe de cada enemigo: agua, veneno, sangre o telaraña.
+const EXTRA_RIVAL = { arana: 'telarana', 'madre-arana': 'telarana', naga: 'veneno', medusa: 'veneno', sirena: 'agua', pulpo: 'agua', cangrejo: 'agua',
+  triton: 'agua', 'rey-triton': 'agua', tiburon: 'sangre', rastreador: 'sangre', goblin: 'sangre', 'jefe-goblin': 'sangre', minotauro: 'sangre' };
 const SONIDO_RIVAL = { esqueleto: 'tajo', arana: 'mordida', sectario: 'fuego', golem: 'golpeFuerte', minotauro: 'mugido',
   goblin: 'tajo', 'jefe-goblin': 'golpeFuerte', 'chaman-goblin': 'magia', sepulturero: 'golpe', 'madre-arana': 'mordida', arpia: 'tajo',
   triton: 'tajo', naga: 'mordida', medusa: 'maldicion', cangrejo: 'golpeFuerte', sirena: 'magia', anguila: 'laser', rastreador: 'mordida', 'rey-triton': 'golpeFuerte',
@@ -341,7 +344,7 @@ function atacar(objetivoId) {
 // "jugada" manda la decisión al servidor y devuelve su respuesta: la petición viaja mientras corre la animación.
 function resolver(jugada, golpe = {}) {
   if (preparando || ocupado) return;
-  const { actor, blancos = [], estilo, sonido, color, rival, supremo, especial } = golpe;
+  const { actor, blancos = [], estilo, sonido, color, rival, supremo, especial, extra } = golpe;
   // Un supremo o un especial de jefe empieza con una pausa: pantalla oscura y su nombre en grande.
   const pausa = supremo ? Efectos.intro(supremo, color) : especial ? Efectos.intro(especial.nombre, especial.color) : 0;
   const respuesta = jugada();
@@ -358,7 +361,7 @@ function resolver(jugada, golpe = {}) {
   function embestir() {
     const dobles = blancos.filter((id) => id !== actor).map(nodoDe).filter(Boolean);
     // Los apoyos brillan en quien los recibe; los ataques viajan hacia el blanco.
-    const espera = actor ? Efectos.preparar(nodoDe(actor), dobles, estilo, color || '#ff4a3d', !rival, sonido) : 0;
+    const espera = actor ? Efectos.preparar(nodoDe(actor), dobles, estilo, color || '#ff4a3d', !rival, sonido, extra) : 0;
     if (sonido) Sonido.tocar(sonido);
     preparando = setTimeout(impactar, espera);
   }
@@ -440,7 +443,7 @@ function seguirRivales() {
       const rival = Mazmorra.unidad(partida, id);
       const listo = rival.jefe && rival.especial >= Mazmorra.ESPECIAL.max;
       resolver(() => jugarEnServidor({ tipo: 'rival' }), {
-        actor: id, estilo: listo && rival.tipo !== 'minotauro' ? 'apoyo' : 'cuerpo', sonido: rival.base ? 'maldicion' : SONIDO_RIVAL[rival.tipo], rival: true,
+        actor: id, estilo: listo && rival.tipo !== 'minotauro' ? 'apoyo' : 'cuerpo', sonido: rival.base ? 'maldicion' : SONIDO_RIVAL[rival.tipo], extra: EXTRA_RIVAL[rival.tipo], rival: true,
         especial: listo ? { tipo: rival.tipo === 'minotauro' ? 'furia' : 'maremoto', nombre: rival.especialNombre, color: rival.tipo === 'minotauro' ? '#ff3b2f' : '#7fd8ff' } : null,
       });
     }
