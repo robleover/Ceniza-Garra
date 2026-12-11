@@ -253,14 +253,14 @@ const Sonido = (() => {
   }
 
   // ---- Sonidos propios del juego -----------------------------------------------------------------------
-  const PROPIOS = { rugido: 'dragon-rugido', fuego: 'fuego-portada', entrada: 'entrada-mazmorra', taberna: 'taberna', timbales: 'timbales', mapa: 'selector-mazmorra' };
+  const PROPIOS = { rugido: 'dragon-rugido', fuego: 'fuego-portada', entrada: 'entrada-mazmorra', taberna: 'taberna', timbales: 'timbales', mapa: 'selector-mazmorra', jardin: 'jardin-fondo' };
 
   // Fondos grabados: uno continuo por lugar, cada vuelta fundida con la siguiente. En la portada arde un fuego
   // y, de vez en cuando, por encima se oye al dragón o retumban unos timbales.
-  const FONDOS = Object.freeze({ portada: 'fuego', taberna: 'taberna', mapa: 'mapa' });
+  const FONDOS = Object.freeze({ portada: 'fuego', taberna: 'taberna', mapa: 'mapa', jardin: 'jardin' });
   const SOBRE_FONDO = Object.freeze({ portada: ['rugido', 'timbales'] }); // se turnan
   const PAUSA = Object.freeze({ primera: 6, min: 14, max: 24 }); // segundos hasta el primero y entre uno y otro
-  const NIVEL = Object.freeze({ fuego: 0.5, rugido: 0.6, timbales: 0.5, taberna: 2, mapa: 0.3 });
+  const NIVEL = Object.freeze({ fuego: 0.5, rugido: 0.6, timbales: 0.5, taberna: 2, mapa: 0.3, jardin: 0.45 });
   const FUNDIDO = 1.2; // segundos de cruce entre una vuelta y la siguiente
   const sonando = new Set();
   let siguiente = 0; // cuándo termina la vuelta actual del fondo
@@ -378,63 +378,7 @@ const Sonido = (() => {
     compas += 1;
   }
 
-  // El Jardín Petrificado: modo frigio sobre Re (la segunda menor da el aire de peligro griego), una lira que
-  // pulsa notas, un bordón que roza dos notas pegadas y el siseo de las serpientes. Al pelear la lira arpegia y
-  // late un timbal sordo; con la jefa el bordón baja y los siseos se juntan.
-  const ESCALA_JARDIN = [293.7, 311.1, 349.2, 392, 440, 466.2, 523.3]; // Re frigio
-  // Cuatro acordes de fondo (Re menor, Mi bemol, Do, Si bemol) que giran cada 8 pulsos; el arpegio sube o baja con ellos.
-  const ACORDES_JARDIN = [
-    { bajo: 73.4, quinta: 110, grado: 0 },
-    { bajo: 77.8, quinta: 116.5, grado: 1 },
-    { bajo: 65.4, quinta: 98, grado: -1 },
-    { bajo: 58.3, quinta: 87.3, grado: -2 },
-  ];
-  // Varios dibujos de arpegio (grados de la escala): cambian cada frase para que no se repita siempre el mismo.
-  const ARPEGIOS_JARDIN = [
-    [0, 2, 4, 2, 1, 3, 5, 3],
-    [0, 4, 2, 5, 4, 2, 1, 2],
-    [4, 2, 0, 2, 5, 3, 1, 3],
-    [0, 1, 2, 4, 5, 4, 2, 1],
-    [2, 4, 6, 4, 3, 1, 3, 0],
-  ];
-  const notaJardin = (grado, octava = 0) => ESCALA_JARDIN[((grado % 7) + 7) % 7] * 2 ** (Math.floor(grado / 7) + octava);
-  function pulsoJardin() {
-    const t = ctx.currentTime + 0.05;
-    const jefe = ambiente === 'jefe';
-    const lucha = ambiente !== 'calma';
-    const frase = Math.floor(compas / 8);
-    const acorde = ACORDES_JARDIN[frase % ACORDES_JARDIN.length];
-    if (compas % 8 === 0) {
-      [acorde.bajo, acorde.quinta, jefe ? acorde.bajo * 0.94 : acorde.bajo * 1.06].forEach((f, i) => tono({ t, f, dura: 5.2, pico: i === 2 ? 0.05 : 0.08, tipo: i ? 'triangle' : 'sawtooth', filtro: jefe ? 380 : 460, ataque: 1.6, destino: musica }));
-    }
-    // La lira: arpegio al pelear, con dibujo distinto cada frase, algún silencio y de vez en cuando una octava arriba; notas sueltas, a veces dobles, en calma.
-    const lira = (f, pico) => {
-      tono({ t, f, dura: 1.5, pico, tipo: 'triangle', ataque: 0.004, destino: musica });
-      tono({ t, f: f * 2, dura: 0.7, pico: pico * 0.35, ataque: 0.003, destino: musica });
-    };
-    if (lucha) {
-      const dibujo = ARPEGIOS_JARDIN[(frase * 3 + (frase >> 2)) % ARPEGIOS_JARDIN.length];
-      const salto = Math.random() < 0.18 ? 1 : 0;
-      if (Math.random() > 0.14) lira(notaJardin(dibujo[compas % 8] + acorde.grado, salto - (jefe && compas % 8 > 3 ? 1 : 0)), 0.085);
-      // Cada cuatro frases, la lira responde con dos notas lentas, como una pregunta y su eco.
-      if (frase % 4 === 3 && compas % 8 === 6) {
-        tono({ t: t + 0.2, f: notaJardin(acorde.grado + 4, 1), dura: 2.2, pico: 0.06, tipo: 'triangle', ataque: 0.01, destino: musica });
-        tono({ t: t + 0.9, f: notaJardin(acorde.grado + 2, 1), dura: 2.6, pico: 0.05, tipo: 'triangle', ataque: 0.01, destino: musica });
-      }
-    } else if (compas % 2 === 0 && Math.random() < 0.6) {
-      const f = notaJardin(Math.floor(Math.random() * 7) + acorde.grado);
-      lira(f, 0.09);
-      if (Math.random() < 0.3) tono({ t: t + 0.3, f: f * 1.5, dura: 1.2, pico: 0.05, tipo: 'triangle', ataque: 0.004, destino: musica });
-    }
-    // El siseo de las serpientes: ruido agudo que sube y se apaga.
-    if (compas % (jefe ? 4 : 8) === 5 || (!lucha && Math.random() < 0.08)) {
-      ruido({ t, dura: 1.6, pico: jefe ? 0.07 : 0.045, tipo: 'bandpass', f: 4200, fin: 7200, q: 3, ataque: 0.7, destino: musica });
-    }
-    // El latido grave: a veces se salta un pulso o se adelanta, para que no marque siempre igual.
-    if (lucha && (compas % 4 === 0 ? Math.random() < 0.9 : (compas % 8 === 7 && Math.random() < 0.4))) tono({ t, f: jefe ? 70 : 58, fin: 34, dura: 0.36, pico: jefe ? 0.34 : 0.22, filtro: 240, destino: musica });
-    if (jefe && compas % 2) tono({ t, f: 52, fin: 36, dura: 0.2, pico: 0.14, filtro: 200, destino: musica });
-    compas += 1;
-  }
+  // El Jardín Petrificado no usa música generada: su fondo es una grabación (jardin-fondo.mp3, ver FONDOS).
 
   // Lobby: una melodía cálida y tranquila de taberna antes de bajar a la mazmorra (La, Fa, Do, Sol; 4 s cada acorde).
   const ACORDES_LOBBY = [
@@ -463,7 +407,6 @@ const Sonido = (() => {
     if (FONDOS[paisaje]) { pulsoFondo(); return; }
     if (paisaje === 'lobby') { pulsoLobby(); return; }
     if (paisaje === 'atlantida') { pulsoMarino(); return; }
-    if (paisaje === 'jardin') { pulsoJardin(); return; }
     const t = ctx.currentTime + 0.05;
     const jefe = ambiente === 'jefe';
     if (compas % 8 === 0) {
