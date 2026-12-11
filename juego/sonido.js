@@ -193,6 +193,8 @@ const Sonido = (() => {
     muerte: { archivos: ['cuerpo-1', 'cuerpo-2'], vol: 0.7, retraso: 0.3 },
     arcano: { archivos: ['explosion-1', 'explosion-2'], vol: 0.5, retraso: 0.1 },
     escudo: { archivos: ['escudo-1'], vol: 0.35, reemplaza: true },
+    // Transformación de Enojano. La grabación viene más fuerte que las demás, por eso va baja.
+    aullido: { archivos: ['lobo-aullido'], vol: 0.4, reemplaza: true },
   };
   EFECTOS.arcano = (t, k) => EFECTOS.magia(t, k);
   EFECTOS.escudo = (t, k) => EFECTOS.metal(t, k);
@@ -343,7 +345,7 @@ const Sonido = (() => {
     if (FUERTES.includes(nombre)) {
       duck.gain.cancelScheduledValues(t);
       duck.gain.setValueAtTime(0.35, t);
-      duck.gain.linearRampToValueAtTime(1, t + 1.2);
+      duck.gain.linearRampToValueAtTime(1, t + (nombre === 'aullido' ? 4 : 1.2));
     }
   }
 
