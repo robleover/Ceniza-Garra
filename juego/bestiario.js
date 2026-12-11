@@ -1,6 +1,6 @@
 // Bestiario: las cifras salen de las reglas, así siempre coinciden con el combate.
 (() => {
-  const { ENEMIGOS, DIFICULTAD, CONTINUOS } = Mazmorra;
+  const { ENEMIGOS, MAZMORRAS, CONTINUOS } = Mazmorra;
   const FICHAS = {
     esqueleto: ['Guerreros que nunca hallaron la salida.', [['No muerto', 'El Tajo consagrado le hace más daño.'], ['Huesos inquietos', 'Desde el 5.º evento surge de los huesos una vez, con la mitad de su vida, salvo que lo remate el Tajo consagrado.']]],
     arana: ['Cazan en la oscuridad y caen sobre los de atrás.', [['Veneno de nidada', 'Envenena el 30 % de las veces; con la Madre araña viva, el 85 %.']]],
@@ -55,7 +55,8 @@
       ['Maremoto', null, 'Al llenarse su barra, a todo el grupo', 'Cada héroe pierde el 20 % de su vida actual.']],
   };
 
-  const dano = (d) => d.map((x) => Math.round(x * DIFICULTAD)).join('–');
+  const dificultad = (tipo) => MAZMORRAS[ENEMIGOS[tipo].mazmorra || 'minotauro'].dificultad;
+  const dano = (d, tipo) => d.map((x) => Math.round(x * dificultad(tipo))).join('–');
   const puestos = (l) => (l.length === 4 ? 'cualquiera' : l.join(', '));
   const carpeta = (tipo) => ENEMIGOS[tipo].mazmorra || 'minotauro';
   const imagen = (tipo) => dibujo(`img/${carpeta(tipo)}/${tipo}.png`, ENEMIGOS[tipo].icono, ENEMIGOS[tipo].nombre);
@@ -64,8 +65,8 @@
     const en = ENEMIGOS[tipo];
     const [lema, habilidades] = FICHAS[tipo];
     const vida = en.jefe
-      ? `${[0.5125, 1].map((f) => Math.round(en.vida * f * DIFICULTAD)).join(' a ')} (según tu grupo)`
-      : Math.round(en.vida * DIFICULTAD);
+      ? `${[0.5125, 1].map((f) => Math.round(en.vida * f * dificultad(tipo))).join(' a ')} (según tu grupo)`
+      : Math.round(en.vida * dificultad(tipo));
 
     const stats = crear('dl', 'bestia-stats');
     [['Vida', vida], ['Defensa', en.defensa], ['Velocidad', en.vel]].forEach(([k, v]) => stats.append(crear('dt', '', k), crear('dd', '', v)));
@@ -73,14 +74,14 @@
     const ataques = crear('ul', 'ataques');
     en.ataques.forEach((a) => {
       const li = crear('li');
-      li.append(crear('strong', '', a.nombre), crear('em', '', `${dano(a.dmg)} de daño`),
+      li.append(crear('strong', '', a.nombre), crear('em', '', `${dano(a.dmg, tipo)} de daño`),
         crear('small', '', `Desde puestos: ${puestos(a.desde)} · Golpea a tus puestos: ${puestos(a.alcanza)}`));
       if (a.veneno) li.append(crear('span', '', `Puede dejar ${CONTINUOS[a.clase || 'veneno']}: ${a.veneno[0]} por turno durante ${a.veneno[1]} turnos.`));
       ataques.append(li);
     });
     (ESPECIALES[tipo] || []).forEach(([nombre, golpe, cuando, efecto]) => {
       const li = crear('li');
-      li.append(crear('strong', '', nombre), crear('em', '', golpe ? `${dano(golpe)} de daño` : 'Especial'), crear('small', '', cuando), crear('span', '', efecto));
+      li.append(crear('strong', '', nombre), crear('em', '', golpe ? `${dano(golpe, tipo)} de daño` : 'Especial'), crear('small', '', cuando), crear('span', '', efecto));
       ataques.append(li);
     });
 

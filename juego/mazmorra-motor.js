@@ -1,7 +1,7 @@
 // Reglas del laberinto del Minotauro. No toca la pantalla, así se prueba con Node.
 (function (global) {
   const EVENTOS = 10; // eventos antes del jefe
-  const DIFICULTAD = 1.15; // multiplica la vida y el daño de los enemigos
+  const DIFICULTAD = 1.15; // base: multiplica la vida y el daño de los enemigos (cada mazmorra la ajusta con su `dificultad`)
   // Cordura: sube de 0 a 100. Al llegar a 100 el héroe enloquece y ataca a cualquiera.
   const CORDURA = { max: 100, porTurno: 10, porDano: 0.25, alivio: 50, factorJefe: 0.7 };
   // Atlántida cambia la cordura por el oxígeno: sube igual (el campo sigue llamándose "cordura"), pero al llegar
@@ -195,7 +195,7 @@
 
   const MAZMORRAS = {
     minotauro: {
-      id: 'minotauro', nombre: 'El laberinto del Minotauro', carpeta: 'minotauro', recurso: 'cordura',
+      id: 'minotauro', dificultad: 1.15, nombre: 'El laberinto del Minotauro', carpeta: 'minotauro', recurso: 'cordura',
       jefe: 'minotauro', jefeNombre: 'El Minotauro', iconoJefe: '🐂', fondoJefe: 'fondo-minotauro', fondos: ['fondo-combate', 'fondo-puertas', 'fondo-combate2', 'fondo-combate3', 'fondo-combate4', 'fondo-combate5'],
       tipos: ['esqueleto', 'arana', 'sectario', 'golem', 'goblin', 'arpia', 'carcelero', 'verdugo'], cuadrillas: CUADRILLAS, chaman: true,
       refuerzos: ['esqueleto', 'arana', 'sectario'], refuerzoRespaldo: 'arana',
@@ -207,7 +207,7 @@
       sonidoJefe: 'mugido', dividen: 'El laberinto se divide en',
     },
     atlantida: {
-      id: 'atlantida', nombre: 'La ciudad sumergida de Atlántida', carpeta: 'atlantida', recurso: 'oxigeno',
+      id: 'atlantida', dificultad: 1.22, nombre: 'La ciudad sumergida de Atlántida', carpeta: 'atlantida', recurso: 'oxigeno',
       jefe: 'rey-triton', jefeNombre: 'El Rey Tritón', iconoJefe: '🔱', fondoJefe: 'fondo-jefe', fondos: ['fondo-combate', 'fondo-puertas'],
       tipos: ['triton', 'naga', 'medusa', 'cangrejo', 'sirena', 'anguila', 'rastreador', 'pulpo', 'pez-linterna', 'tiburon', 'buzo', 'morena', 'sacerdotisa'],
       cuadrillas: [
@@ -253,7 +253,7 @@
       sonidoJefe: 'golpeFuerte', dividen: 'La ciudad se abre en',
     },
     jardin: {
-      id: 'jardin', nombre: 'El Jardín Petrificado', carpeta: 'jardin', recurso: 'cordura', mirada: true,
+      id: 'jardin', dificultad: 1.30, nombre: 'El Jardín Petrificado', carpeta: 'jardin', recurso: 'cordura', mirada: true,
       jefe: 'gorgona', jefeNombre: 'La Gorgona', iconoJefe: '🐍', fondoJefe: 'fondo-jefe', fondos: ['fondo-combate', 'fondo-puertas'],
       tipos: ['estatua-hoplita', 'basilisco', 'vibora-coral', 'jardinera', 'escultor', 'raiz-espinosa', 'cerbero', 'centauro', 'driade', 'gargola', 'satiro', 'planidera', 'hidra'],
       cuadrillas: [
@@ -449,7 +449,7 @@
     const base = ENEMIGOS[tipo];
     // El jefe se ajusta al tamaño del grupo.
     const escala = base.jefe ? 0.35 + 0.1625 * e.heroes.length : 1;
-    const vida = Math.round(base.vida * escala * DIFICULTAD);
+    const vida = Math.round(base.vida * escala * e.mazmorra.dificultad);
     return { ...base, id, tipo, vida, max: vida, fuerza: 0, marca: 0, ciego: 0, aturdido: false, males: [], turnos: 0, danoMult: 1, especial: base.jefe ? 0 : null };
   }
 
@@ -1174,7 +1174,7 @@
     const asfixia = en.tipo === 'morena' && objetivo.cordura >= SINERGIA.ahogado ? SINERGIA.morena : 0;
     const obra = en.tipo === 'escultor' && entumecido(objetivo) ? JARDIN.escultor : 0;
     const presaLenta = en.tipo === 'vibora-coral' && entumecido(objetivo);
-    const golpe = Math.round((entre(e.azar, ataque.dmg) + en.fuerza + corriente + remate + presa + luz + frenesi + ejecucion + asfixia + obra) * DIFICULTAD * (en.danoMult || 1));
+    const golpe = Math.round((entre(e.azar, ataque.dmg) + en.fuerza + corriente + remate + presa + luz + frenesi + ejecucion + asfixia + obra) * e.mazmorra.dificultad * (en.danoMult || 1));
     const dano = Math.max(1, golpe - Math.floor(Math.max(0, valor(objetivo, 'defensa')) / 3));
     objetivo.vida = Math.max(0, objetivo.vida - dano);
     e.marcas.herido = true;

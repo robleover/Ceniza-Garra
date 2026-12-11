@@ -47,6 +47,13 @@ const AuraHeroe = (() => {
       foco(51, 24, 6, '#c9a0ff', 'destellos', 3),
       foco(20, 41, 9, '#b07cff', 'motas', 3),
     ] },
+    hallergen: { ancho: 414, puntos: [
+      foco(96, 24, 10, '#6cc6ff', 'destellos', 5),
+      foco(76, 15, 14, '#8fdcff', 'motas', 6),
+      foco(90, 38, 12, '#6cc6ff', 'destellos', 5),
+      foco(73, 44, 14, '#8fdcff', 'motas', 6),
+      foco(50, 41, 8, '#6cc6ff', 'destellos', 3),
+    ] },
     georgie: { ancho: 397, puntos: [
       foco(89, 19, 13, '#3fd6d0', 'motas', 6),
       foco(89, 7, 9, '#8ff0ea', 'humo', 3),
