@@ -90,6 +90,10 @@ h1, h2, h3 { font-family: "New Rocker", Georgia, serif; font-weight: normal; let
 .ayuda-texto th, .ayuda-texto td { border: 1px solid #9a917f; padding: 4px 8px; text-align: left; vertical-align: top; background: #fff; }
 
 /* Portada: el dragón de espaldas detrás del título. El texto va en el cielo y los controles sobre un velo oscuro. */
+/* Las cenizas flotan sobre el dibujo y bajo el texto. */
+#pantalla-nombre { position: relative; overflow: hidden; }
+#ceniza { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+#pantalla-nombre > :not(#ceniza) { position: relative; z-index: 1; }
 #pantalla-nombre {
   background: linear-gradient(180deg, rgba(8, 6, 5, .1) 0%, rgba(8, 6, 5, .1) 35%, rgba(8, 6, 5, .72) 100%),
     url("img/portada.jpg") center bottom / cover no-repeat, #0b0908;

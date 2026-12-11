@@ -104,7 +104,7 @@ const Tabla = (() => {
     g.textAlign = 'center';
     g.shadowColor = '#000';
     g.shadowBlur = 12;
-    texto('Ceniza & Garra', 540, 105, 92, '#e8913a', titulo);
+    texto('Cenizas y Garras', 540, 105, 92, '#e8913a', titulo);
     texto(registro.nombre, 540, 190, 56);
     texto(registro.total.toLocaleString('es-CL'), 540, 345, 170, '#e8c35a', titulo);
     texto(`${llegada(registro)}${lugar ? ` · puesto ${lugar} de la tabla` : ''}`, 540, 405, 36);
@@ -223,7 +223,7 @@ const Tabla = (() => {
       fecha: new Date().toLocaleDateString('es-CL'),
     };
     const { lista: registros, lugar } = guardar(registro);
-    mensaje = `Hice ${detalle.total.toLocaleString('es-CL')} puntos en Ceniza & Garra (${mazmorraDe(registro.mazmorra).nombre}). ${llegada(registro)}. ¿Me superas?`;
+    mensaje = `Hice ${detalle.total.toLocaleString('es-CL')} puntos en Cenizas y Garras (${mazmorraDe(registro.mazmorra).nombre}). ${llegada(registro)}. ¿Me superas?`;
     imagen = null;
 
     const el = capa();
