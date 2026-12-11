@@ -1,6 +1,6 @@
 // Sonido: música y la mayoría de los efectos se generan con Web Audio; los golpes, la interfaz y las puertas
 // usan muestras cortas de Kenney (CC0, carpeta sonidos/). Si una muestra no carga, suena el efecto generado.
-// La portada y la entrada a la mazmorra tienen grabaciones propias.
+// La portada, la taberna del selector y la entrada a la mazmorra tienen grabaciones propias.
 // Rutas: efectos -> bus sfx; música -> bus musica (con "ducking"); todo pasa por un limitador.
 const Sonido = (() => {
   let ctx = null;
@@ -251,49 +251,63 @@ const Sonido = (() => {
   }
 
   // ---- Sonidos propios del juego -----------------------------------------------------------------------
-  const PROPIOS = { rugido: 'dragon-rugido', calma: 'dragon-calma', entrada: 'entrada-mazmorra' };
+  const PROPIOS = { rugido: 'dragon-rugido', calma: 'dragon-calma', entrada: 'entrada-mazmorra', taberna: 'taberna' };
 
-  // Portada: un dragón duerme de fondo. Tramos de calma y, cada dos, un rugido, para que no canse.
-  const PORTADA = Object.freeze({ calma: 2, rugido: 0.6, fundido: 1.2 }); // volumen de cada tramo y segundos de cruce
-  const CICLO_PORTADA = ['calma', 'rugido', 'calma']; // en bucle: tras el primer rugido quedan dos calmas seguidas
-  const enPortada = new Set();
+  // Fondos grabados, tramo tras tramo. En la portada un dragón duerme: calma y, cada dos, un rugido, para que no canse.
+  // Al elegir héroes se oye el murmullo de una taberna, una vuelta fundida con la siguiente.
+  const FONDOS = Object.freeze({
+    portada: ['calma', 'rugido', 'calma'], // en bucle: tras el primer rugido quedan dos calmas seguidas
+    taberna: ['taberna'],
+  });
+  const NIVEL = Object.freeze({ calma: 0.8, rugido: 0.6, taberna: 2 });
+  const VELADO = Object.freeze({ calma: 600 }); // Hz: sin agudos queda lejano y solo acompaña al rugido
+  const FUNDIDO = 1.2; // segundos de cruce entre tramos
+  const sonando = new Set();
   let tramo = 0;
   let siguiente = 0;
 
-  function pulsoPortada() {
+  function pulsoFondo() {
     const t = ctx.currentTime + 0.05;
-    if (t < siguiente - PORTADA.fundido) return;
-    const nombre = CICLO_PORTADA[tramo % CICLO_PORTADA.length];
+    if (t < siguiente - FUNDIDO) return;
+    const ciclo = FONDOS[paisaje];
+    const nombre = ciclo[tramo % ciclo.length];
     const buf = buffers[PROPIOS[nombre]];
     if (!buf) return; // aún cargando: se intenta en el siguiente pulso
     const fuente = ctx.createBufferSource();
     fuente.buffer = buf;
     const g = ctx.createGain();
-    const fundido = nombre === 'calma' ? PORTADA.fundido : 0.05;
+    const fundido = nombre === 'rugido' ? 0.05 : FUNDIDO; // el rugido entra de golpe
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(PORTADA[nombre], t + fundido);
-    g.gain.setValueAtTime(PORTADA[nombre], t + buf.duration - fundido);
+    g.gain.linearRampToValueAtTime(NIVEL[nombre], t + fundido);
+    g.gain.setValueAtTime(NIVEL[nombre], t + buf.duration - fundido);
     g.gain.linearRampToValueAtTime(0.0001, t + buf.duration);
-    fuente.connect(g).connect(musica);
+    let origen = fuente;
+    if (VELADO[nombre]) {
+      origen = ctx.createBiquadFilter();
+      origen.type = 'lowpass';
+      origen.frequency.value = VELADO[nombre];
+      fuente.connect(origen);
+    }
+    origen.connect(g).connect(musica);
     const voz = { fuente, g };
-    enPortada.add(voz);
-    fuente.onended = () => enPortada.delete(voz);
+    sonando.add(voz);
+    fuente.onended = () => sonando.delete(voz);
     fuente.start(t);
     siguiente = t + buf.duration;
     tramo += 1;
   }
 
-  // Al salir de la portada, lo que esté sonando se apaga en medio segundo.
-  function callarPortada() {
+  // Al cambiar de lugar, el fondo que esté sonando se apaga en medio segundo.
+  function callarFondo() {
     if (!ctx) return;
     const t = ctx.currentTime;
-    enPortada.forEach(({ fuente, g }) => {
+    sonando.forEach(({ fuente, g }) => {
       g.gain.cancelScheduledValues(t);
       g.gain.setValueAtTime(g.gain.value, t);
       g.gain.linearRampToValueAtTime(0.0001, t + 0.5);
       fuente.stop(t + 0.55);
     });
-    enPortada.clear();
+    sonando.clear();
     tramo = 0;
     siguiente = 0;
   }
@@ -382,7 +396,7 @@ const Sonido = (() => {
 
   function pulso() {
     if (!ctx || !ambiente || ctx.state !== 'running' || !volumen.musica) return;
-    if (paisaje === 'portada') { pulsoPortada(); return; }
+    if (FONDOS[paisaje]) { pulsoFondo(); return; }
     if (paisaje === 'lobby') { pulsoLobby(); return; }
     if (paisaje === 'atlantida') { pulsoMarino(); return; }
     const t = ctx.currentTime + 0.05;
@@ -406,8 +420,8 @@ const Sonido = (() => {
 
   function ambientar(modo) { ambiente = modo; }
   function lugar(id) {
-    const nuevo = ['atlantida', 'lobby', 'portada'].includes(id) ? id : 'laberinto';
-    if (paisaje === 'portada' && nuevo !== 'portada') callarPortada();
+    const nuevo = id === 'atlantida' || id === 'lobby' || FONDOS[id] ? id : 'laberinto';
+    if (nuevo !== paisaje && FONDOS[paisaje]) callarFondo();
     paisaje = nuevo;
   }
 

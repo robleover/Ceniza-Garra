@@ -26,8 +26,9 @@ function retrato(h) {
 }
 
 function mostrar(pantalla) {
-  // En la portada suena el dragón, fuera de la mazmorra la música del lobby y, al entrar, la mazmorra pone la suya.
-  if (pantalla !== 'pantalla-mazmorra') { Sonido.lugar(pantalla === 'pantalla-nombre' ? 'portada' : 'lobby'); Sonido.ambientar('lobby'); }
+  // Portada: el dragón. Elegir héroes y mazmorra: la taberna. Duelo: la música del lobby. La mazmorra pone la suya.
+  const fondo = { 'pantalla-nombre': 'portada', 'pantalla-heroes': 'taberna', 'pantalla-listo': 'taberna', 'pantalla-duelo': 'lobby' }[pantalla];
+  if (fondo) { Sonido.lugar(fondo); Sonido.ambientar('lobby'); }
   ['pantalla-nombre', 'pantalla-heroes', 'pantalla-listo', 'pantalla-duelo', 'pantalla-mazmorra'].forEach((id) => { $(id).hidden = id !== pantalla; });
 }
 
