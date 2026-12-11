@@ -51,7 +51,7 @@
     else if (t.closest('#ayuda nav button')) Sonido.tocar('libro');
     else if (t.closest('.carta')) Sonido.tocar('elegir');
     else if (t.closest('#volver')) Sonido.tocar('atras');
-    else if (t.closest('.ataque, .accion, .principal, .hueco, #form-nombre button, #confirmar, .entrada')) Sonido.tocar('clic');
+    else if (t.closest('.ataque, .accion, .principal, .hueco, #form-nombre button, #confirmar')) Sonido.tocar('clic');
   });
   let ultimo = null;
   document.addEventListener('mouseover', (e) => {

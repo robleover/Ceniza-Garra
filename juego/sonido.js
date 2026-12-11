@@ -1,5 +1,6 @@
 // Sonido: música y la mayoría de los efectos se generan con Web Audio; los golpes, la interfaz y las puertas
 // usan muestras cortas de Kenney (CC0, carpeta sonidos/). Si una muestra no carga, suena el efecto generado.
+// La portada y la entrada a la mazmorra tienen grabaciones propias.
 // Rutas: efectos -> bus sfx; música -> bus musica (con "ducking"); todo pasa por un limitador.
 const Sonido = (() => {
   let ctx = null;
@@ -204,6 +205,7 @@ const Sonido = (() => {
   async function cargarMuestras() {
     const nombres = new Set();
     Object.values(MUESTRAS).forEach((m) => [m.archivos, ...(m.extras || []).map((x) => x.archivos)].forEach((l) => l.forEach((n) => nombres.add(n))));
+    Object.values(PROPIOS).forEach((n) => nombres.add(n));
     await Promise.all([...nombres].map(async (n) => {
       try {
         const r = await fetch(`sonidos/${n}.mp3`);
@@ -246,6 +248,71 @@ const Sonido = (() => {
     const ok = muestra(m.archivos, nombre, t + (m.retraso || 0), m.vol);
     (m.extras || []).forEach((x) => muestra(x.archivos, `${nombre}+${x.retraso}`, t + x.retraso, x.vol));
     return !!(ok && m.reemplaza);
+  }
+
+  // ---- Sonidos propios del juego -----------------------------------------------------------------------
+  const PROPIOS = { rugido: 'dragon-rugido', calma: 'dragon-calma', entrada: 'entrada-mazmorra' };
+
+  // Portada: un dragón duerme de fondo. Tramos de calma y, cada dos, un rugido, para que no canse.
+  const PORTADA = Object.freeze({ calma: 2, rugido: 0.6, fundido: 1.2 }); // volumen de cada tramo y segundos de cruce
+  const CICLO_PORTADA = ['calma', 'rugido', 'calma']; // en bucle: tras el primer rugido quedan dos calmas seguidas
+  const enPortada = new Set();
+  let tramo = 0;
+  let siguiente = 0;
+
+  function pulsoPortada() {
+    const t = ctx.currentTime + 0.05;
+    if (t < siguiente - PORTADA.fundido) return;
+    const nombre = CICLO_PORTADA[tramo % CICLO_PORTADA.length];
+    const buf = buffers[PROPIOS[nombre]];
+    if (!buf) return; // aún cargando: se intenta en el siguiente pulso
+    const fuente = ctx.createBufferSource();
+    fuente.buffer = buf;
+    const g = ctx.createGain();
+    const fundido = nombre === 'calma' ? PORTADA.fundido : 0.05;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(PORTADA[nombre], t + fundido);
+    g.gain.setValueAtTime(PORTADA[nombre], t + buf.duration - fundido);
+    g.gain.linearRampToValueAtTime(0.0001, t + buf.duration);
+    fuente.connect(g).connect(musica);
+    const voz = { fuente, g };
+    enPortada.add(voz);
+    fuente.onended = () => enPortada.delete(voz);
+    fuente.start(t);
+    siguiente = t + buf.duration;
+    tramo += 1;
+  }
+
+  // Al salir de la portada, lo que esté sonando se apaga en medio segundo.
+  function callarPortada() {
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    enPortada.forEach(({ fuente, g }) => {
+      g.gain.cancelScheduledValues(t);
+      g.gain.setValueAtTime(g.gain.value, t);
+      g.gain.linearRampToValueAtTime(0.0001, t + 0.5);
+      fuente.stop(t + 0.55);
+    });
+    enPortada.clear();
+    tramo = 0;
+    siguiente = 0;
+  }
+
+  // Al elegir mazmorra. Va entero, sin variar el tono, y la música baja mientras suena.
+  function entrada() {
+    const buf = ctx && buffers[PROPIOS.entrada];
+    if (!buf) { tocar('puerta'); return; }
+    const t = ctx.currentTime + 0.01;
+    const fuente = ctx.createBufferSource();
+    fuente.buffer = buf;
+    const g = ctx.createGain();
+    g.gain.value = 0.9;
+    fuente.connect(g).connect(sfx);
+    fuente.start(t);
+    duck.gain.cancelScheduledValues(t);
+    duck.gain.setValueAtTime(0.3, t);
+    duck.gain.setValueAtTime(0.3, t + buf.duration - 3);
+    duck.gain.linearRampToValueAtTime(1, t + buf.duration);
   }
 
   // La música baja un momento bajo los impactos grandes.
@@ -315,6 +382,7 @@ const Sonido = (() => {
 
   function pulso() {
     if (!ctx || !ambiente || ctx.state !== 'running' || !volumen.musica) return;
+    if (paisaje === 'portada') { pulsoPortada(); return; }
     if (paisaje === 'lobby') { pulsoLobby(); return; }
     if (paisaje === 'atlantida') { pulsoMarino(); return; }
     const t = ctx.currentTime + 0.05;
@@ -337,7 +405,11 @@ const Sonido = (() => {
   }
 
   function ambientar(modo) { ambiente = modo; }
-  function lugar(id) { paisaje = id === 'atlantida' || id === 'lobby' ? id : 'laberinto'; }
+  function lugar(id) {
+    const nuevo = ['atlantida', 'lobby', 'portada'].includes(id) ? id : 'laberinto';
+    if (paisaje === 'portada' && nuevo !== 'portada') callarPortada();
+    paisaje = nuevo;
+  }
 
-  return { iniciar, ajustar, tocar, ambientar, lugar, volumen, nombres: Object.keys(EFECTOS) };
+  return { iniciar, ajustar, tocar, entrada, ambientar, lugar, volumen, nombres: Object.keys(EFECTOS) };
 })();

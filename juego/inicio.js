@@ -26,8 +26,8 @@ function retrato(h) {
 }
 
 function mostrar(pantalla) {
-  // Fuera de la mazmorra suena la música del lobby; al entrar, la mazmorra pone la suya.
-  if (pantalla !== 'pantalla-mazmorra') { Sonido.lugar('lobby'); Sonido.ambientar('lobby'); }
+  // En la portada suena el dragón, fuera de la mazmorra la música del lobby y, al entrar, la mazmorra pone la suya.
+  if (pantalla !== 'pantalla-mazmorra') { Sonido.lugar(pantalla === 'pantalla-nombre' ? 'portada' : 'lobby'); Sonido.ambientar('lobby'); }
   ['pantalla-nombre', 'pantalla-heroes', 'pantalla-listo', 'pantalla-duelo', 'pantalla-mazmorra'].forEach((id) => { $(id).hidden = id !== pantalla; });
 }
 
@@ -36,8 +36,8 @@ document.addEventListener('error', (ev) => {
   if (ev.target.dataset && ev.target.dataset.respaldo) ev.target.replaceWith(ev.target.dataset.respaldo);
 }, true);
 
-// Desde el primer clic (el navegador no deja sonar antes) suena el lobby.
-Sonido.lugar('lobby');
+// Desde el primer clic (el navegador no deja sonar antes) suena la portada.
+Sonido.lugar('portada');
 Sonido.ambientar('lobby');
 
 // Desde dónde se usa un ataque y a quién llega. El puesto 1 es el del frente.
@@ -164,7 +164,11 @@ $('confirmar').onclick = () => {
 };
 
 $('volver').onclick = () => mostrar('pantalla-heroes');
-$('entrar-minotauro').onclick = () => iniciarMazmorra(elegidos, 'minotauro');
+function elegirMazmorra(id) {
+  Sonido.entrada();
+  iniciarMazmorra(elegidos, id);
+}
+$('entrar-minotauro').onclick = () => elegirMazmorra('minotauro');
 // Atlántida sigue cerrada al público: se abre con ?atlantida en la dirección.
 if (ATLANTIDA_ABIERTA) {
   const puerta = $('entrar-atlantida');
@@ -172,7 +176,7 @@ if (ATLANTIDA_ABIERTA) {
   puerta.classList.remove('proximamente');
   puerta.removeAttribute('aria-disabled');
   puerta.querySelector('.sello').remove();
-  puerta.onclick = () => iniciarMazmorra(elegidos, 'atlantida');
+  puerta.onclick = () => elegirMazmorra('atlantida');
 }
 
 $('ver-tabla').onclick = () => Tabla.ver();
