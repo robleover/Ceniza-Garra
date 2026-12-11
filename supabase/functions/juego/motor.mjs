@@ -746,7 +746,9 @@ const module = { exports: {} };
   // La Mirada de la Gorgona sobre quien va delante. Devuelve true si lo dejó de piedra y pierde el turno.
   function mirada(e, h) {
     if (!e.mazmorra.mirada || puesto(e, h) !== 1) return false;
-    if (!MIRADA.caras.includes(1 + Math.floor(e.azar() * MIRADA.dado))) return false;
+    const dado = 1 + Math.floor(e.azar() * MIRADA.dado);
+    anotar(e, `Dado de la Mirada (${h.nombre}): ${dado} de ${MIRADA.dado}.`);
+    if (!MIRADA.caras.includes(dado)) return false;
     if (!h.atrapado && vivos(e.heroes).length > 1) {
       const antes = formacion(e);
       while (desplazar(e, h, 1));

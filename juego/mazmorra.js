@@ -248,6 +248,7 @@ function luchador(u, enemigo) {
   if (u.id === partida.turno) el.classList.add('en-turno');
   if (u.id === rivalAnunciado) el.classList.add('amenazando');
   if (u.petrificado) el.classList.add('petrificado');
+  if (!enemigo && partida.mazmorra.mirada && u.vida > 0 && Mazmorra.puesto(partida, u) === 1) el.classList.add('expuesto');
   if (marcable) el.classList.add('objetivo');
   if (u.vida <= 0) el.classList.add('caido');
   if (u.jefe) el.classList.add('jefe');
@@ -429,7 +430,13 @@ function resolver(jugada, golpe = {}) {
     const texto = nuevas.join(' ');
     if (/falla|crítico/.test(texto)) Sonido.tocar(texto.includes('falla') ? 'fallo' : 'golpeFuerte');
     if (/escudo de luz protege/.test(texto)) Sonido.tocar('escudo');
-    if (texto.includes('La Mirada de la Gorgona')) { Efectos.mirada(); Sonido.tocar('maldicion'); }
+    const tiradas = [...texto.matchAll(/Dado de la Mirada \(([^)]+)\): (\d+) de 20/g)];
+    if (tiradas.length) {
+      const [, nombre, dado] = tiradas.at(-1);
+      const activa = texto.includes('La Mirada de la Gorgona');
+      Efectos.avisoMirada({ nombre, dado: Number(dado), activa, huye: texto.includes('huye para no volverse piedra') });
+      if (activa) { Efectos.mirada(); Sonido.tocar('maldicion'); }
+    }
     if (!rival && estilo === 'apoyo') blancos.map(nodoDe).filter(Boolean).forEach((el) => Efectos.anillo(Efectos.centro(el), color));
     if (nuevas.length && partida.fase === 'combate') {
       const cartel = crear('div', rival ? 'cartel rival' : 'cartel');
@@ -486,11 +493,16 @@ function barraSuper(h) {
   return caja;
 }
 
+// Recordatorio fijo de la mecánica propia de El Jardín Petrificado.
+const notaMirada = () => (partida.mazmorra.mirada
+  ? [crear('p', 'nota-mirada', '👁 Mirada de la Gorgona: al empezar el turno de quien va al frente se tira un d20. Con 10 o más huye al último puesto; si no puede huir (atrapado o solo), queda petrificado y pierde el turno.')]
+  : []);
+
 function panelCombate() {
   if (!partida.turno) {
     const rival = rivalAnunciado && Mazmorra.unidad(partida, rivalAnunciado);
     if (rival && rival.base) return [crear('h2', 'turno-rival', conAire() ? `🫧 ${rival.nombre} sube a tomar aire` : `🌀 ${rival.nombre} ha perdido la cordura`), barraCordura(rival)];
-    return [crear('h2', 'turno-rival', rival ? `⚔ Turno de ${rival.nombre}` : 'Turno enemigo…')];
+    return [crear('h2', 'turno-rival', rival ? `⚔ Turno de ${rival.nombre}` : 'Turno enemigo…'), ...notaMirada()];
   }
   const actor = Mazmorra.unidad(partida, partida.turno);
   const titulo = crear('h3', '', ataqueElegido === null
@@ -525,7 +537,7 @@ function panelCombate() {
     accion('◀ Retroceder', puesto < enPie && !actor.atrapado, () => jugarEnServidor({ tipo: 'mover', heroe: actor.id, paso: 1 })),
     accion('Avanzar ▶', puesto > 1 && !actor.atrapado, () => jugarEnServidor({ tipo: 'mover', heroe: actor.id, paso: -1 })),
     accion('Esperar', true, () => jugarEnServidor({ tipo: 'pasar' })));
-  return [cabecera, barraCordura(actor), barraSuper(actor), lista];
+  return [cabecera, ...notaMirada(), barraCordura(actor), barraSuper(actor), lista];
 }
 
 function boton(texto, alPulsar) {

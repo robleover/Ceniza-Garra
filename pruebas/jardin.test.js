@@ -40,6 +40,7 @@ test('con cualquier otra tirada, o en otra mazmorra, no pasa nada', () => {
     turnoDelPrimero(e);
     assert.strictEqual(e.heroes[0].id, primero.id);
     assert.strictEqual(lineas(e, 'Mirada de la Gorgona'), 0);
+    assert.strictEqual(lineas(e, 'Dado de la Mirada'), mazmorra === 'jardin' ? 1 : 0, 'el dado se anota solo en el Jardín');
   }
 });
 

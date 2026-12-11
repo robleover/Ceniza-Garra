@@ -352,7 +352,7 @@ const Sonido = (() => {
   // Música por capas: un zumbido de fondo, notas sueltas y, al pelear, tambores.
   const ESCALA = [146.8, 155.6, 174.6, 196, 220, 233.1, 261.6, 293.7];
 
-  // Cada mazmorra tiene su propio paisaje sonoro: 'laberinto' (por defecto) o 'atlantida'.
+  // Cada mazmorra tiene su propio paisaje sonoro: 'laberinto' (por defecto), 'atlantida' o 'jardin'.
   let paisaje = 'laberinto';
 
   // Atlántida: marea grave, campanas de cristal con eco, burbujas y un latido sordo, como bajo el agua.
@@ -375,6 +375,38 @@ const Sonido = (() => {
       tono({ t, f: compas % 4 === 0 ? 70 : 55, fin: 32, dura: 0.4, pico: compas % 2 ? 0.16 : 0.3, filtro: 220, destino: musica });
       if (jefe && compas % 8 === 4) tono({ t, f: 880, dura: 2.4, pico: 0.06, ataque: 0.01, destino: musica }); // sonar
     }
+    compas += 1;
+  }
+
+  // El Jardín Petrificado: modo frigio sobre Re (la segunda menor da el aire de peligro griego), una lira que
+  // pulsa notas, un bordón que roza dos notas pegadas y el siseo de las serpientes. Al pelear la lira arpegia y
+  // late un timbal sordo; con la jefa el bordón baja y los siseos se juntan.
+  const ESCALA_JARDIN = [293.7, 311.1, 349.2, 392, 440, 466.2, 523.3]; // Re frigio
+  const ARPEGIO_JARDIN = [0, 2, 4, 2, 1, 3, 5, 3];
+  function pulsoJardin() {
+    const t = ctx.currentTime + 0.05;
+    const jefe = ambiente === 'jefe';
+    const lucha = ambiente !== 'calma';
+    if (compas % 8 === 0) {
+      [73.4, 110, jefe ? 69.3 : 77.8].forEach((f, i) => tono({ t, f, dura: 5.2, pico: i === 2 ? 0.05 : 0.08, tipo: i ? 'triangle' : 'sawtooth', filtro: jefe ? 380 : 460, ataque: 1.6, destino: musica }));
+    }
+    // La lira: arpegio constante al pelear; notas sueltas, a veces dobles, en calma.
+    const lira = (f, pico) => {
+      tono({ t, f, dura: 1.5, pico, tipo: 'triangle', ataque: 0.004, destino: musica });
+      tono({ t, f: f * 2, dura: 0.7, pico: pico * 0.35, ataque: 0.003, destino: musica });
+    };
+    if (lucha) lira(ESCALA_JARDIN[ARPEGIO_JARDIN[compas % 8]] * (jefe && compas % 8 > 3 ? 0.5 : 1), 0.085);
+    else if (compas % 2 === 0 && Math.random() < 0.6) {
+      const f = ESCALA_JARDIN[Math.floor(Math.random() * ESCALA_JARDIN.length)];
+      lira(f, 0.09);
+      if (Math.random() < 0.3) tono({ t: t + 0.3, f: f * 1.5, dura: 1.2, pico: 0.05, tipo: 'triangle', ataque: 0.004, destino: musica });
+    }
+    // El siseo de las serpientes: ruido agudo que sube y se apaga.
+    if (compas % (jefe ? 4 : 8) === 5 || (!lucha && Math.random() < 0.08)) {
+      ruido({ t, dura: 1.6, pico: jefe ? 0.07 : 0.045, tipo: 'bandpass', f: 4200, fin: 7200, q: 3, ataque: 0.7, destino: musica });
+    }
+    if (lucha && compas % 4 === 0) tono({ t, f: jefe ? 70 : 58, fin: 34, dura: 0.36, pico: jefe ? 0.34 : 0.22, filtro: 240, destino: musica });
+    if (jefe && compas % 2) tono({ t, f: 52, fin: 36, dura: 0.2, pico: 0.14, filtro: 200, destino: musica });
     compas += 1;
   }
 
@@ -405,6 +437,7 @@ const Sonido = (() => {
     if (FONDOS[paisaje]) { pulsoFondo(); return; }
     if (paisaje === 'lobby') { pulsoLobby(); return; }
     if (paisaje === 'atlantida') { pulsoMarino(); return; }
+    if (paisaje === 'jardin') { pulsoJardin(); return; }
     const t = ctx.currentTime + 0.05;
     const jefe = ambiente === 'jefe';
     if (compas % 8 === 0) {
@@ -426,7 +459,7 @@ const Sonido = (() => {
 
   function ambientar(modo) { ambiente = modo; }
   function lugar(id) {
-    const nuevo = id === 'atlantida' || id === 'lobby' || FONDOS[id] ? id : 'laberinto';
+    const nuevo = id === 'atlantida' || id === 'jardin' || id === 'lobby' || FONDOS[id] ? id : 'laberinto';
     if (nuevo !== paisaje && FONDOS[paisaje]) callarFondo();
     paisaje = nuevo;
   }

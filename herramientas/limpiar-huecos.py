@@ -99,6 +99,12 @@ HUECOS = {
                                  (328, 339)],
     'jardin/vibora-coral.png': [(355, 574), (112, 540), (346, 460), (276, 424)],
     'jardin/fuente.png': [(100, 326), (360, 340), (327, 314), (119, 222), (132, 302)],
+    'jardin/gargola.png': [(216, 561), (301, 208), (335, 354)],
+    'jardin/hidra.png': [(347, 577), (337, 467), (228, 242), (357, 324), (269, 432), (150, 250)],
+    'jardin/satiro.png': [(255, 45), (149, 384)],
+    'jardin/cerbero.png': [(136, 417), (390, 535)],
+    'jardin/centauro.png': [(122, 197)],
+    'jardin/driade.png': [(116, 640), (325, 622), (285, 153), (249, 453), (287, 589), (167, 597)],
 }
 
 # Resplandores y telarañas dibujados sobre blanco (x0, y0, x1, y1): el blanco se vuelve transparencia y queda solo su color.

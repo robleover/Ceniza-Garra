@@ -504,6 +504,29 @@ const Efectos = (() => {
   // así que la pantalla la conserva al repintar: la pide con caraGorgona().
   let cara = null;
   const caraGorgona = () => cara;
+  // Lo que el jugador debe ver cada vez que el primero se juega la Mirada: el dado, y si salta, qué pasó y por qué.
+  // datos: { nombre, dado, activa, huye }
+  function avisoMirada({ nombre, dado, activa, huye }) {
+    const el = document.createElement('div');
+    el.className = `aviso-mirada ${activa ? 'activa' : 'segura'}`;
+    el.setAttribute('role', 'status');
+    const linea = (clase, texto) => { const p = document.createElement('p'); p.className = clase; p.textContent = texto; el.append(p); };
+    if (!activa) {
+      linea('dado', `🎲 Mirada de la Gorgona: ${dado}`);
+      linea('motivo', `${nombre} se salva (hacía falta 10 o más)`);
+    } else {
+      linea('titulo', '👁 ¡LA MIRADA DE LA GORGONA!');
+      linea('dado', `🎲 Dado de 20: ${dado} (con 10 o más salta)`);
+      linea('motivo', huye ? `${nombre} huye al último puesto y sigue jugando` : `${nombre} no puede huir: queda PETRIFICADO y pierde el turno`);
+    }
+    document.getElementById('escena-mazmorra').append(el);
+    const dura = activa ? 3.4 : 1.8;
+    if (!ajustes.movimiento) { setTimeout(() => el.remove(), dura * 1000); return; }
+    gsap.timeline({ onComplete: () => el.remove() })
+      .fromTo(el, { opacity: 0, scale: activa ? 1.5 : 0.9, y: 10 }, { opacity: 1, scale: 1, y: 0, duration: 0.35, ease: 'back.out(1.5)' })
+      .to(el, { opacity: 0, y: -10, duration: 0.4 }, `+=${dura}`);
+  }
+
   function mirada(grande = false) {
     if (!ajustes.movimiento) return;
     cara?.remove();
@@ -515,7 +538,7 @@ const Efectos = (() => {
     document.getElementById('escena-mazmorra').prepend(nueva);
     gsap.timeline({ onComplete: () => { nueva.remove(); if (cara === nueva) cara = null; } })
       .fromTo(nueva, { opacity: 0, scale: 0.6, yPercent: 25 }, { opacity: 1, scale: 1, yPercent: 0, duration: 0.45, ease: 'back.out(1.6)' })
-      .to(nueva, { scale: 1.08, duration: grande ? 1.2 : 0.8, ease: 'sine.inOut' })
+      .to(nueva, { scale: 1.08, duration: grande ? 1.6 : 2.2, ease: 'sine.inOut' })
       .to(nueva, { opacity: 0, scale: 1.15, duration: 0.5, ease: 'power1.in' });
     flash('#3ee08f', 0.3);
   }
@@ -551,5 +574,5 @@ const Efectos = (() => {
     }
   }
 
-  return { ajustes, FX, preparar, intro, efectoSupremo, especialJefe, mirada, caraGorgona, herir, sanar, anillo, centro, sacudir, foto, caer, titulo, aparecer, cruzar, movido };
+  return { ajustes, FX, preparar, intro, efectoSupremo, especialJefe, mirada, avisoMirada, caraGorgona, herir, sanar, anillo, centro, sacudir, foto, caer, titulo, aparecer, cruzar, movido };
 })();
