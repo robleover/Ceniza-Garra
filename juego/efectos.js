@@ -36,7 +36,8 @@ const Efectos = (() => {
   const sacudir = (cuanto) => { trauma = Math.min(1, trauma + cuanto); };
 
   // Antes de resolver: embestida o proyectil. Devuelve cuántos ms esperar hasta el impacto.
-  function preparar(actor, blancos, estilo, color, haciaDerecha) {
+  function preparar(actor, blancos, estilo, color, haciaDerecha, sonido) {
+    ultimoGolpe = { tiempo: performance.now(), estilo, sonido, color };
     if (!actor || !ajustes.movimiento) return 0;
     const lado = haciaDerecha ? 1 : -1;
     const cuerpo = arte(actor);
@@ -58,6 +59,19 @@ const Efectos = (() => {
     }
     blancos.forEach((b) => {
       const destino = centro(b);
+      const angulo = Math.atan2(destino.y - origen.y, destino.x - origen.x);
+      if (estilo === 'orbe') {
+        // Cometa de energía que viaja hasta el blanco (la cabeza de la imagen mira a la derecha).
+        const cometa = sprite('estela-orbe', origen, { color, ancho: 260, alto: 130, giro: angulo * 180 / Math.PI, de: 1, a: 1, dur: 0.5, retardo: 0.14 });
+        if (cometa) gsap.to(cometa, { x: destino.x, y: destino.y, duration: 0.24, delay: 0.14, ease: 'power1.in' });
+        return;
+      }
+      if (estilo === 'rayo') {
+        // Haz que cruza de un lado al otro, estirado entre el autor y el blanco.
+        const largo = Math.hypot(destino.x - origen.x, destino.y - origen.y);
+        sprite('rayo', { x: (origen.x + destino.x) / 2, y: (origen.y + destino.y) / 2 }, { color, ancho: largo, alto: 150, giro: angulo * 180 / Math.PI, de: 1, a: 1, dur: 0.4, retardo: 0.14 });
+        return;
+      }
       const bala = pieza(`proyectil ${estilo}`, origen.x, origen.y);
       bala.style.setProperty('--color', color);
       bala.style.rotate = `${Math.atan2(destino.y - origen.y, destino.x - origen.x)}rad`;
@@ -83,6 +97,52 @@ const Efectos = (() => {
     gsap.fromTo(a, { scale: 0.2, opacity: 1 }, { scale: 2.6, opacity: 0, duration: 0.6, ease: 'power2.out', onComplete: quitar(a) });
   }
 
+  // ---- Imágenes de efectos (img/fx): fondo negro, se funden con la escena y se tiñen del color del autor ----
+  const IMAGENES_FX = ['tajo-1', 'tajo-2', 'tajo-3', 'impacto', 'orbe', 'estela-orbe', 'rayo', 'descarga', 'onda', 'explosion'];
+  IMAGENES_FX.forEach((n) => { new Image().src = `img/fx/${n}.png`; });
+  const alAzar = (lista) => lista[Math.floor(Math.random() * lista.length)];
+
+  // Una imagen que aparece, crece y se desvanece. Devuelve el nodo por si hay que animarlo aparte.
+  function sprite(nombre, { x, y }, { color, ancho = 220, alto = ancho, giro = 0, de = 0.4, a = 1.15, dur = 0.5, retardo = 0, espejo = false } = {}) {
+    if (!ajustes.movimiento) return null;
+    const s = pieza('fx-sprite', x, y);
+    const url = `img/fx/${nombre}.png`;
+    // Capa de color (la imagen sirve de máscara) y encima la imagen original, que aporta el núcleo claro.
+    if (color) { const t = document.createElement('div'); t.className = 'tinte'; t.style.background = color; t.style.maskImage = t.style.webkitMaskImage = `url(${url})`; s.append(t); }
+    const img = new Image();
+    img.src = url;
+    if (color) img.style.opacity = '0.38';
+    s.append(img);
+    Object.assign(s.style, { width: `${ancho}px`, height: `${alto}px` });
+    gsap.set(s, { rotation: giro, scaleX: espejo ? -de : de, scaleY: de, opacity: 0 });
+    gsap.timeline({ delay: retardo, onComplete: quitar(s) })
+      .to(s, { opacity: 1, scaleX: espejo ? -a : a, scaleY: a, duration: dur * 0.35, ease: 'power3.out' })
+      .to(s, { opacity: 0, scaleX: espejo ? -a * 1.12 : a * 1.12, scaleY: a * 1.12, duration: dur * 0.65, ease: 'power1.in' });
+    return s;
+  }
+
+  // Qué imagen deja cada tipo de golpe en el blanco.
+  let ultimoGolpe = { tiempo: 0 };
+  function marcaDelGolpe(blanco, grande) {
+    const g = performance.now() - ultimoGolpe.tiempo < 1800 ? ultimoGolpe : null;
+    const c = centro(blanco);
+    const color = g && g.color;
+    if (!g) { if (grande) sprite('impacto', c, { color, ancho: 260, dur: 0.5 }); return; }
+    const { estilo, sonido } = g;
+    const giro = azar(-30, 30);
+    if (estilo === 'cuerpo') {
+      if (sonido === 'tajo') sprite('tajo-1', c, { color, ancho: 270, giro: giro - 10, espejo: Math.random() < 0.5, dur: 0.45 });
+      else if (sonido === 'mordida') sprite('tajo-2', c, { color, ancho: 250, giro, dur: 0.5 });
+      else if (sonido === 'fallo') sprite('tajo-3', c, { color, ancho: 230, giro, dur: 0.45 });
+      else sprite('impacto', c, { color, ancho: grande ? 300 : 230, giro, dur: 0.5 });
+    } else if (estilo === 'orbe') {
+      sprite('explosion', c, { color, ancho: grande ? 300 : 220, dur: 0.55 });
+    } else if (estilo === 'rayo') {
+      sprite('descarga', c, { color, ancho: 230, alto: 300, giro: azar(-12, 12), dur: 0.45 });
+    }
+    if (grande && estilo !== 'orbe') sprite('onda', c, { color, ancho: 240, de: 0.3, a: 1.3, dur: 0.6 });
+  }
+
   function numero({ x, y }, texto, clase, grande) {
     const n = pieza(`numero ${clase}`, x, y - 30, texto);
     gsap.timeline({ onComplete: quitar(n) })
@@ -100,6 +160,7 @@ const Efectos = (() => {
   }
 
   function herir(el, dano, grande) {
+    marcaDelGolpe(el, grande);
     numero(centro(el), String(dano), 'dano', grande);
     chispas(centro(el), grande ? '#ffb23d' : '#ff5a4d', grande ? 26 : 10);
     sacudir(grande ? 0.8 : 0.42);
@@ -130,6 +191,7 @@ const Efectos = (() => {
 
   function sanar(el, cantidad) {
     numero(centro(el), `+${cantidad}`, 'cura');
+    sprite('onda', centro(el), { color: '#5dff9a', ancho: 230, de: 0.3, a: 1.2, dur: 0.7 });
     anillo(centro(el), '#5dff9a');
     chispas(centro(el), '#7dffb0', 14);
   }
@@ -239,7 +301,8 @@ const Efectos = (() => {
       const ola = pieza('fx-onda', centro(actor).x, centro(actor).y);
       ola.style.setProperty('--color', color);
       gsap.fromTo(ola, { scale: 0.3, opacity: 0.9 }, { scale: 16, opacity: 0, duration: 1.2, ease: 'power2.out', onComplete: quitar(ola) });
-      aliados.map(centro).forEach((c, i) => gsap.delayedCall(0.15 + i * 0.12, () => { anillo(c, color); chispas(c, color, 12); }));
+      sprite('onda', centro(actor), { color, ancho: 420, de: 0.2, a: 1.5, dur: 1 });
+      aliados.map(centro).forEach((c, i) => gsap.delayedCall(0.15 + i * 0.12, () => { anillo(c, color); chispas(c, color, 12); sprite('onda', c, { color, ancho: 200, de: 0.3, a: 1.2, dur: 0.6 }); }));
     },
     // Transformación del hombre lobo: el cuerpo se sacude, brilla en ámbar y estalla en chispas.
     'Luna de sangre': ({ actor, color }) => {
@@ -252,6 +315,8 @@ const Efectos = (() => {
         .to(cuerpo, { filter: 'brightness(1) sepia(0) saturate(1)', duration: 0.3 });
       for (let i = 0; i < 3; i++) gsap.delayedCall(i * 0.2, () => anillo(c, color));
       chispas(c, color, 30);
+      sprite('tajo-2', c, { color, ancho: 330, giro: -10, dur: 0.8, retardo: 0.3 });
+      sprite('explosion', c, { color, ancho: 380, dur: 0.8, retardo: 0.5 });
       sacudir(FX.sacudidaImpacto);
       flash(color, 0.35);
     },
@@ -259,6 +324,7 @@ const Efectos = (() => {
       enemigos.forEach((en, i) => {
         const c = centro(en);
         for (let k = 0; k < FX.cortes; k++) {
+          sprite(k % 2 ? 'tajo-1' : 'tajo-3', { x: c.x + azar(-25, 25), y: c.y + azar(-30, 30) }, { color, ancho: 250, giro: azar(-40, 40), espejo: k % 2 === 1, dur: 0.4, retardo: i * 0.05 + k * 0.09 });
           const tajo = barra(c.x + azar(-30, 30), c.y + azar(-40, 40), 280, 5, `linear-gradient(90deg, transparent, #fff, ${color}, transparent)`, (k % 2 ? 1 : -1) * azar(20, 55));
           gsap.timeline({ delay: i * 0.05 + k * 0.09, onComplete: quitar(tajo) })
             .fromTo(tajo, { scaleX: 0, opacity: 1 }, { scaleX: 1, duration: 0.08, ease: 'power2.out' })
@@ -277,7 +343,7 @@ const Efectos = (() => {
           gsap.timeline({ delay: i * 0.08 + k * 0.1, onComplete: quitar(alma) })
             .to(alma, { x: medio.x, y: medio.y, duration: 0.45, ease: 'sine.out' })
             .to(alma, { x: c.x, y: c.y, scale: 1.5, duration: 0.35, ease: 'power2.in' })
-            .call(() => chispas(c, color, 6))
+            .call(() => { chispas(c, color, 6); if (k === 0) sprite('explosion', c, { color, ancho: 200, dur: 0.5 }); })
             .to(alma, { opacity: 0, duration: 0.15 });
         }
       });
@@ -290,7 +356,7 @@ const Efectos = (() => {
         gsap.set(haz, { yPercent: 0, height: c.y + 60 });
         gsap.timeline({ delay: i * 0.15, onComplete: quitar(haz) })
           .fromTo(haz, { scaleX: 0, opacity: 0 }, { scaleX: 1, opacity: 1, duration: 0.25, ease: 'power2.out' })
-          .call(() => { anillo(c, color); chispas(c, color, 14); })
+          .call(() => { anillo(c, color); chispas(c, color, 14); sprite('onda', c, { color, ancho: 220, de: 0.3, a: 1.2, dur: 0.7 }); })
           .to(haz, { opacity: 0, duration: 0.6 }, '+=0.25');
       });
     },
@@ -305,6 +371,7 @@ const Efectos = (() => {
             .call(() => chispas(meta, color, 3))
             .to(tiro, { opacity: 0, duration: 0.05 });
         }
+        sprite('impacto', c, { color, ancho: 200, dur: 0.4, retardo: 0.45 + i * 0.06 });
         const mira = pieza('fx-mira', c.x, c.y, '✛');
         mira.style.color = color;
         gsap.timeline({ delay: 0.3 + i * 0.06, onComplete: quitar(mira) })
@@ -318,6 +385,7 @@ const Efectos = (() => {
         const o = pieza('fx-onda', centro(actor).x, centro(actor).y);
         o.style.setProperty('--color', color);
         gsap.fromTo(o, { scale: 0.3, opacity: 0.9 }, { scale: 14, opacity: 0, duration: 1, ease: 'power2.out', onComplete: quitar(o) });
+        sprite('onda', centro(actor), { color, ancho: 420, de: 0.2, a: 1.5, dur: 1 });
       }
       enemigos.forEach((en, i) => {
         const c = centro(en);
@@ -332,6 +400,7 @@ const Efectos = (() => {
         const e = pieza('fx-onda', c.x, c.y);
         e.style.setProperty('--color', color);
         gsap.fromTo(e, { scale: 0.2, opacity: 1 }, { scale: 3.2, opacity: 0, duration: 0.6, delay: 0.55 + i * 0.07, ease: 'power2.out', onComplete: quitar(e) });
+        sprite('explosion', c, { color, ancho: 300, dur: 0.7, retardo: 0.55 + i * 0.07 });
       });
       gsap.delayedCall(0.55, () => { sacudir(FX.sacudidaImpacto); flash(color, 0.4); });
     },
@@ -340,6 +409,7 @@ const Efectos = (() => {
         const c = centro(en);
         const bola = pieza('fx-llama', c.x, c.y);
         gsap.fromTo(bola, { scale: 0.3, opacity: 1 }, { scale: 3.4, opacity: 0, duration: 0.7, ease: 'power2.out', onComplete: quitar(bola) });
+        sprite('explosion', c, { color: '#ff7a2a', ancho: 380, dur: 0.8 });
         chispas(c, '#ffb23d', FX.llamas);
         chispas(c, color, FX.llamas);
       });
@@ -351,6 +421,7 @@ const Efectos = (() => {
       const f = foto(actor);
       enemigos.forEach((en) => {
         const c = centro(en);
+        sprite('tajo-3', c, { color, ancho: 260, giro: azar(-20, 20), dur: 0.5, retardo: 0.14 });
         const dx = c.x - origen.x;
         const dy = c.y - origen.y;
         const estela = barra(origen.x, origen.y, Math.hypot(dx, dy), 22, `linear-gradient(90deg, transparent, ${color})`, Math.atan2(dy, dx) * 180 / Math.PI);

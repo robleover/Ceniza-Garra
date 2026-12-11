@@ -358,7 +358,7 @@ function resolver(jugada, golpe = {}) {
   function embestir() {
     const dobles = blancos.filter((id) => id !== actor).map(nodoDe).filter(Boolean);
     // Los apoyos brillan en quien los recibe; los ataques viajan hacia el blanco.
-    const espera = actor ? Efectos.preparar(nodoDe(actor), dobles, estilo, color || '#ff4a3d', !rival) : 0;
+    const espera = actor ? Efectos.preparar(nodoDe(actor), dobles, estilo, color || '#ff4a3d', !rival, sonido) : 0;
     if (sonido) Sonido.tocar(sonido);
     preparando = setTimeout(impactar, espera);
   }
