@@ -645,7 +645,7 @@ const module = { exports: {} };
   // Turno de un héroe enloquecido: golpea a cualquiera, incluso a sí mismo.
   function delirar(e, h) {
     const golpes = h.ataques.filter((a) => a.fx.dmg && !a.super);
-    const ataque = elegir(e.azar, golpes);
+    const ataque = golpes.length ? elegir(e.azar, golpes) : { nombre: 'Golpe de laúd', fx: { dmg: [1, 3] } };
     const blanco = elegir(e.azar, [...vivos(e.heroes), ...vivos(e.enemigos)]);
     const propio = e.heroes.includes(blanco);
     const reduccion = propio ? Math.floor(Math.max(0, valor(blanco, 'defensa')) / 3) : blanco.defensa;
@@ -1310,7 +1310,7 @@ const module = { exports: {} };
   function aplicar(e, actor, b, fx) {
     // Milagro: los caídos se levantan con parte de su vida.
     if (fx.revive && b.vida <= 0) {
-      b.vida = Math.max(1, Math.ceil(b.max * 0.4));
+      b.vida = Math.max(1, Math.ceil(b.max * (fx.reviveVida ?? 0.4)));
       volverHumano(null, b);
       Object.assign(b, { ...limpio(), mejoras: [] });
       anotar(e, `${b.nombre} se levanta con ${b.vida} de vida.`);
@@ -1346,6 +1346,15 @@ const module = { exports: {} };
     if (fx.limpia && b.males.length) {
       anotar(e, `${b.nombre} se limpia de ${b.males.map(nombreContinuo).join(' y ')}.`);
       b.males = [];
+    }
+    // Canto purificador: además del daño continuo, borra la ceguera y las debilidades (no el aturdimiento ni el atrapado).
+    if (fx.limpiaTodo && b.vida > 0) {
+      const malo = (m) => !m.piedra && !m.atrapa && Object.values(m.cambio).every((v) => v < 0);
+      const quedan = b.mejoras.filter((m) => !malo(m));
+      if (b.ciego || b.deslumbrado || quedan.length !== b.mejoras.length) anotar(e, `${b.nombre} se libra de sus estados dañinos.`);
+      b.ciego = 0;
+      b.deslumbrado = false;
+      b.mejoras = quedan;
     }
     // A un enemigo que ya cayó no se le aplican debilidades.
     if (b.vida <= 0) return;

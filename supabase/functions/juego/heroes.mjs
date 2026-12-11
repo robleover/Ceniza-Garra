@@ -146,6 +146,18 @@ const HEROES = [
       { nombre: 'Jardín devorador', super: true, desde: [1, 2, 3, 4], alcanza: [1, 2, 3, 4], dato: 'Supremo · 7–10 a todos', texto: 'La pradera entera despierta: muerde a todos los enemigos, los envenena y el polen puede confundirlos.', fx: { t: 'enemigos', dmg: [7, 10], veneno: [3, 3], ciega: 0.6 } },
     ],
   },
+  {
+    id: 'hallergen', puesto: 7.5, nombre: 'Hallergen', clase: 'Bardo', color: '#6cc6ff', rol: 'Música y ánimo',
+    epica: 'Hallergen no empuña armas: afina. Su laúd lleva cables donde otros llevan cuerdas, y aun así las canciones que toca son las más viejas del mundo. Cuando suena, los heridos recuerdan cómo se estaba de pie y los que ya se rindieron, de pronto, se levantan.',
+    stats: { vida: 26, daño: 3, defensa: 4, velocidad: 7, poder: 9 },
+    ataques: [
+      { nombre: 'Balada de alivio', desde: [2, 3, 4], dato: 'Cura 4–6 a todos', texto: 'Una melodía suave que cierra heridas: todo el grupo recupera vida. Turno por medio.', fx: { t: 'grupo', cura: [4, 6], recarga: 1 } },
+      { nombre: 'Himno de guerra', desde: [1, 2, 3, 4], dato: '+3 de daño', texto: 'Un compás de batalla: todo el grupo gana daño durante tres turnos. Se repite cada tres turnos.', fx: { t: 'grupo', mejora: { daño: 3 }, dura: 3, recarga: 2 } },
+      { nombre: 'Marcha vivaz', desde: [1, 2, 3, 4], dato: '+3 de velocidad', texto: 'Un ritmo que apura los pasos: todo el grupo gana velocidad durante tres turnos. Se repite cada tres turnos.', fx: { t: 'grupo', mejora: { velocidad: 3 }, dura: 3, recarga: 2 } },
+      { nombre: 'Canto purificador', desde: [1, 2, 3, 4], dato: 'Limpia estados', texto: 'Una nota limpia que borra los venenos, la ceguera y las debilidades de todo el grupo. No quita el aturdimiento ni suelta a los atrapados. Turno por medio.', fx: { t: 'grupo', limpia: true, limpiaTodo: true, recarga: 1 } },
+      { nombre: 'Canto del alba', super: true, alFondo: true, desde: [1, 2, 3, 4], dato: 'Supremo', texto: 'Solo se puede usar desde el último puesto, al fondo, lejos de los enemigos. No cura: levanta a los caídos con el 50 % de su vida y todo el grupo gana +4 de daño y +4 de velocidad durante tres turnos.', fx: { t: 'grupo', revive: true, reviveVida: 0.5, mejora: { daño: 4, velocidad: 4 }, dura: 3 } },
+    ],
+  },
 ];
 
 if (typeof module !== 'undefined') module.exports = HEROES;

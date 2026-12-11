@@ -187,7 +187,7 @@ const module = { exports: {} };
   // Turno de un héroe enloquecido: golpea a cualquiera, incluso a un compañero o a sí mismo. Después se calma.
   function delirar(e, u) {
     const golpes = u.ataques.filter((a) => a.fx.dmg && !a.super);
-    const ataque = elegir(e.azar, golpes);
+    const ataque = golpes.length ? elegir(e.azar, golpes) : { nombre: 'Golpe de laúd', fx: { dmg: [1, 3] } };
     const blanco = elegir(e.azar, vivos(todos(e)));
     const dano = Math.max(1, entre(e.azar, ataque.fx.dmg) + valor(u, 'daño') - Math.floor(Math.max(0, valor(blanco, 'defensa')) / DEFENSA_DIVISOR));
     blanco.vida = Math.max(0, blanco.vida - dano);
@@ -363,7 +363,7 @@ const module = { exports: {} };
       if (b.escudo > 0) { b.escudo -= 1; anotar(e, `El escudo de luz protege a ${b.nombre}.`); return; }
     }
     if (fx.revive && b.vida <= 0) {
-      b.vida = Math.max(1, Math.ceil(b.max * 0.4));
+      b.vida = Math.max(1, Math.ceil(b.max * (fx.reviveVida ?? 0.4)));
       volverHumano(e, b);
       Object.assign(b, estadosLimpios());
       anotar(e, `${b.nombre} se levanta con ${b.vida} de vida.`);
@@ -391,6 +391,13 @@ const module = { exports: {} };
     if (fx.limpia && b.males.length) {
       anotar(e, `${b.nombre} se limpia de ${b.males.map((m) => CONTINUOS[m.clase]).join(' y ')}.`);
       b.males = [];
+    }
+    if (fx.limpiaTodo && b.vida > 0) {
+      const malo = (m) => !m.piedra && !m.atrapa && Object.values(m.cambio).every((v) => v < 0);
+      const quedan = b.mejoras.filter((m) => !malo(m));
+      if (b.ciego || quedan.length !== b.mejoras.length) anotar(e, `${b.nombre} se libra de sus estados dañinos.`);
+      b.ciego = 0;
+      b.mejoras = quedan;
     }
     if (b.vida <= 0) return; // a quien cayó no se le aplican estados
     if (fx.veneno) {
