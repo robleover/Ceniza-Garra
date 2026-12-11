@@ -45,7 +45,13 @@
   }, { capture: true }));
 
   document.addEventListener('click', (e) => {
-    if (e.target.closest('.carta, .ataque, .accion, .principal, .hueco, #form-nombre button, #confirmar, #volver, .entrada')) Sonido.tocar('clic');
+    const t = e.target;
+    if (t.closest('#como-jugar')) Sonido.tocar('libroAbrir');
+    else if (t.closest('#cerrar-ayuda')) Sonido.tocar('libroCerrar');
+    else if (t.closest('#ayuda nav button')) Sonido.tocar('libro');
+    else if (t.closest('.carta')) Sonido.tocar('elegir');
+    else if (t.closest('#volver')) Sonido.tocar('atras');
+    else if (t.closest('.ataque, .accion, .principal, .hueco, #form-nombre button, #confirmar, .entrada')) Sonido.tocar('clic');
   });
   let ultimo = null;
   document.addEventListener('mouseover', (e) => {

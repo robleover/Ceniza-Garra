@@ -35,6 +35,7 @@ function adoptar(datos) {
 }
 
 function avisarError(err) {
+  Sonido.tocar('error');
   const texto = err.name === 'AbortError' ? 'El servidor tardó demasiado.' : /fetch|network/i.test(err.message) ? 'No hay conexión con el servidor.' : err.message;
   document.querySelector('.aviso-error')?.remove();
   const aviso = crear('div', 'aviso-error', `⚠ ${texto}`);
@@ -109,7 +110,7 @@ const ESTILOS = {
   'Furia roja': ['apoyo', 'mugido'], 'Luna de sangre': ['apoyo', 'aullido'],
   'Baluarte sagrado': ['apoyo', 'metal'], 'Mil cortes': ['rayo', 'laser'], 'Legión de almas': ['orbe', 'magia'], 'Milagro': ['apoyo', 'bendicion'],
   'Descarga arcana': ['rayo', 'magia'], 'Runa del discípulo': ['apoyo', 'bendicion'], 'Prisión de cristal': ['orbe', 'magia'],
-  'Tormenta de runas': ['orbe', 'magia'], 'Cataclismo arcano': ['orbe', 'magia'],
+  'Tormenta de runas': ['orbe', 'magia'], 'Cataclismo arcano': ['orbe', 'arcano'],
   'Cacería total': ['rayo', 'disparo'], 'Inferno': ['cuerpo', 'golpeFuerte'], 'Furia sin freno': ['cuerpo', 'golpeFuerte'],
 };
 // Un toque propio en el golpe de cada enemigo: agua, veneno, sangre o telaraña.
@@ -418,7 +419,7 @@ function resolver(jugada, golpe = {}) {
     const nuevas = partida.registro.slice(lineas).filter((t) => !t.startsWith('¡Combate'));
     const texto = nuevas.join(' ');
     if (/falla|crítico/.test(texto)) Sonido.tocar(texto.includes('falla') ? 'fallo' : 'golpeFuerte');
-    if (/escudo de luz protege/.test(texto)) Sonido.tocar('metal');
+    if (/escudo de luz protege/.test(texto)) Sonido.tocar('escudo');
     if (!rival && estilo === 'apoyo') blancos.map(nodoDe).filter(Boolean).forEach((el) => Efectos.anillo(Efectos.centro(el), color));
     if (nuevas.length && partida.fase === 'combate') {
       const cartel = crear('div', rival ? 'cartel rival' : 'cartel');

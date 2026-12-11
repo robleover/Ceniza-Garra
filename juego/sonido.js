@@ -1,4 +1,5 @@
-// Sonido generado con Web Audio: no hay archivos que cargar ni licencias que revisar.
+// Sonido: música y la mayoría de los efectos se generan con Web Audio; los golpes, la interfaz y las puertas
+// usan muestras cortas de Kenney (CC0, carpeta sonidos/). Si una muestra no carga, suena el efecto generado.
 // Rutas: efectos -> bus sfx; música -> bus musica (con "ducking"); todo pasa por un limitador.
 const Sonido = (() => {
   let ctx = null;
@@ -31,7 +32,7 @@ const Sonido = (() => {
     const datos = ruidoBuf.getChannelData(0);
     for (let i = 0; i < datos.length; i++) datos[i] = Math.random() * 2 - 1;
     ajustar();
-    if (!propio) reloj = setInterval(pulso, 500);
+    if (!propio) { reloj = setInterval(pulso, 500); cargarMuestras(); }
   }
 
   // El cuadrado reparte mejor el recorrido del control de volumen.
@@ -165,13 +166,95 @@ const Sonido = (() => {
     }),
   };
 
+  // ---- Muestras (Kenney, CC0) -----------------------------------------------------------------------
+  // "reemplaza": suena la muestra en vez del efecto generado; si no, se suma como capa.
+  // "vol" es el nivel de la muestra (ya vienen normalizadas a -6 dB); "extras" son capas con su retraso.
+  // Para que nada se tape: máximo de voces a la vez y menos volumen si el mismo sonido se repite enseguida.
+  const MUESTRAS = {
+    clic: { archivos: ['clic-1', 'clic-2', 'clic-3'], vol: 0.5, reemplaza: true },
+    roce: { archivos: ['roce-1', 'roce-2'], vol: 0.22, reemplaza: true },
+    elegir: { archivos: ['elegir-1'], vol: 0.55, reemplaza: true },
+    atras: { archivos: ['atras-1'], vol: 0.5, reemplaza: true },
+    error: { archivos: ['error-1'], vol: 0.5, reemplaza: true },
+    libro: { archivos: ['libro-1', 'libro-2'], vol: 0.45, reemplaza: true },
+    libroAbrir: { archivos: ['libro-abrir'], vol: 0.5, reemplaza: true },
+    libroCerrar: { archivos: ['libro-cerrar'], vol: 0.45, reemplaza: true },
+    tajo: { archivos: ['tajo-1', 'tajo-2'], vol: 0.7, reemplaza: true },
+    golpe: { archivos: ['golpe-1', 'golpe-2', 'golpe-3'], vol: 0.85, reemplaza: true },
+    golpeFuerte: { archivos: ['fuerte-1', 'fuerte-2', 'fuerte-3'], vol: 0.8 }, // además del golpe grave generado
+    metal: { archivos: ['metal-1', 'metal-2', 'metal-3'], vol: 0.55, reemplaza: true },
+    fallo: { archivos: ['fallo-1', 'fallo-2'], vol: 0.6, reemplaza: true },
+    puerta: {
+      archivos: ['puerta-1', 'puerta-2'], vol: 0.75, reemplaza: true,
+      extras: [{ archivos: ['crujido-1', 'crujido-2'], vol: 0.35, retraso: 0.15 }, { archivos: ['paso-1', 'paso-2'], vol: 0.35, retraso: 1.1 }, { archivos: ['paso-2', 'paso-1'], vol: 0.3, retraso: 1.45 }],
+    },
+    tesoro: { archivos: ['monedas-1'], vol: 0.6, reemplaza: true, extras: [{ archivos: ['monedas-2'], vol: 0.45, retraso: 0.18 }] },
+    muerte: { archivos: ['cuerpo-1', 'cuerpo-2'], vol: 0.7, retraso: 0.3 },
+    arcano: { archivos: ['explosion-1', 'explosion-2'], vol: 0.5, retraso: 0.1 },
+    escudo: { archivos: ['escudo-1'], vol: 0.35, reemplaza: true },
+  };
+  EFECTOS.arcano = (t, k) => EFECTOS.magia(t, k);
+  EFECTOS.escudo = (t, k) => EFECTOS.metal(t, k);
+  const MAX_VOCES = 6;
+  const buffers = {};
+  const ultima = {};
+  const reciente = {};
+  let voces = 0;
+
+  async function cargarMuestras() {
+    const nombres = new Set();
+    Object.values(MUESTRAS).forEach((m) => [m.archivos, ...(m.extras || []).map((x) => x.archivos)].forEach((l) => l.forEach((n) => nombres.add(n))));
+    await Promise.all([...nombres].map(async (n) => {
+      try {
+        const r = await fetch(`sonidos/${n}.mp3`);
+        buffers[n] = await ctx.decodeAudioData(await r.arrayBuffer());
+      } catch { /* sin esa muestra: suena el efecto generado */ }
+    }));
+  }
+
+  function elegirMuestra(lista, clave) {
+    const listas = lista.filter((n) => buffers[n]);
+    if (!listas.length) return null;
+    const otras = listas.length > 1 ? listas.filter((n) => n !== ultima[clave]) : listas;
+    const n = otras[Math.floor(Math.random() * otras.length)];
+    ultima[clave] = n;
+    return buffers[n];
+  }
+
+  // Devuelve null si la muestra no está disponible (suena el efecto generado) y true si se atendió.
+  function muestra(lista, clave, t, vol) {
+    const buf = elegirMuestra(lista, clave);
+    if (!buf) return null;
+    if (voces >= MAX_VOCES) return true;
+    const seguido = t - (reciente[clave] || -9) < 0.06;
+    reciente[clave] = t;
+    const fuente = ctx.createBufferSource();
+    fuente.buffer = buf;
+    fuente.playbackRate.value = 0.94 + Math.random() * 0.12;
+    const g = ctx.createGain();
+    g.gain.value = vol * (seguido ? 0.6 : 1);
+    fuente.connect(g).connect(sfx);
+    voces += 1;
+    fuente.onended = () => { voces -= 1; };
+    fuente.start(t);
+    return true;
+  }
+
+  function conMuestras(nombre, t) {
+    const m = MUESTRAS[nombre];
+    if (!m) return false;
+    const ok = muestra(m.archivos, nombre, t + (m.retraso || 0), m.vol);
+    (m.extras || []).forEach((x) => muestra(x.archivos, `${nombre}+${x.retraso}`, t + x.retraso, x.vol));
+    return !!(ok && m.reemplaza);
+  }
+
   // La música baja un momento bajo los impactos grandes.
-  const FUERTES = ['golpeFuerte', 'mugido', 'aullido', 'muerte', 'victoria', 'derrota'];
+  const FUERTES = ['golpeFuerte', 'mugido', 'aullido', 'muerte', 'victoria', 'derrota', 'arcano'];
 
   function tocar(nombre, retraso = 0) {
-    if (!ctx || !EFECTOS[nombre]) return;
+    if (!ctx || (!EFECTOS[nombre] && !MUESTRAS[nombre])) return;
     const t = ctx.currentTime + retraso + 0.01;
-    EFECTOS[nombre](t, 0.92 + Math.random() * 0.16);
+    if (!conMuestras(nombre, t) && EFECTOS[nombre]) EFECTOS[nombre](t, 0.92 + Math.random() * 0.16);
     if (FUERTES.includes(nombre)) {
       duck.gain.cancelScheduledValues(t);
       duck.gain.setValueAtTime(0.35, t);
