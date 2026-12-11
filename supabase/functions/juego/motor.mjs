@@ -17,6 +17,7 @@ const module = { exports: {} };
   const RETO = 0.35;
   const SACRIFICIO = 0.2;
   const PROFUNDO = 4; // desde este evento los enemigos usan estrategia
+  const ESTELA = [2, 3]; // veneno que deja la medusa al morir: daño y turnos
   const REFUERZO = 5; // desde esta ronda llegan más monstruos, cada 3 rondas
   // Verdugo: daño extra contra encadenados. Tamborilero: daño que suma cada redoble y su tope. Morena: desde cuánto
   // oxígeno gastado huele a un ahogado y cuánto más le pega.
@@ -78,7 +79,7 @@ const module = { exports: {} };
       ataques: [
         { nombre: 'Descarga en cadena', desde: [2, 3, 4], alcanza: [1, 2], dmg: [4, 7], cadena: true },
         { nombre: 'Mordisco', desde: [1], alcanza: [1], dmg: [3, 5] }] },
-    rastreador: { nombre: 'Rastreador abisal', icono: '🕷', mazmorra: 'atlantida', vida: 26, defensa: 1, vel: 6, frente: 2.5,
+    rastreador: { nombre: 'Rastreador abisal', icono: '🕷', mazmorra: 'atlantida', vida: 26, defensa: 1, vel: 20, frente: 2.5,
       ataques: [{ nombre: 'Zarpazo', desde: [1, 2, 3], alcanza: [1, 2, 3], dmg: [5, 8] }] },
     pulpo: { nombre: 'Pulpo acorazado', icono: '🐙', mazmorra: 'atlantida', vida: 30, defensa: 2, vel: 3, frente: 1.2,
       ataques: [
@@ -177,7 +178,7 @@ const module = { exports: {} };
         { desde: 2, nombre: 'El último aliento', tipos: ['buzo', 'morena', 'sacerdotisa', 'sirena'] },
         { desde: 1, nombre: 'Aguas turbias', tipos: ['morena', 'sirena', 'sacerdotisa', 'buzo'] },
       ],
-      chaman: false, refuerzos: ['triton', 'medusa', 'anguila'], refuerzoRespaldo: 'medusa',
+      chaman: false, vigia: true, refuerzos: ['triton', 'medusa', 'anguila'], refuerzoRespaldo: 'medusa',
       puertas: [
         { arte: 'puerta-coral', nombre: 'Arco de coral' },
         { arte: 'puerta-compuerta', nombre: 'Compuerta sellada' },
@@ -337,6 +338,7 @@ const module = { exports: {} };
     const cuantos = Math.max(1, tope - (e.azar() < 0.4 ? 1 : 0));
     e.cuadrilla = null;
     if (e.mazmorra.chaman && e.evento >= 3 && e.azar() < 0.12) return ['chaman-goblin'];
+    if (e.mazmorra.vigia && e.evento >= 3 && e.azar() < 0.12) return ['rastreador'];
     if (cuantos === 1) return [elegir(e.azar, e.mazmorra.tipos)];
     const cuadrilla = elegirCuadrilla(e);
     e.cuadrilla = cuadrilla.nombre;
@@ -450,6 +452,11 @@ const module = { exports: {} };
       cuadrilla.tipos.slice(0, 3).forEach((tipo) => invocar(e, tipo));
       anotar(e, `El Chamán goblin usa Llamada de los amuletos (${cuadrilla.nombre}): ${e.enemigos.map((x) => x.nombre).join(', ')}.`);
       e.enemigos.push(chaman);
+    }
+    // Dar aviso: el rastreador que llega solo llama siempre a los mismos tres; el cangrejo queda delante y la sacerdotisa al fondo.
+    if (tipos.length === 1 && tipos[0] === 'rastreador') {
+      const llegan = ['cangrejo', 'pez-linterna', 'sacerdotisa'].map((tipo) => invocar(e, tipo));
+      anotar(e, `${ENEMIGOS.rastreador.nombre} usa Dar aviso: detecta al grupo y llama a ${llegan.map((x) => x.nombre).join(', ')}.`);
     }
     e.cola = [];
     avanzar(e);
@@ -660,6 +667,7 @@ const module = { exports: {} };
   function avanzar(e) {
     while (e.fase === 'combate' && !terminarSiCorresponde(e)) {
       panico(e);
+      estela(e);
       soltarRetados(e);
       if (!e.cola.length) { nuevaRonda(e); e.cola = ordenar(e).map((u) => u.id); }
       const u = unidad(e, e.cola.shift());
@@ -928,6 +936,17 @@ const module = { exports: {} };
     anotar(e, `${en.nombre} usa Sangre para el toro: se sacrifica y de su sangre acuden: ${llegan.map((x) => x.nombre).join(', ')}.`);
   }
 
+  // Estela venenosa: la medusa que muere envenena a quien la remató; si cayó de otra forma, al del frente.
+  function estela(e) {
+    e.enemigos.filter((x) => x.tipo === 'medusa' && x.vida <= 0 && !x.derramada).forEach((medusa) => {
+      medusa.derramada = true;
+      const h = vivos(e.heroes).find((x) => x.id === medusa.rematadoPor) || vivos(e.heroes)[0];
+      if (!h) return;
+      const mal = ponerMal(h, ESTELA);
+      anotar(e, `Estela venenosa: ${h.nombre} queda envenenado: −${mal.dano} por turno, ${mal.turnos} turnos.`);
+    });
+  }
+
   // Si cae el jefe goblin, su tropa entra en pánico.
   function panico(e) {
     e.enemigos.filter((x) => x.tipo === 'jefe-goblin' && x.vida <= 0 && !x.llorado).forEach((jefe) => {
@@ -1121,6 +1140,7 @@ const module = { exports: {} };
         dano = amortiguado;
       }
       b.vida = Math.max(0, b.vida - dano);
+      if (b.vida === 0) b.rematadoPor = actor.id;
       anotar(e, `${b.nombre} recibe ${dano} de daño.`);
       if (b.jefe && b.vida === 0) e.marcas.golpeFinal = dano;
       if (fx.drena) {

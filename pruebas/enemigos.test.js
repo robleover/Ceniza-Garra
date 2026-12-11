@@ -182,3 +182,25 @@ test('Presa para el verdugo: marca a quien sigue al frente en el siguiente turno
     if (sigueAlFrente) assert.ok(h.atrapado > 0, 'queda encadenado: Ejecución le pega más');
   }
 });
+
+test('Estela venenosa: la medusa envenena a quien la remata', () => {
+  const e = combate([enemigo('medusa', 'm', { vida: 1 }), enemigo('golem', 'g')], 0.5);
+  Object.assign(e, { pendiente: null, turno: 'sunred' });
+  const sunred = e.heroes.find((h) => h.id === 'sunred');
+  const i = sunred.ataques.findIndex((a) => a.fx.dmg && !a.super && M.objetivos(e, a).includes('m'));
+  assert.ok(M.usar(e, i, 'm'));
+  assert.ok(sunred.males.some((x) => x.clase === 'veneno'));
+  assert.strictEqual(e.registro.filter((t) => t.startsWith('Estela venenosa')).length, 1);
+});
+
+test('Dar aviso: el rastreador que llega solo llama a cangrejo delante, pez linterna y sacerdotisa al fondo', () => {
+  const e = M.crearPartida(grupo, () => 0.5, 'atlantida');
+  e.pausas = true;
+  Object.assign(e, { evento: 5, puertas: [{}] });
+  const tiradas = [0.01, 0.9, 0.05]; // sala de combate y el vigía
+  e.azar = () => (tiradas.length ? tiradas.shift() : 0.5);
+  M.entrar(e, 0);
+  assert.deepStrictEqual(e.enemigos.map((x) => x.tipo), ['cangrejo', 'rastreador', 'pez-linterna', 'sacerdotisa']);
+  assert.strictEqual(M.linea(e).ahora[0].tipo, 'rastreador', 'actúa primero');
+  assert.ok(e.registro.some((t) => t.includes('usa Dar aviso')));
+});
