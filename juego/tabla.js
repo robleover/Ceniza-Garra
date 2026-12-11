@@ -244,9 +244,10 @@ const Tabla = (() => {
     const derecha = crear('div', 'lado');
     const titulo = crear('h2', '', lugar === 1 ? '¡Nuevo récord!' : 'Tabla de posiciones');
     const global = crear('p', 'aviso', 'Conectando con el ranking mundial…');
+    const motivo = partida.motivoDerrota ? crear('p', 'motivo-derrota', `👁 ${partida.motivoDerrota}`) : null;
     const cuerpo = crear('div');
     cuerpo.append(lista(registros, lugar));
-    derecha.append(titulo, botones, aviso, global, cuerpo);
+    derecha.append(titulo, ...(motivo ? [motivo] : []), botones, aviso, global, cuerpo);
     el.append(vista, derecha);
 
     // Ranking compartido: el servidor ya registró el puntaje; aquí solo se lee. Si falla, queda la tabla de este navegador.

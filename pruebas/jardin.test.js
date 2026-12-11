@@ -192,3 +192,32 @@ test('el sátiro sube la cordura de un héroe y la hidra echa una cabeza al reci
   assert.strictEqual(h.enemigos[0].fuerza, 1);
   assert.strictEqual(lineas(h, 'usa Cabezas nuevas'), 1);
 });
+
+test('si todos los héroes vivos están petrificados, la ronda se pierde y se dice por qué', () => {
+  const e = combate([enemigo('estatua-hoplita', 'h')], 0.1);
+  e.heroes.forEach((h) => { h.petrificado = true; h.porPerder = 1; });
+  e.heroes[3].vida = 0; // un caído no cuenta: solo importan los que siguen vivos
+  e.heroes[3].petrificado = false;
+  Object.assign(e, { turno: e.heroes[0].id, pendiente: null, cola: [e.enemigos[0].id] });
+  M.pasar(e);
+  assert.strictEqual(e.fase, 'derrota');
+  assert.match(e.motivoDerrota, /petrificados/);
+  assert.ok(e.registro.some((l) => l.includes('petrificados')));
+});
+
+test('con un solo héroe sin petrificar el combate sigue', () => {
+  const e = combate([enemigo('estatua-hoplita', 'h')], 0.1);
+  e.heroes.slice(0, 3).forEach((h) => { h.petrificado = true; h.porPerder = 1; });
+  Object.assign(e, { turno: e.heroes[0].id, pendiente: null, cola: [e.enemigos[0].id] });
+  M.pasar(e);
+  assert.notStrictEqual(e.fase, 'derrota');
+  assert.strictEqual(e.motivoDerrota, undefined);
+});
+
+test('la regla no se aplica fuera del Jardín', () => {
+  const e = combate([enemigo('goblin', 'g')], 0.1, 'minotauro');
+  e.heroes.forEach((h) => { h.petrificado = true; });
+  Object.assign(e, { turno: e.heroes[0].id, pendiente: null, cola: [e.enemigos[0].id] });
+  M.pasar(e);
+  assert.notStrictEqual(e.fase, 'derrota');
+});

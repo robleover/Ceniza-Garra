@@ -192,6 +192,7 @@ body.quieto .arte img, body.quieto .orbe, body.quieto .objetivo, body.quieto .am
 .whatsapp { background: #25d366; color: #06210f; border: 4px solid var(--tinta); padding: 6px 18px; font-weight: bold; }
 .whatsapp:disabled, #resultados .principal:disabled { opacity: .4; }
 .aviso { color: #7dffb0; min-height: 1.2em; }
+.motivo-derrota { margin: 4px 0 8px; padding: 8px 12px; color: #eafff2; background: rgba(6, 28, 16, .9); border: 2px solid #3ee08f; line-height: 1.35; }
 #resultados table { border-collapse: collapse; font-size: .85rem; background: var(--papel); color: var(--tinta); }
 #resultados th, #resultados td { border: 1px solid #9a917f; padding: 4px 8px; text-align: left; }
 #resultados tr.nueva { background: var(--oro); font-weight: bold; }

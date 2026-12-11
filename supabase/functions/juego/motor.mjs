@@ -736,6 +736,16 @@ const module = { exports: {} };
       anotar(e, e.mazmorra.derrota);
       return true;
     }
+    // Jardín: si todos los que siguen vivos son estatuas, nadie puede actuar ni romper la piedra y la ronda está perdida.
+    if (e.mazmorra.mirada && vivos(e.heroes).every((h) => h.petrificado)) {
+      contar(e);
+      e.fase = 'derrota';
+      e.turno = null;
+      e.motivoDerrota = 'Todos los héroes que seguían en pie quedaron petrificados: sin nadie que pueda moverse, la Mirada de la Gorgona gana la ronda.';
+      anotar(e, e.motivoDerrota);
+      anotar(e, e.mazmorra.derrota);
+      return true;
+    }
     if (!vivos(e.enemigos).length) {
       e.turno = null;
       const jefe = e.enemigos.some((x) => x.jefe);
