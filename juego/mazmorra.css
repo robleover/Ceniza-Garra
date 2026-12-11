@@ -41,8 +41,12 @@
 .luchador.jefe { width: clamp(220px, 28vw, 520px); }
 .luchador .arte { flex: 1; width: 100%; }
 .luchador .arte img { filter: drop-shadow(0 0 4px #000); }
-/* Chelito es más ancho que alto (el hacha): se deja sobresalir para igualar la altura de los demás. */
-.luchador .arte img[src$="/chelito.png"] { width: 145%; max-width: none; left: -22.5%; }
+/* Todos los héroes miden lo mismo de alto; los dibujos anchos (hacha, planta, frasco) sobresalen de su puesto. */
+.luchador .arte { container-type: size; }
+.luchador .arte img[src*="img/heroes/"] { width: auto; height: min(100cqh, 200cqw); max-width: none; max-height: none; left: -100%; right: -100%; margin: 0 auto; }
+/* El bastón de Rodrigo y el humo de Georgie suben sobre la cabeza: algo más de alto para que el cuerpo iguale. */
+.luchador .arte img[src$="/rodrigo.png"] { height: min(100cqh, 214cqw); }
+.luchador .arte img[src$="/georgie.png"] { height: min(100cqh, 208cqw); }
 /* Los tres bichos marinos nuevos también son anchos: igual que Chelito, sobresalen un poco de su puesto. */
 .luchador .arte img[src$="/pulpo.png"], .luchador .arte img[src$="/tiburon.png"], .luchador .arte img[src$="/pez-linterna.png"] { width: 135%; max-width: none; left: -17.5%; }
 .luchador .icono { color: var(--papel); }
