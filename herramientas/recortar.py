@@ -87,7 +87,7 @@ if 'heroes' in SECCIONES:
 
 if 'minotauro' in SECCIONES:
     procesar(IMG / 'minotauro', [('fondo-puerta', 'fondo-puertas'), ('fondo-puertass', 'fondo-puertas'),
-                                 ('gobling', 'goblin'), ('arana-madre', 'madre-arana')])
+                                 ('gobling', 'goblin'), ('arana-madre', 'madre-arana'), ('vergugo', 'verdugo')])
 
 # Atlántida: enemigo-<nombre>.jpeg -> <nombre>.png
 if 'atlantida' in SECCIONES:

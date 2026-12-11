@@ -16,6 +16,9 @@
   const SACRIFICIO = 0.2;
   const PROFUNDO = 4; // desde este evento los enemigos usan estrategia
   const REFUERZO = 5; // desde esta ronda llegan más monstruos, cada 3 rondas
+  // Verdugo: daño extra contra encadenados. Tamborilero: daño que suma cada redoble y su tope. Morena: desde cuánto
+  // oxígeno gastado huele a un ahogado y cuánto más le pega.
+  const SINERGIA = Object.freeze({ verdugo: 4, redoble: 1, redobleMax: 3, ahogado: 50, morena: 4 });
 
   // desde: puestos desde los que ataca. alcanza: puestos del grupo que puede golpear.
   // frente: cuanto menor, más adelante se coloca al empezar.
@@ -44,6 +47,15 @@
       ataques: [{ nombre: 'Colmillos', desde: [1, 2, 3], alcanza: [1, 2, 3], dmg: [4, 8], veneno: [2, 2] }] },
     arpia: { nombre: 'Arpía', icono: '🦅', vida: 17, defensa: 0, vel: 9, frente: 3,
       ataques: [{ nombre: 'Garras que arrastran', desde: [1, 2, 3, 4], alcanza: [3, 4], dmg: [3, 6], arrastra: true }] },
+    // La cacería del verdugo: el carcelero arrastra y encadena, el verdugo remata y el tamborilero los enardece.
+    carcelero: { nombre: 'Carcelero del laberinto', icono: '⛓', vida: 24, defensa: 2, vel: 5, frente: 2.2,
+      ataques: [
+        { nombre: 'Gancho', desde: [2, 3, 4], alcanza: [2, 3, 4], dmg: [2, 4], arrastra: true, atrapa: 2 },
+        { nombre: 'Cadenazo', desde: [1, 2], alcanza: [1, 2], dmg: [4, 7] }] },
+    verdugo: { nombre: 'Verdugo del toro', icono: '🪓', vida: 30, defensa: 1, vel: 4, frente: 1.4,
+      ataques: [{ nombre: 'Hacha del verdugo', desde: [1, 2], alcanza: [1, 2], dmg: [7, 11] }] },
+    tamborilero: { nombre: 'Tamborilero de guerra', icono: '🥁', vida: 16, defensa: 0, vel: 7, frente: 4,
+      ataques: [{ nombre: 'Golpe de hueso', desde: [1, 2, 3, 4], alcanza: [1, 2, 3, 4], dmg: [2, 4] }] },
     minotauro: { nombre: 'El Minotauro', especialNombre: 'Furia', icono: '🐂', vida: 190, defensa: 2, vel: 5, jefe: true, frente: 1,
       ataques: [
         { nombre: 'Hachazo', desde: [1], alcanza: [1, 2], dmg: [12, 18] },
@@ -74,6 +86,13 @@
       ataques: [{ nombre: 'Señuelo luminoso', desde: [1, 2, 3, 4], alcanza: [1, 2, 3, 4], dmg: [2, 3], deslumbra: true }] },
     tiburon: { nombre: 'Tiburón mecánico', icono: '🦈', mazmorra: 'atlantida', vida: 22, defensa: 1, vel: 8, frente: 2,
       ataques: [{ nombre: 'Mordisco de sierra', desde: [1, 2, 3], alcanza: [1, 2], dmg: [7, 11] }] },
+    // El último aliento: el buzo roba el aire, la morena muerde a quien se ahoga y la sacerdotisa los sostiene.
+    buzo: { nombre: 'Buzo ahogado', icono: '🤿', mazmorra: 'atlantida', muerto: true, vida: 32, defensa: 2, vel: 3, frente: 1.3,
+      ataques: [{ nombre: 'Cuchillo corta-tubos', desde: [1, 2, 3], alcanza: [1, 2, 3], dmg: [6, 9], aire: 20 }] },
+    morena: { nombre: 'Morena abisal', icono: '🐍', mazmorra: 'atlantida', vida: 23, defensa: 1, vel: 8, frente: 2,
+      ataques: [{ nombre: 'Doble mandíbula', desde: [1, 2, 3], alcanza: [1, 2, 3], dmg: [6, 10] }] },
+    sacerdotisa: { nombre: 'Sacerdotisa de la tinta', icono: '🦑', mazmorra: 'atlantida', vida: 20, defensa: 0, vel: 6, cura: 7, rezo: 'derrama su tinta sagrada', frente: 4,
+      ataques: [{ nombre: 'Nube de tinta', desde: [1, 2, 3, 4], alcanza: [1, 2, 3, 4], dmg: [3, 5], entinta: 2 }] },
     'rey-triton': { nombre: 'El Rey Tritón', especialNombre: 'Maremoto', icono: '👑', mazmorra: 'atlantida', vida: 190, defensa: 2, vel: 5, jefe: true, frente: 1,
       ataques: [
         { nombre: 'Tridente real', desde: [1], alcanza: [1, 2], dmg: [12, 17] },
@@ -92,9 +111,11 @@
     { desde: 3, nombre: 'Procesión del sepulturero', tipos: ['sepulturero', 'esqueleto', 'esqueleto', 'golem'] },
     { desde: 3, nombre: 'Nido de la madre', tipos: ['madre-arana', 'arana', 'arana', 'arana'] },
     { desde: 4, nombre: 'Guardia del santuario', tipos: ['golem', 'sectario', 'sepulturero', 'esqueleto'] },
+    { desde: 2, nombre: 'La cacería del verdugo', tipos: ['carcelero', 'verdugo', 'tamborilero', 'esqueleto'] },
+    { desde: 1, nombre: 'Redoble de saqueo', tipos: ['tamborilero', 'goblin', 'goblin', 'carcelero'] },
   ];
   // Lo que puede traer el sectario al sacrificarse.
-  const LLAMADOS = [['jefe-goblin', 'goblin', 'goblin'], ['sepulturero', 'esqueleto', 'esqueleto'], ['madre-arana', 'arana', 'arana']];
+  const LLAMADOS = [['jefe-goblin', 'goblin', 'goblin'], ['sepulturero', 'esqueleto', 'esqueleto'], ['madre-arana', 'arana', 'arana'], ['verdugo', 'carcelero', 'tamborilero']];
 
   const PUERTAS = [
     { arte: 'puerta-piedra', nombre: 'Arco de piedra' },
@@ -130,7 +151,7 @@
     minotauro: {
       id: 'minotauro', nombre: 'El laberinto del Minotauro', carpeta: 'minotauro', recurso: 'cordura',
       jefe: 'minotauro', jefeNombre: 'El Minotauro', iconoJefe: '🐂', fondoJefe: 'fondo-minotauro', fondos: ['fondo-combate', 'fondo-puertas', 'fondo-combate2', 'fondo-combate3', 'fondo-combate4', 'fondo-combate5'],
-      tipos: ['esqueleto', 'arana', 'sectario', 'golem', 'goblin', 'arpia'], cuadrillas: CUADRILLAS, chaman: true,
+      tipos: ['esqueleto', 'arana', 'sectario', 'golem', 'goblin', 'arpia', 'carcelero', 'verdugo'], cuadrillas: CUADRILLAS, chaman: true,
       refuerzos: ['esqueleto', 'arana', 'sectario'], refuerzoRespaldo: 'arana',
       puertas: PUERTAS, susurros: SUSURROS, iconoPuerta: '🚪', bendiciones: BENDICIONES, maldiciones: MALDICIONES, tesoros: TESOROS,
       fuente: 'Agua limpia: recuperan la mitad de su vida y los caídos vuelven a levantarse.',
@@ -142,7 +163,7 @@
     atlantida: {
       id: 'atlantida', nombre: 'La ciudad sumergida de Atlántida', carpeta: 'atlantida', recurso: 'oxigeno',
       jefe: 'rey-triton', jefeNombre: 'El Rey Tritón', iconoJefe: '🔱', fondoJefe: 'fondo-jefe', fondos: ['fondo-combate', 'fondo-puertas'],
-      tipos: ['triton', 'naga', 'medusa', 'cangrejo', 'sirena', 'anguila', 'rastreador', 'pulpo', 'pez-linterna', 'tiburon'],
+      tipos: ['triton', 'naga', 'medusa', 'cangrejo', 'sirena', 'anguila', 'rastreador', 'pulpo', 'pez-linterna', 'tiburon', 'buzo', 'morena', 'sacerdotisa'],
       cuadrillas: [
         { desde: 0, nombre: 'Marea de tridentes', tipos: ['triton', 'triton', 'naga', 'medusa'] },
         { desde: 0, nombre: 'Veneno paciente', tipos: ['medusa', 'naga', 'medusa', 'naga'] },
@@ -151,6 +172,8 @@
         { desde: 2, nombre: 'Rastro de sangre', tipos: ['tiburon', 'rastreador', 'anguila', 'tiburon'] },
         { desde: 3, nombre: 'Cacería del abismo', tipos: ['pulpo', 'pez-linterna', 'tiburon', 'rastreador'] },
         { desde: 4, nombre: 'Abrazo venenoso', tipos: ['pulpo', 'naga', 'medusa', 'tiburon'] },
+        { desde: 2, nombre: 'El último aliento', tipos: ['buzo', 'morena', 'sacerdotisa', 'sirena'] },
+        { desde: 1, nombre: 'Aguas turbias', tipos: ['morena', 'sirena', 'sacerdotisa', 'buzo'] },
       ],
       chaman: false, refuerzos: ['triton', 'medusa', 'anguila'], refuerzoRespaldo: 'medusa',
       puertas: [
@@ -737,6 +760,12 @@
         return;
       }
     }
+    // El tamborilero redobla turno por medio mientras tenga a quién enardecer.
+    if (en.tipo === 'tamborilero' && en.turnos % 2 === 1 && (en.ritmo || 0) < SINERGIA.redobleMax && vivos(e.enemigos).length > 1) {
+      en.ritmo = (en.ritmo || 0) + SINERGIA.redoble;
+      anotar(e, `${en.nombre} redobla: sus aliados pegan +${en.ritmo} mientras siga en pie.`);
+      return;
+    }
     if (habilidadDeEquipo(e, en)) return;
     if (en.tipo === 'rey-triton' && en.turnos % 4 === 0) {
       anotar(e, 'El Rey Tritón alza su tridente: la marea sube y a todos les falta el aire.');
@@ -792,6 +821,8 @@
     const provocador = blancos.find((h) => h.provoca > 0);
     if (provocador) return provocador;
     if (en.tipo === 'rastreador') return masHerido(blancos);
+    if (en.tipo === 'verdugo') { const encadenado = blancos.find((h) => h.atrapado > 0); if (encadenado) return encadenado; }
+    if (en.tipo === 'morena') { const ahogado = blancos.find((h) => h.cordura >= SINERGIA.ahogado); if (ahogado) return ahogado; }
     // Cada cazador busca la presa que le preparan sus compañeros.
     if (en.tipo === 'naga') { const envenenado = blancos.find((h) => h.males.length); if (envenenado) return envenenado; }
     if (en.tipo === 'tiburon') {
@@ -824,6 +855,11 @@
   // Daño extra según los compañeros en pie.
   function bonoDeEquipo(e, en) {
     const otros = vivos(e.enemigos).filter((x) => x !== en);
+    // El redoble se suma a cualquier otro bono; si hay dos tambores cuenta el más fuerte.
+    const redoble = Math.max(0, ...otros.map((x) => x.ritmo || 0));
+    return redoble + bonoDeManada(otros, en);
+  }
+  function bonoDeManada(otros, en) {
     if (en.tipo === 'jefe-goblin') return 2 * otros.filter((x) => x.goblin).length;
     if (en.goblin) return otros.some((x) => x.goblin || x.tipo === 'jefe-goblin') ? 2 : 0;
     if (en.tipo === 'arpia') return 2 * otros.filter((x) => x.tipo === 'arpia').length;
@@ -914,7 +950,9 @@
     const presa = marino && objetivo.atrapado > 0 ? 2 : 0;
     const luz = marino && objetivo.deslumbrado && hayLinterna(e) ? 3 : 0;
     const frenesi = en.tipo === 'tiburon' && objetivo.vida < objetivo.max / 2 ? 4 : 0;
-    const golpe = Math.round((entre(e.azar, ataque.dmg) + en.fuerza + corriente + remate + presa + luz + frenesi) * DIFICULTAD * (en.danoMult || 1));
+    const ejecucion = en.tipo === 'verdugo' && objetivo.atrapado > 0 ? SINERGIA.verdugo : 0;
+    const asfixia = en.tipo === 'morena' && objetivo.cordura >= SINERGIA.ahogado ? SINERGIA.morena : 0;
+    const golpe = Math.round((entre(e.azar, ataque.dmg) + en.fuerza + corriente + remate + presa + luz + frenesi + ejecucion + asfixia) * DIFICULTAD * (en.danoMult || 1));
     const dano = Math.max(1, golpe - Math.floor(Math.max(0, valor(objetivo, 'defensa')) / 3));
     objetivo.vida = Math.max(0, objetivo.vida - dano);
     e.marcas.herido = true;
@@ -926,6 +964,13 @@
     if (presa) anotar(e, `Presa fácil: ${objetivo.nombre} no puede esquivar. +${presa}.`);
     if (luz) anotar(e, `El señuelo delata a ${objetivo.nombre}: +${luz}.`);
     if (frenesi) anotar(e, `${en.nombre} entra en frenesí al oler la sangre: +${frenesi}.`);
+    if (ejecucion) anotar(e, `${en.nombre} ejecuta al encadenado: +${ejecucion}.`);
+    if (asfixia) anotar(e, `${en.nombre} muerde a quien se ahoga: +${asfixia}.`);
+    if (ataque.entinta && objetivo.vida > 0) {
+      objetivo.mejoras = objetivo.mejoras.filter((m) => !m.tinta); // se renueva, no se acumula
+      objetivo.mejoras.push({ cambio: { daño: -2 }, dura: ataque.entinta, nueva: false, tinta: true });
+      anotar(e, `${objetivo.nombre} queda cubierto de tinta: −2 de daño durante ${ataque.entinta} turnos.`);
+    }
     if (ataque.reta && objetivo.vida > 0) {
       Object.assign(objetivo, { retado: ataque.reta, retador: en.id });
       anotar(e, `${en.nombre} provoca a ${objetivo.nombre}: durante ${ataque.reta} turnos solo podrá atacarlo a él.`);

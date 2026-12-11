@@ -30,6 +30,9 @@ const COLECCION = (() => {
     ['chaman-goblin', 'Collar de amuletos', 'Chamán goblin', 'legendario', 'minotauro'],
     ['madre-arana', 'Saco de la progenitora', 'Madre araña', 'mitico', 'minotauro'],
     ['sepulturero', 'Pala del último turno', 'Sepulturero', 'mitico', 'minotauro'],
+    ['carcelero', 'El llavero de las celdas', 'Carcelero del laberinto', 'epico', 'minotauro'],
+    ['verdugo', 'El filo del verdugo', 'Verdugo del toro', 'legendario', 'minotauro'],
+    ['tamborilero', 'El último redoble', 'Tamborilero de guerra', 'raro', 'minotauro'],
     ['minotauro', 'Cuerno del Minotauro', 'El Minotauro', 'legendario', 'minotauro'],
     ['triton', 'Tridente quebrado', 'Tritón corrupto', 'comun', 'atlantida'],
     ['sirena', 'Peine de la ahogada', 'Sirena ahogada', 'poco-comun', 'atlantida'],
@@ -41,6 +44,9 @@ const COLECCION = (() => {
     ['cangrejo', 'Pinza de coral', 'Cangrejo de coral', 'raro', 'atlantida'],
     ['rastreador', 'Ojo del rastreador', 'Rastreador abisal', 'raro', 'atlantida'],
     ['pez-linterna', 'Señuelo apagado', 'Pez linterna abisal', 'raro', 'atlantida'],
+    ['buzo', 'La escafandra vacía', 'Buzo ahogado', 'raro', 'atlantida'],
+    ['morena', 'El collar de la morena', 'Morena abisal', 'raro', 'atlantida'],
+    ['sacerdotisa', 'La corona de la tinta', 'Sacerdotisa de la tinta', 'raro', 'atlantida'],
     ['rey-triton', 'Corona hundida', 'El Rey Tritón', 'legendario', 'atlantida'],
   ].map(([enemigo, nombre, rival, rareza, mazmorra]) => ({ id: `trofeo-${enemigo}`, enemigo, nombre, rival, rareza, mazmorra }));
 
@@ -79,7 +85,7 @@ const COLECCION = (() => {
   // [id, nombre, rareza, cómo se logra (null = secreta), ¿ya se puede conseguir?]
   const HAZANAS = [
     ['fundador', 'Testigo de la primera ceniza', 'mitico', 'Jugar con tu cuenta hasta el 1 de enero de 2027.', true],
-    ['bestiario', 'El erudito del horror', 'legendario', 'Vence al menos 25 veces a cada uno de los 22 enemigos.', true],
+    ['bestiario', 'El erudito del horror', 'legendario', 'Vence al menos 25 veces a cada uno de los 28 enemigos.', true],
     ['comunidad', 'La gran cacería', 'legendario', 'Entre todos los jugadores, vencer 100.000 enemigos. La recibe quien haya aportado.', true],
     ['solitario', 'El último en pie', 'epico', 'Vence a un jefe llevando un solo héroe.', false],
     ['un-punto', 'Por un pelo', 'raro', 'Gana una mazmorra con un héroe que termine con 1 de vida.', false],

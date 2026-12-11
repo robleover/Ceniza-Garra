@@ -67,3 +67,51 @@ test('los grupos salen de una táctica y los recién llegados se ponen delante d
   M.turnoRival(e);
   assert.deepStrictEqual(e.enemigos.map((x) => x.tipo), ['esqueleto', 'sepulturero']);
 });
+
+test('el carcelero encadena y arrastra, y el verdugo remata al encadenado', () => {
+  const e = combate([enemigo('carcelero', 'c'), enemigo('verdugo', 'v')], 0.2);
+  e.enemigos.reverse(); // el verdugo delante: el carcelero lanza el gancho desde el puesto 2
+  M.turnoRival(e);
+  const presa = e.heroes.find((h) => h.atrapado > 0);
+  assert.ok(presa, 'alguien quedó encadenado');
+  assert.strictEqual(M.puesto(e, presa), 1);
+  Object.assign(e, { pendiente: 'v', turno: null, cola: ['v', e.heroes[1].id] });
+  M.turnoRival(e);
+  assert.ok(e.registro.some((t) => t.includes('ejecuta al encadenado')));
+});
+
+test('el redoble sube el daño de los aliados y tiene tope', () => {
+  const e = combate([enemigo('tamborilero', 't'), enemigo('golem', 'g')], 0.9);
+  for (let i = 0; i < 12; i++) {
+    Object.assign(e, { pendiente: 't', turno: null, cola: ['t', e.heroes[0].id] });
+    M.turnoRival(e);
+    e.heroes.forEach((h) => { h.vida = h.max; h.cordura = 0; });
+  }
+  assert.strictEqual(e.enemigos.find((x) => x.id === 't').ritmo, 3);
+});
+
+test('la morena muerde más a quien se ahoga y la tinta baja el daño sin acumularse', () => {
+  const e = combate([enemigo('morena', 'm')], 0.5);
+  const ahogado = e.heroes[2];
+  ahogado.cordura = 60;
+  M.turnoRival(e);
+  assert.ok(e.registro.some((t) => t.includes('muerde a quien se ahoga')));
+  const s = combate([enemigo('sacerdotisa', 's')], 0.9);
+  for (let i = 0; i < 2; i++) {
+    Object.assign(s, { pendiente: 's', turno: null, cola: ['s', s.heroes[0].id] });
+    M.turnoRival(s);
+  }
+  assert.ok(s.heroes.every((h) => h.mejoras.filter((m) => m.tinta).length <= 1));
+  assert.ok(s.heroes.some((h) => h.mejoras.some((m) => m.tinta)));
+});
+
+test('los seis enemigos nuevos tienen dibujo y aparecen en alguna táctica', () => {
+  const fs = require('fs');
+  const path = require('path');
+  for (const [mz, tipos] of [['minotauro', ['carcelero', 'verdugo', 'tamborilero']], ['atlantida', ['buzo', 'morena', 'sacerdotisa']]]) {
+    for (const t of tipos) {
+      assert.ok(fs.existsSync(path.join(__dirname, `../juego/img/${mz}/${t}.png`)), t);
+      assert.ok(M.MAZMORRAS[mz].cuadrillas.some((c) => c.tipos.includes(t)), t);
+    }
+  }
+});

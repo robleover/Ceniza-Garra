@@ -15,7 +15,7 @@ const ESTADOS = {
   potenciado: { icono: '⏫', nombre: 'Potenciado', numero: 'turnos que quedan', texto: 'Bono temporal de daño o defensa (Furia roja sube el daño pero baja la defensa).' },
   debilitado: { icono: '⏬', nombre: 'Debilitado', texto: 'Perdió daño o defensa.' },
   lobo: { icono: '🐺', nombre: 'Forma de lobo', numero: 'turnos que quedan', texto: 'Enojano transformado, con otras habilidades.' },
-  atrapado: { icono: '🐙', nombre: 'Atrapado', numero: 'turnos que quedan', atlantida: true, soloMazmorra: true, texto: 'No puede moverse y pierde 2 de defensa. Los enemigos le hacen +2 de daño.' },
+  atrapado: { icono: '⛓', nombre: 'Atrapado', numero: 'turnos que quedan', soloMazmorra: true, texto: 'No puede moverse y pierde 2 de defensa. En Atlántida le pegan +2; el Verdugo, +4.' },
   deslumbrado: { icono: '🏮', nombre: 'Deslumbrado', atlantida: true, soloMazmorra: true, texto: 'Los enemigos lo prefieren y le hacen +3 de daño mientras viva el pez linterna.' },
   respirando: { icono: '🫧', nombre: 'Sin aire', numero: 'turnos que quedan', atlantida: true, soloMazmorra: true, texto: 'Sube a tomar aire y pierde esos turnos.' },
   enloquecido: { icono: '🌀', nombre: 'Enloquecido', texto: 'Actúa solo y ataca a cualquiera.' },

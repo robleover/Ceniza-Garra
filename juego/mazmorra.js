@@ -119,11 +119,12 @@ const ESTILOS = {
 };
 // Un toque propio en el golpe de cada enemigo: agua, veneno, sangre o telaraña.
 const EXTRA_RIVAL = { arana: 'telarana', 'madre-arana': 'telarana', naga: 'veneno', medusa: 'veneno', sirena: 'agua', pulpo: 'agua', cangrejo: 'agua',
-  triton: 'agua', 'rey-triton': 'agua', tiburon: 'sangre', rastreador: 'sangre', goblin: 'sangre', 'jefe-goblin': 'sangre', minotauro: 'sangre' };
+  triton: 'agua', 'rey-triton': 'agua', buzo: 'agua', sacerdotisa: 'agua', morena: 'sangre', verdugo: 'sangre', tiburon: 'sangre', rastreador: 'sangre', goblin: 'sangre', 'jefe-goblin': 'sangre', minotauro: 'sangre' };
 const SONIDO_RIVAL = { esqueleto: 'tajo', arana: 'mordida', sectario: 'fuego', golem: 'golpeFuerte', minotauro: 'mugido',
   goblin: 'tajo', 'jefe-goblin': 'golpeFuerte', 'chaman-goblin': 'magia', sepulturero: 'golpe', 'madre-arana': 'mordida', arpia: 'tajo',
   triton: 'tajo', naga: 'mordida', medusa: 'maldicion', cangrejo: 'golpeFuerte', sirena: 'magia', anguila: 'laser', rastreador: 'mordida', 'rey-triton': 'golpeFuerte',
-  pulpo: 'golpe', 'pez-linterna': 'magia', tiburon: 'mordida' };
+  pulpo: 'golpe', 'pez-linterna': 'magia', tiburon: 'mordida',
+  carcelero: 'metal', verdugo: 'golpeFuerte', tamborilero: 'golpe', buzo: 'tajo', morena: 'mordida', sacerdotisa: 'maldicion' };
 let preparando = null;
 
 const nodoDe = (id) => document.querySelector(`#escena-mazmorra [data-id="${id}"]`);

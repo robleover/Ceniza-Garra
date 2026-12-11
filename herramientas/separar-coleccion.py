@@ -33,6 +33,8 @@ LAMINAS = [
         haz-milagro haz-sin-supremo'''),
     ('coleccionable 7.jpeg', [4, 4], '''haz-terco haz-luna haz-trece haz-bestiario haz-comunidad
         haz-duelista haz-remontada haz-fundador'''),
+    ('coleccion/coleccionables 8.jpeg', [3, 3], '''trofeo-carcelero trofeo-verdugo trofeo-tamborilero
+        trofeo-buzo trofeo-morena trofeo-sacerdotisa'''),
 ]
 
 # Piezas con blanco encerrado que en realidad es fondo (aros, cordones, rejas).
@@ -42,7 +44,11 @@ HUECOS = {
     'trofeo-minotauro', 'rel-anfora-sellada', 'rel-brujula-loca', 'rel-reloj-arena',
     'rel-lampara-promesa', 'rel-cetro-atlante', 'rel-vellocino', 'rel-ala-icaro',
     'rel-racion-vieja', 'haz-sin-bajas', 'haz-trampa', 'haz-luna', 'haz-remontada',
-    'haz-un-punto', 'haz-milagro', 'haz-fundador'}
+    'haz-un-punto', 'haz-milagro', 'haz-fundador',
+    'trofeo-carcelero', 'trofeo-tamborilero', 'trofeo-morena', 'trofeo-sacerdotisa', 'trofeo-verdugo', 'trofeo-buzo'}
+
+# Piezas cuyos huecos de fondo son diminutos.
+HUECOS_CHICOS = {'trofeo-verdugo', 'trofeo-buzo'}
 
 # Piezas con resplandor: el halo se vuelve translúcido en vez de recortarse en blanco.
 HALOS = {'rel-hilo-ariadna', 'trofeo-sepulturero', 'trofeo-pez-linterna', 'rel-dado-dioses',
@@ -145,7 +151,7 @@ def separar(archivo, filas, ids):
             puro = (trozo.min(axis=2) >= 246) & ~fondo
             zonas, m = manchas(puro)
             tam = np.bincount(zonas.ravel(), minlength=m + 1)
-            grandes_huecos = np.isin(zonas, [k for k in range(1, m + 1) if tam[k] > 700])
+            grandes_huecos = np.isin(zonas, [k for k in range(1, m + 1) if tam[k] > (150 if nombre in HUECOS_CHICOS else 700)])
             fondo |= propagar(grandes_huecos, claro)
         opacidad = np.where(fondo | ajena, 0.0, 1.0)
         if nombre in HALOS:
