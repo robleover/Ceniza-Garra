@@ -4,6 +4,7 @@ Uso: python herramientas/separar-coleccion.py
 Las láminas traen las piezas en el orden de los prompts, de izquierda a derecha
 y de arriba abajo. Salida: juego/img/coleccion/<id>.webp
 """
+import sys
 from collections import deque
 from pathlib import Path
 
@@ -37,6 +38,25 @@ LAMINAS = [
         trofeo-buzo trofeo-morena trofeo-sacerdotisa'''),
 ]
 
+# Láminas del Jardín: traen título y rótulos de texto, así que cada pieza se recorta con un recuadro
+# (x0, y0, x1, y1) medido sobre la lámina reducida a 700 px de ancho. Uso: python herramientas/separar-coleccion.py jardin
+LAMINAS_JARDIN = [
+    ('coleccion/Gemini_Generated_Image_oy54choy54choy54.jpeg', [
+        ('trofeo-estatua-hoplita', (30, 100, 340, 325)), ('trofeo-basilisco', (355, 100, 675, 325)),
+        ('trofeo-vibora-coral', (30, 365, 340, 598)), ('trofeo-jardinera', (355, 365, 675, 598)),
+        ('trofeo-escultor', (30, 645, 340, 878)), ('trofeo-raiz-espinosa', (355, 645, 675, 878))]),
+    ('coleccion/Gemini_Generated_Image_oy54choy54choy54 (1).jpeg', [
+        ('trofeo-gargola', (25, 95, 345, 257)), ('trofeo-cerbero', (352, 95, 675, 257)),
+        ('trofeo-centauro', (25, 300, 345, 462)), ('trofeo-driade', (352, 300, 675, 462)),
+        ('trofeo-satiro', (25, 510, 345, 668)), ('trofeo-planidera', (352, 510, 675, 668)),
+        ('trofeo-hidra', (25, 715, 345, 872)), ('trofeo-gorgona', (352, 715, 675, 872))]),
+    ('coleccion/Gemini_Generated_Image_oy54choy54choy54 (2).jpeg', [
+        ('rel-maceta-piedra', (25, 110, 345, 315)), ('rel-sandalia-piedra', (355, 110, 675, 315)),
+        ('rel-laurel-marmol', (25, 385, 345, 572)), ('rel-reloj-sol', (355, 385, 675, 572)),
+        ('rel-lira-sin-cuerdas', (25, 640, 235, 860)), ('rel-hoz-heroe', (247, 640, 453, 860)),
+        ('rel-manzana-hesperides', (467, 640, 675, 860))]),
+]
+
 # Piezas con blanco encerrado que en realidad es fondo (aros, cordones, rejas).
 HUECOS = {
     'trofeo-chaman-goblin', 'trofeo-sirena', 'trofeo-triton', 'trofeo-tiburon',
@@ -45,13 +65,15 @@ HUECOS = {
     'rel-lampara-promesa', 'rel-cetro-atlante', 'rel-vellocino', 'rel-ala-icaro',
     'rel-racion-vieja', 'haz-sin-bajas', 'haz-trampa', 'haz-luna', 'haz-remontada',
     'haz-un-punto', 'haz-milagro', 'haz-fundador',
-    'trofeo-carcelero', 'trofeo-tamborilero', 'trofeo-morena', 'trofeo-sacerdotisa', 'trofeo-verdugo', 'trofeo-buzo'}
+    'trofeo-carcelero', 'trofeo-tamborilero', 'trofeo-morena', 'trofeo-sacerdotisa', 'trofeo-verdugo', 'trofeo-buzo',
+    'trofeo-gargola', 'trofeo-cerbero', 'trofeo-satiro', 'trofeo-gorgona', 'trofeo-jardinera', 'trofeo-raiz-espinosa',
+    'rel-sandalia-piedra', 'rel-lira-sin-cuerdas', 'rel-laurel-marmol', 'trofeo-hidra'}
 
 # Piezas cuyos huecos de fondo son diminutos.
 HUECOS_CHICOS = {'trofeo-verdugo', 'trofeo-buzo'}
 
 # Piezas con resplandor: el halo se vuelve translúcido en vez de recortarse en blanco.
-HALOS = {'rel-hilo-ariadna', 'trofeo-sepulturero', 'trofeo-pez-linterna', 'rel-dado-dioses',
+HALOS = {'trofeo-jardinera', 'trofeo-satiro', 'trofeo-gargola', 'rel-hilo-ariadna', 'trofeo-sepulturero', 'trofeo-pez-linterna', 'rel-dado-dioses',
          'rel-vellocino', 'trofeo-anguila'}
 
 ESCALA = 4          # las manchas se buscan en una copia reducida
@@ -170,8 +192,25 @@ def separar(archivo, filas, ids):
         img.save(SALIDA / f'{nombre}.webp', quality=90, method=6)
 
 
+def separar_jardin():
+    """Recorta cada pieza de las láminas del Jardín con su recuadro y la pasa por el mismo recorte de fondo."""
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        for archivo, piezas in LAMINAS_JARDIN:
+            lamina = Image.open(IMG / archivo).convert('RGB')
+            k = lamina.width / 700
+            for nombre, (x0, y0, x1, y1) in piezas:
+                recorte = tmp + f'/{nombre}.png'
+                lamina.crop((round(x0 * k), round(y0 * k), round(x1 * k), round(y1 * k))).save(recorte)
+                separar(recorte, [1], [nombre])  # una ruta absoluta reemplaza a IMG
+            print(archivo, len(piezas))
+
+
 def main():
     SALIDA.mkdir(exist_ok=True)
+    if 'jardin' in sys.argv[1:]:
+        separar_jardin()
+        return
     for archivo, filas, texto in LAMINAS:
         ids = texto.split()
         assert len(ids) == sum(filas), archivo

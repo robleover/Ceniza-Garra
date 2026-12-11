@@ -48,6 +48,20 @@ const COLECCION = (() => {
     ['morena', 'El collar de la morena', 'Morena abisal', 'raro', 'atlantida'],
     ['sacerdotisa', 'La corona de la tinta', 'Sacerdotisa de la tinta', 'raro', 'atlantida'],
     ['rey-triton', 'Corona hundida', 'El Rey Tritón', 'legendario', 'atlantida'],
+    ['estatua-hoplita', 'Escudo de la guardia olvidada', 'Hoplita petrificado', 'comun', 'jardin'],
+    ['basilisco', 'El ojo que ya no mira', 'Basilisco', 'comun', 'jardin'],
+    ['vibora-coral', 'Colmillo de mármol', 'Víbora de mármol', 'comun', 'jardin'],
+    ['jardinera', 'Regadera sin agua', 'Jardinera ciega', 'poco-comun', 'jardin'],
+    ['escultor', 'El cincel inacabado', 'Escultor loco', 'poco-comun', 'jardin'],
+    ['raiz-espinosa', 'Zarcillo seco', 'Raíz estranguladora', 'poco-comun', 'jardin'],
+    ['gargola', 'Engranaje de la gárgola', 'Gárgola mecánica', 'poco-comun', 'jardin'],
+    ['cerbero', 'Collar de tres cabezas', 'Cerbero de mármol', 'raro', 'jardin'],
+    ['centauro', 'La flecha detenida', 'Centauro arquero', 'raro', 'jardin'],
+    ['driade', 'Semilla de la dríade', 'Dríade marchita', 'raro', 'jardin'],
+    ['satiro', 'La flauta que aún suena', 'Sátiro flautista', 'raro', 'jardin'],
+    ['planidera', 'Lágrima de mármol', 'Plañidera de mármol', 'raro', 'jardin'],
+    ['hidra', 'La quinta cabeza', 'Hidra del seto', 'epico', 'jardin'],
+    ['gorgona', 'Corona de serpientes', 'La Gorgona', 'legendario', 'jardin'],
   ].map(([enemigo, nombre, rival, rareza, mazmorra]) => ({ id: `trofeo-${enemigo}`, enemigo, nombre, rival, rareza, mazmorra }));
 
   // [id, nombre, rareza, mazmorra (null = cualquiera)]
@@ -78,6 +92,13 @@ const COLECCION = (() => {
     ['caja-pandora', 'La caja que no se abre', 'legendario', null],
     ['vellocino', 'Vellocino de ceniza', 'legendario', 'minotauro'],
     ['cetro-atlante', 'Cetro del primer atlante', 'legendario', 'atlantida'],
+    ['maceta-piedra', 'Maceta de piedra', 'comun', 'jardin'],
+    ['sandalia-piedra', 'Sandalia petrificada', 'comun', 'jardin'],
+    ['laurel-marmol', 'Laurel de mármol', 'poco-comun', 'jardin'],
+    ['reloj-sol', 'Reloj de sol roto', 'raro', 'jardin'],
+    ['lira-sin-cuerdas', 'Lira sin cuerdas', 'raro', 'jardin'],
+    ['hoz-heroe', 'La hoz del héroe', 'epico', 'jardin'],
+    ['manzana-hesperides', 'Manzana de las Hespérides', 'legendario', 'jardin'],
     ['garra-ceniza', 'La Garra y la Ceniza', 'mitico', null],
     ['huevo-dragon', 'Huevo del dragón de la portada', 'mitico', null],
   ].map(([id, nombre, rareza, mazmorra]) => ({ id: `rel-${id}`, nombre, rareza, mazmorra }));
@@ -85,7 +106,7 @@ const COLECCION = (() => {
   // [id, nombre, rareza, cómo se logra (null = secreta), ¿ya se puede conseguir?]
   const HAZANAS = [
     ['fundador', 'Testigo de la primera ceniza', 'mitico', 'Jugar con tu cuenta hasta el 1 de enero de 2027.', true],
-    ['bestiario', 'El erudito del horror', 'legendario', 'Vence al menos 25 veces a cada uno de los 28 enemigos.', true],
+    ['bestiario', 'El erudito del horror', 'legendario', 'Vence al menos 25 veces a cada uno de los 42 enemigos.', true],
     ['comunidad', 'La gran cacería', 'legendario', 'Entre todos los jugadores, vencer 100.000 enemigos. La recibe quien haya aportado.', true],
     ['solitario', 'El último en pie', 'epico', 'Vence a un jefe llevando un solo héroe.', false],
     ['un-punto', 'Por un pelo', 'raro', 'Gana una mazmorra con un héroe que termine con 1 de vida.', false],

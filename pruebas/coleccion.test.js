@@ -29,8 +29,8 @@ async function preparar({ azar = Math.random, fecha = '2026-12-10T12:00:00Z' } =
 }
 
 test('el catálogo tiene 73 piezas distintas y todas con imagen', () => {
-  assert.strictEqual(todas.length, 73);
-  assert.strictEqual(new Set(todas.map((p) => p.id)).size, 73);
+  assert.strictEqual(todas.length, 94);
+  assert.strictEqual(new Set(todas.map((p) => p.id)).size, 94);
   for (const p of todas) {
     assert.ok(COLECCION.RAREZAS[p.rareza], p.id);
     assert.ok(fs.existsSync(path.join(__dirname, '..', 'juego', 'img', 'coleccion', `${p.id}.webp`)), p.id);
