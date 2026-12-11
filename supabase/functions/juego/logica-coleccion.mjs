@@ -42,6 +42,12 @@ export function crearColeccion({ COLECCION, almacen, azar = Math.random, ahora =
   async function ver(usuario) {
     const mia = await almacen.coleccionDe(usuario);
     const comunidad = await almacen.bajasTotales();
+    // Trofeos que la cuenta ya cumple pero no tiene (por ejemplo, si bajó el requisito).
+    const pendientes = TROFEOS.filter((t) => !mia.piezas[t.id] && mia.bajas[t.enemigo] >= REGLAS.metaTrofeo);
+    for (const { id } of pendientes) {
+      await dar(usuario, [id]);
+      mia.piezas[id] = new Date(ahora()).toISOString();
+    }
     if (comunidad >= REGLAS.metaComunidad && Object.keys(mia.bajas).length && !mia.piezas['haz-comunidad']) {
       await dar(usuario, ['haz-comunidad']);
       mia.piezas['haz-comunidad'] = new Date(ahora()).toISOString();

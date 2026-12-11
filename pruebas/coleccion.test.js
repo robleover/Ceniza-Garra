@@ -37,11 +37,20 @@ test('el catálogo tiene 73 piezas distintas y todas con imagen', () => {
   }
 });
 
-test('el trofeo llega justo a las 1.000 bajas y una sola vez', async () => {
+test('el trofeo llega justo a las 100 bajas y una sola vez', async () => {
   const { coleccion } = await preparar();
-  await coleccion.bajas('ana', Array(999).fill('goblin'));
+  await coleccion.bajas('ana', Array(99).fill('goblin'));
   assert.deepStrictEqual(await coleccion.bajas('ana', ['goblin']), ['trofeo-goblin']);
   assert.deepStrictEqual(await coleccion.bajas('ana', ['goblin']), []);
+});
+
+test('al abrir el salón se entregan los trofeos que la cuenta ya cumplía', async () => {
+  const { coleccion, almacen } = await preparar();
+  almacen.bajas.set('ana', { goblin: 100, arpia: 99 });
+  const vista = await coleccion.ver('ana');
+  assert.ok(vista.piezas['trofeo-goblin']);
+  assert.ok(!vista.piezas['trofeo-arpia']);
+  assert.ok(almacen.piezas.get('ana')['trofeo-goblin']);
 });
 
 test('las reliquias no se repiten y respetan la mazmorra', async () => {

@@ -4,7 +4,7 @@ const module = { exports: {} };
 // Las condiciones de las piezas secretas no se escriben aquí.
 const COLECCION = (() => {
   const REGLAS = {
-    metaTrofeo: 1000,                 // veces que hay que vencer a un enemigo
+    metaTrofeo: 100,                  // veces que hay que vencer a un enemigo
     probReliquia: 0.08,               // al superar un evento
     metaBestiario: 25,                // veces a cada enemigo
     metaComunidad: 100000,            // entre todas las cuentas
