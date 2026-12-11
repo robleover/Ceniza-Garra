@@ -16,6 +16,7 @@ const ESTADOS = {
   debilitado: { icono: '⏬', nombre: 'Debilitado', texto: 'Perdió daño o defensa.' },
   lobo: { icono: '🐺', nombre: 'Forma de lobo', numero: 'turnos que quedan', texto: 'Enojano transformado, con otras habilidades.' },
   atrapado: { icono: '⛓', nombre: 'Atrapado', numero: 'turnos que quedan', soloMazmorra: true, texto: 'No puede moverse y pierde 2 de defensa. En Atlántida le pegan +2; el Verdugo, +4.' },
+  presa: { icono: '🪓', nombre: 'Presa del verdugo', soloMazmorra: true, texto: 'El carcelero lo dejó listo: el Verdugo va primero por él y le pega +4.' },
   deslumbrado: { icono: '🏮', nombre: 'Deslumbrado', atlantida: true, soloMazmorra: true, texto: 'Los enemigos lo prefieren y le hacen +3 de daño mientras viva el pez linterna.' },
   respirando: { icono: '🫧', nombre: 'Sin aire', numero: 'turnos que quedan', atlantida: true, soloMazmorra: true, texto: 'Sube a tomar aire y pierde esos turnos.' },
   enloquecido: { icono: '🌀', nombre: 'Enloquecido', texto: 'Actúa solo y ataca a cualquiera.' },
@@ -52,6 +53,7 @@ function estadosActivos(u, loco) {
 
   if (u.forma === 'lobo') poner('lobo', u.formaTurnos);
   if (u.atrapado > 0) poner('atrapado', u.atrapado);
+  if (u.presa && u.atrapado > 0) poner('presa');
   if (u.deslumbrado) poner('deslumbrado');
   if (u.respirando > 0) poner('respirando', u.respirando);
   else if (loco) poner('enloquecido');

@@ -123,7 +123,7 @@ test('quienes invocan atacan y llaman a los suyos en el mismo turno, diciendo el
     const antes = vida();
     M.turnoRival(e);
     assert.ok(vida() < antes, `${tipo} ataca`);
-    assert.strictEqual(e.enemigos.length, 2, `${tipo} invoca`);
+    assert.strictEqual(e.enemigos.length, tipo === 'madre-arana' ? 3 : 2, `${tipo} invoca`);
     assert.ok(e.registro.some((t) => t.includes(`usa ${habilidad}`)), `${tipo} nombra su habilidad`);
   }
 });
@@ -142,5 +142,43 @@ test('curas, redoble, bramido y marea se activan solos y el enemigo igual ataca'
     M.turnoRival(e);
     assert.ok(e.registro.some((t) => t.includes(habilidad)), `${tipo} usa ${habilidad}`);
     assert.ok(vida() < antes, `${tipo} además ataca`);
+  }
+});
+
+test('Muro viviente: el gólem recibe menos solo si tiene aliados detrás', () => {
+  const dano = (enemigos) => {
+    const e = combate(enemigos, 0.5);
+    Object.assign(e, { pendiente: null, turno: 'sunred' });
+    const sunred = e.heroes.find((h) => h.id === 'sunred');
+    const i = sunred.ataques.findIndex((a) => a.fx.dmg && !a.fx.perfora && !a.super && M.objetivos(e, a).includes('g'));
+    assert.ok(M.usar(e, i, 'g'));
+    return 90 - e.enemigos.find((x) => x.id === 'g').vida;
+  };
+  const solo = dano([enemigo('golem', 'g')]);
+  const acompanado = dano([enemigo('golem', 'g'), enemigo('goblin', 'b')]);
+  assert.ok(acompanado < solo, `${acompanado} < ${solo}`);
+  assert.strictEqual(dano([enemigo('goblin', 'b'), enemigo('golem', 'g')]), solo, 'el último de la fila no protege a nadie');
+});
+
+test('Saco de huevos: nacen hasta 2 crías, según los puestos libres', () => {
+  const crias = (companeros) => {
+    const e = combate([enemigo('madre-arana', 'm', { turnos: 2 }), ...Array.from({ length: companeros }, (_, i) => enemigo('golem', `g${i}`))], 0.5);
+    M.turnoRival(e);
+    return e.enemigos.filter((x) => x.tipo === 'arana').length;
+  };
+  assert.strictEqual(crias(0), 2);
+  assert.strictEqual(crias(2), 1);
+  assert.strictEqual(crias(3), 0);
+});
+
+test('Presa para el verdugo: marca a quien sigue al frente en el siguiente turno del carcelero', () => {
+  for (const sigueAlFrente of [true, false]) {
+    const e = combate([enemigo('carcelero', 'c')], 0.5);
+    const h = e.heroes[1];
+    Object.assign(e.enemigos[0], { enganchado: h.id });
+    if (sigueAlFrente) e.heroes.splice(0, 2, h, e.heroes[0]);
+    M.turnoRival(e);
+    assert.strictEqual(Boolean(h.presa), sigueAlFrente);
+    if (sigueAlFrente) assert.ok(h.atrapado > 0, 'queda encadenado: Ejecución le pega más');
   }
 });

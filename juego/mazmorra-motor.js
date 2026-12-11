@@ -273,7 +273,7 @@
     mal.turnos = Math.max(mal.turnos, turnos);
     return mal;
   }
-  const limpio = () => ({ atrapado: 0, deslumbrado: false, respirando: 0, mejoras: [], males: [], escudo: 0, protector: null, protege: 0, trampa: 0, provoca: 0, provocaNueva: false, retado: 0, retador: null, aturdido: false, recargas: {} });
+  const limpio = () => ({ atrapado: 0, presa: false, deslumbrado: false, respirando: 0, mejoras: [], males: [], escudo: 0, protector: null, protege: 0, trampa: 0, provoca: 0, provocaNueva: false, retado: 0, retador: null, aturdido: false, recargas: {} });
 
   // Rabia (hombre lobo): gana hasta "rabia" de daño extra mientras más vida pierde.
   const rabiaDe = (u) => (u.rabia ? Math.floor((1 - Math.max(0, u.vida) / u.max) * u.rabia) : 0);
@@ -565,6 +565,7 @@
     else cargarSuper(actor, SUPER.porTurno);
     if (e.enemigos.some((x) => x.jefe)) e.marcas.turnosJefe += 1;
     if (actor.atrapado > 0) actor.atrapado -= 1;
+    if (!actor.atrapado) actor.presa = false;
     if (actor.retado > 0) actor.retado -= 1;
     Object.keys(actor.recargas).forEach((k) => { actor.recargas[k] -= 1; });
     if (usado && usado.fx.recarga) actor.recargas[usado.nombre] = usado.fx.recarga;
@@ -742,8 +743,26 @@
     return en.tipo === 'minotauro' ? 'furia' : 'maremoto';
   }
 
+  // Si ya estaba atrapado solo se renueva: la defensa no baja dos veces.
+  function encadenar(h, turnos) {
+    h.atrapado = turnos;
+    h.mejoras = h.mejoras.filter((m) => !m.atrapa);
+    h.mejoras.push({ cambio: { defensa: -2 }, dura: turnos, nueva: false, atrapa: true });
+  }
+
+  // Presa para el verdugo: si quien enganchó sigue en el puesto 1, queda marcado y se le renueva la cadena.
+  function marcarPresa(e, en) {
+    const h = en.enganchado && vivos(e.heroes).find((x) => x.id === en.enganchado);
+    en.enganchado = null;
+    if (!h || puesto(e, h) !== 1) return;
+    h.presa = true;
+    encadenar(h, 2);
+    anotar(e, `Presa para el verdugo: ${h.nombre} sigue al frente y queda marcado como presa, encadenado 2 turnos.`);
+  }
+
   function turnoEnemigo(e, en) {
     en.turnos += 1;
+    marcarPresa(e, en);
     const especial = en.jefe && especialDelJefe(e, en);
     if (en.tipo === 'sectario' && vivos(e.enemigos).length === 1 && e.azar() < SACRIFICIO) { sacrificar(e, en); return; }
     // El Maremoto es en sí el ataque del turno.
@@ -826,7 +845,7 @@
     const provocador = blancos.find((h) => h.provoca > 0);
     if (provocador) return provocador;
     if (en.tipo === 'rastreador') return masHerido(blancos);
-    if (en.tipo === 'verdugo') { const encadenado = blancos.find((h) => h.atrapado > 0); if (encadenado) return encadenado; }
+    if (en.tipo === 'verdugo') { const encadenado = blancos.find((h) => h.presa) || blancos.find((h) => h.atrapado > 0); if (encadenado) return encadenado; }
     if (en.tipo === 'morena') { const ahogado = blancos.find((h) => h.cordura >= SINERGIA.ahogado); if (ahogado) return ahogado; }
     // Cada cazador busca la presa que le preparan sus compañeros.
     if (en.tipo === 'naga') { const envenenado = blancos.find((h) => h.males.length); if (envenenado) return envenenado; }
@@ -843,6 +862,9 @@
   const masHerido = (blancos) => blancos.reduce((a, b) => (b.vida / b.max < a.vida / a.max ? b : a));
 
   // Mientras un cangrejo siga en pie, los demás enemigos de Atlántida ganan 1 de defensa.
+  // Muro viviente: con aliados a su espalda, el gólem recibe un 10 % menos (al menos 1 punto).
+  const hayAliadosDetras = (e, b) => b.tipo === 'golem' && vivos(e.enemigos).indexOf(b) < vivos(e.enemigos).length - 1;
+
   const corazaDeCoral = (e, b) => (b.mazmorra === 'atlantida' && b.tipo !== 'cangrejo' && vivos(e.enemigos).some((x) => x.tipo === 'cangrejo') ? 1 : 0);
 
   const cura = (h) => h.ataques.some((a) => a.fx.cura && a.fx.t !== 'yo');
@@ -883,8 +905,8 @@
       anotar(e, `${en.nombre} usa Fosa abierta: desentierra un esqueleto.`);
     }
     if (en.tipo === 'madre-arana' && en.turnos % 3 === 0) {
-      invocar(e, 'arana');
-      anotar(e, `${en.nombre} usa Saco de huevos: aparece una cría.`);
+      const crias = [invocar(e, 'arana'), invocar(e, 'arana')].filter(Boolean).length; // hasta 2, según los puestos libres
+      anotar(e, `${en.nombre} usa Saco de huevos: ${crias > 1 ? `aparecen ${crias} crías` : 'aparece una cría'}.`);
     }
   }
 
@@ -977,10 +999,8 @@
       anotar(e, `${en.nombre} provoca a ${objetivo.nombre}: durante ${ataque.reta} turnos solo podrá atacarlo a él.`);
     }
     if (ataque.atrapa && objetivo.vida > 0) {
-      objetivo.atrapado = ataque.atrapa;
-      // Si ya estaba atrapado solo se renueva: la defensa no baja dos veces.
-      objetivo.mejoras = objetivo.mejoras.filter((m) => !m.atrapa);
-      objetivo.mejoras.push({ cambio: { defensa: -2 }, dura: ataque.atrapa, nueva: false, atrapa: true });
+      encadenar(objetivo, ataque.atrapa);
+      if (en.tipo === 'carcelero') en.enganchado = objetivo.id; // en su próximo turno ve si sigue al frente
       anotar(e, `${objetivo.nombre} queda atrapado ${ataque.atrapa} turnos: no puede moverse y pierde 2 de defensa.`);
     }
     if (ataque.deslumbra && objetivo.vida > 0) {
@@ -1093,6 +1113,11 @@
       if (fx.critico && e.azar() < fx.critico) { dano = Math.round(dano * 1.6); anotar(e, '¡Golpe crítico!'); }
       if (!fx.perfora) dano -= b.defensa + corazaDeCoral(e, b);
       dano = Math.max(1, dano);
+      if (!fx.perfora && hayAliadosDetras(e, b)) {
+        const amortiguado = Math.max(1, Math.floor(dano * 0.9));
+        if (amortiguado < dano) anotar(e, `Muro viviente: ${b.nombre} aguanta ${dano - amortiguado} del golpe.`);
+        dano = amortiguado;
+      }
       b.vida = Math.max(0, b.vida - dano);
       anotar(e, `${b.nombre} recibe ${dano} de daño.`);
       if (b.jefe && b.vida === 0) e.marcas.golpeFinal = dano;
