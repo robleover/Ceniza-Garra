@@ -144,3 +144,51 @@ test('el Jardín se puede jugar entero sin atascarse', () => {
     assert.ok(pasos < 4000, `partida ${n} atascada en ${e.fase}`);
   }
 });
+
+test('el cerbero muerde tres veces seguidas a un mismo héroe', () => {
+  const e = combate([enemigo('cerbero', 'c')], 0.1);
+  M.turnoRival(e);
+  assert.strictEqual(lineas(e, 'usa Tres mordiscos'), 3);
+});
+
+test('el centauro dispara desde atrás a los puestos 3 y 4 y entumece', () => {
+  const e = combate([enemigo('estatua-hoplita', 'h'), enemigo('centauro', 'c')], 0.1);
+  Object.assign(e, { pendiente: 'c', cola: ['c', e.heroes[0].id] });
+  M.turnoRival(e);
+  const entumecidos = e.heroes.filter((h) => h.mejoras.some((m) => m.entumece));
+  assert.strictEqual(entumecidos.length, 1);
+  assert.ok(M.puesto(e, entumecidos[0]) >= 3);
+  assert.strictEqual(lineas(e, 'usa Flecha petrificante'), 1);
+});
+
+test('la dríade cura a otro y le limpia los estados; sola no se cura', () => {
+  const e = combate([enemigo('driade', 'd', { turnos: 0 }), enemigo('estatua-hoplita', 'h', { vida: 30, max: 90, males: [{ clase: 'veneno', dano: 2, turnos: 2 }] })], 0.1);
+  M.turnoRival(e);
+  const hoplita = e.enemigos.find((x) => x.id === 'h');
+  assert.strictEqual(hoplita.vida, 36);
+  assert.deepStrictEqual(hoplita.males, []);
+  assert.strictEqual(lineas(e, 'usa Savia viva'), 1);
+});
+
+test('la gárgola puede paralizar y la plañidera apaga el daño de todo el grupo', () => {
+  const g = combate([enemigo('gargola', 'g')], 0.1);
+  M.turnoRival(g);
+  assert.ok(g.heroes.some((h) => h.aturdido));
+  const p = combate([enemigo('planidera', 'p', { turnos: 2 })], 0.9);
+  M.turnoRival(p);
+  assert.ok(p.heroes.every((h) => M.valor(h, 'daño') === -2));
+  assert.strictEqual(lineas(p, 'usa Lamento'), 1);
+});
+
+test('el sátiro sube la cordura de un héroe y la hidra echa una cabeza al recibir daño', () => {
+  const s = combate([enemigo('satiro', 's', { turnos: 0 })], 0.1);
+  M.turnoRival(s);
+  assert.ok(s.heroes.some((h) => h.cordura >= 15));
+  assert.strictEqual(lineas(s, 'usa Melodía embriagadora'), 1);
+
+  const h = combate([enemigo('hidra', 'h')], 0.9);
+  h.enemigos[0].vida = 60; // la herida llega antes de su turno
+  M.turnoRival(h);
+  assert.strictEqual(h.enemigos[0].fuerza, 1);
+  assert.strictEqual(lineas(h, 'usa Cabezas nuevas'), 1);
+});

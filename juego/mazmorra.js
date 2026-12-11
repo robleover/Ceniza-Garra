@@ -119,13 +119,14 @@ const ESTILOS = {
 };
 // Un toque propio en el golpe de cada enemigo: agua, veneno, sangre o telaraña.
 const EXTRA_RIVAL = { arana: 'telarana', 'madre-arana': 'telarana', naga: 'veneno', medusa: 'veneno', sirena: 'agua', pulpo: 'agua', cangrejo: 'agua',
-  triton: 'agua', 'rey-triton': 'agua', basilisco: 'veneno', 'vibora-coral': 'veneno', gorgona: 'veneno', escultor: 'sangre', buzo: 'agua', sacerdotisa: 'agua', morena: 'sangre', verdugo: 'sangre', tiburon: 'sangre', rastreador: 'sangre', goblin: 'sangre', 'jefe-goblin': 'sangre', minotauro: 'sangre' };
+  triton: 'agua', 'rey-triton': 'agua', basilisco: 'veneno', 'vibora-coral': 'veneno', gorgona: 'veneno', escultor: 'sangre', cerbero: 'sangre', hidra: 'veneno', driade: 'veneno', buzo: 'agua', sacerdotisa: 'agua', morena: 'sangre', verdugo: 'sangre', tiburon: 'sangre', rastreador: 'sangre', goblin: 'sangre', 'jefe-goblin': 'sangre', minotauro: 'sangre' };
 const SONIDO_RIVAL = { esqueleto: 'tajo', arana: 'mordida', sectario: 'fuego', golem: 'golpeFuerte', minotauro: 'mugido',
   goblin: 'tajo', 'jefe-goblin': 'golpeFuerte', 'chaman-goblin': 'magia', sepulturero: 'golpe', 'madre-arana': 'mordida', arpia: 'tajo',
   triton: 'tajo', naga: 'mordida', medusa: 'maldicion', cangrejo: 'golpeFuerte', sirena: 'magia', anguila: 'laser', rastreador: 'mordida', 'rey-triton': 'golpeFuerte',
   pulpo: 'golpe', 'pez-linterna': 'magia', tiburon: 'mordida',
   carcelero: 'metal', verdugo: 'golpeFuerte', tamborilero: 'golpe', buzo: 'tajo', morena: 'mordida', sacerdotisa: 'maldicion',
-  'estatua-hoplita': 'metal', basilisco: 'magia', 'vibora-coral': 'mordida', jardinera: 'magia', escultor: 'golpeFuerte', 'raiz-espinosa': 'golpe', gorgona: 'maldicion' };
+  'estatua-hoplita': 'metal', basilisco: 'magia', 'vibora-coral': 'mordida', jardinera: 'magia', escultor: 'golpeFuerte', 'raiz-espinosa': 'golpe', gorgona: 'maldicion',
+  cerbero: 'mordida', centauro: 'disparo', driade: 'magia', gargola: 'tajo', satiro: 'magia', planidera: 'maldicion', hidra: 'mordida' };
 // El especial de cada jefe: qué efecto muestra y de qué color es su nombre.
 const ESPECIAL_JEFE = { minotauro: ['furia', '#ff3b2f'], 'rey-triton': ['maremoto', '#7fd8ff'], gorgona: ['granMirada', '#3ee08f'] };
 let preparando = null;

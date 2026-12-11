@@ -21,7 +21,7 @@
   // si sale 10 o 20, huye al último puesto; si no puede huir queda petrificado y pierde ese turno.
   const MIRADA = Object.freeze({ dado: 20, caras: [10, 20], defensa: 9 });
   // Entumecer: la velocidad que quita el basilisco. Escultor: daño extra contra quien ya está entumecido o de piedra.
-  const JARDIN = Object.freeze({ entumece: 2, escultor: 4, nido: [1, 2] });
+  const JARDIN = Object.freeze({ entumece: 2, escultor: 4, nido: [1, 2], melodia: 15, lamento: 2, cabezas: 4 });
   // Verdugo: daño extra contra encadenados. Tamborilero: daño que suma cada redoble y su tope. Morena: desde cuánto
   // oxígeno gastado huele a un ahogado y cuánto más le pega.
   const SINERGIA = Object.freeze({ verdugo: 4, redoble: 1, redobleMax: 3, ahogado: 50, morena: 4 });
@@ -119,6 +119,26 @@
       ataques: [
         { nombre: 'Zarcillo', desde: [1, 2, 3, 4], alcanza: [2, 3, 4], dmg: [2, 4], arrastra: true, atrapa: 2 },
         { nombre: 'Latigazo de espinas', desde: [1, 2], alcanza: [1, 2], dmg: [5, 8] }] },
+    cerbero: { nombre: 'Cerbero de mármol', icono: '🐕', mazmorra: 'jardin', vida: 30, defensa: 2, vel: 9, frente: 1.5,
+      ataques: [
+        { nombre: 'Tres mordiscos', desde: [1, 2], alcanza: [1, 2], dmg: [3, 5], golpes: 3 },
+        { nombre: 'Zarpazo de piedra', desde: [1, 2], alcanza: [1, 2], dmg: [6, 9] }] },
+    centauro: { nombre: 'Centauro arquero', icono: '🏹', mazmorra: 'jardin', vida: 26, defensa: 1, vel: 6, frente: 3,
+      ataques: [
+        { nombre: 'Flecha petrificante', desde: [2, 3, 4], alcanza: [3, 4], dmg: [5, 8], entumece: 2 },
+        { nombre: 'Coz de piedra', desde: [1], alcanza: [1, 2], dmg: [6, 9] }] },
+    driade: { nombre: 'Dríade marchita', icono: '🌳', mazmorra: 'jardin', vida: 24, defensa: 0, vel: 4, cura: 6, rezo: 'Savia viva', frente: 4,
+      ataques: [{ nombre: 'Espina de savia', desde: [1, 2, 3, 4], alcanza: [1, 2, 3, 4], dmg: [3, 5], veneno: [2, 2], prob: 0.5 }] },
+    gargola: { nombre: 'Gárgola mecánica', icono: '🦇', mazmorra: 'jardin', vida: 22, defensa: 3, vel: 8, frente: 2,
+      ataques: [
+        { nombre: 'Picada', desde: [1, 2, 3], alcanza: [3, 4], dmg: [5, 8], aturde: 0.35 },
+        { nombre: 'Garras de bronce', desde: [1, 2], alcanza: [1, 2], dmg: [5, 8] }] },
+    satiro: { nombre: 'Sátiro flautista', icono: '🎶', mazmorra: 'jardin', vida: 20, defensa: 0, vel: 5, frente: 4,
+      ataques: [{ nombre: 'Notas desafinadas', desde: [1, 2, 3, 4], alcanza: [1, 2, 3, 4], dmg: [3, 5] }] },
+    planidera: { nombre: 'Plañidera de mármol', icono: '😭', mazmorra: 'jardin', vida: 24, defensa: 2, vel: 3, frente: 3.5,
+      ataques: [{ nombre: 'Llanto cortante', desde: [1, 2, 3, 4], alcanza: [1, 2, 3, 4], dmg: [4, 6] }] },
+    hidra: { nombre: 'Hidra del seto', icono: '🐉', mazmorra: 'jardin', vida: 36, defensa: 1, vel: 4, frente: 1.2,
+      ataques: [{ nombre: 'Mordiscos de hidra', desde: [1, 2], alcanza: [1, 2], dmg: [5, 8], veneno: [2, 2], prob: 0.4 }] },
     gorgona: { nombre: 'La Gorgona', especialNombre: 'Gran Mirada', icono: '👁', mazmorra: 'jardin', vida: 190, defensa: 2, vel: 5, jefe: true, frente: 1,
       ataques: [
         { nombre: 'Cola de serpiente', desde: [1], alcanza: [1, 2], dmg: [11, 16] },
@@ -235,7 +255,7 @@
     jardin: {
       id: 'jardin', nombre: 'El Jardín Petrificado', carpeta: 'jardin', recurso: 'cordura', mirada: true,
       jefe: 'gorgona', jefeNombre: 'La Gorgona', iconoJefe: '🐍', fondoJefe: 'fondo-jefe', fondos: ['fondo-combate', 'fondo-puertas'],
-      tipos: ['estatua-hoplita', 'basilisco', 'vibora-coral', 'jardinera', 'escultor', 'raiz-espinosa'],
+      tipos: ['estatua-hoplita', 'basilisco', 'vibora-coral', 'jardinera', 'escultor', 'raiz-espinosa', 'cerbero', 'centauro', 'driade', 'gargola', 'satiro', 'planidera', 'hidra'],
       cuadrillas: [
         { desde: 0, nombre: 'Estatuas bien regadas', tipos: ['estatua-hoplita', 'jardinera', 'vibora-coral', 'vibora-coral'] },
         { desde: 0, nombre: 'Nido de mármol', tipos: ['basilisco', 'vibora-coral', 'basilisco', 'vibora-coral'] },
@@ -243,6 +263,12 @@
         { desde: 2, nombre: 'Jardín que atrapa', tipos: ['raiz-espinosa', 'escultor', 'basilisco', 'jardinera'] },
         { desde: 3, nombre: 'El taller del escultor', tipos: ['basilisco', 'escultor', 'estatua-hoplita', 'jardinera'] },
         { desde: 4, nombre: 'Guardia de la Gorgona', tipos: ['estatua-hoplita', 'raiz-espinosa', 'basilisco', 'jardinera'] },
+        { desde: 0, nombre: 'Jauría del centauro', tipos: ['cerbero', 'centauro', 'driade', 'vibora-coral'] },
+        { desde: 0, nombre: 'Concierto en el jardín', tipos: ['estatua-hoplita', 'satiro', 'gargola', 'planidera'] },
+        { desde: 1, nombre: 'Duelo de plañideras', tipos: ['planidera', 'gargola', 'driade', 'escultor'] },
+        { desde: 2, nombre: 'Cabezas del seto', tipos: ['hidra', 'satiro', 'centauro', 'vibora-coral'] },
+        { desde: 3, nombre: 'Guardia alada', tipos: ['gargola', 'cerbero', 'centauro', 'planidera'] },
+        { desde: 4, nombre: 'Estatuas vivas', tipos: ['hidra', 'estatua-hoplita', 'driade', 'centauro'] },
       ],
       chaman: false, refuerzos: ['vibora-coral', 'basilisco', 'raiz-espinosa'], refuerzoRespaldo: 'vibora-coral',
       puertas: [
@@ -903,7 +929,7 @@
       herido.vida = Math.min(herido.max, herido.vida + en.cura);
       anotar(e, `${en.nombre} usa ${en.rezo || 'Plegaria al toro'} y cura a ${herido.nombre}.`);
       // El rezo del sectario además limpia los estados del herido.
-      if (en.tipo === 'sectario' && (herido.males.length || herido.aturdido || herido.ciego || herido.marca)) {
+      if ((en.tipo === 'sectario' || en.tipo === 'driade') && (herido.males.length || herido.aturdido || herido.ciego || herido.marca)) {
         Object.assign(herido, { males: [], aturdido: false, ciego: 0, marca: 0 });
         anotar(e, `${herido.nombre} se limpia de sus estados.`);
       }
@@ -920,6 +946,29 @@
     if (en.tipo === 'minotauro' && en.turnos % 4 === 0) {
       en.fuerza += 1;
       anotar(e, 'El Minotauro usa Bramido: su furia crece.');
+    }
+    // Melodía embriagadora: la flauta del sátiro nubla a un héroe y le sube la cordura.
+    if (en.tipo === 'satiro' && segundo && vivos(e.heroes).length) {
+      const h = elegir(e.azar, vivos(e.heroes));
+      anotar(e, `${en.nombre} usa Melodía embriagadora: ${h.nombre} se pierde en la música.`);
+      perderCordura(e, h, JARDIN.melodia);
+    }
+    // Lamento: el llanto de la plañidera apaga el ánimo de todo el grupo.
+    if (en.tipo === 'planidera' && en.turnos % 3 === 0) {
+      vivos(e.heroes).forEach((h) => {
+        h.mejoras = h.mejoras.filter((m) => !m.lamento); // se renueva, no se acumula
+        h.mejoras.push({ cambio: { daño: -2 }, dura: JARDIN.lamento, nueva: false, lamento: true });
+      });
+      anotar(e, `${en.nombre} usa Lamento: todo el grupo pierde 2 de daño durante ${JARDIN.lamento} turnos.`);
+    }
+    // Cabezas nuevas: cada vez que la hidra recibe daño le crece una cabeza, y con ella +1 de daño.
+    if (en.tipo === 'hidra') {
+      const antes = en.ultimaVida ?? en.max;
+      en.ultimaVida = en.vida;
+      if (en.vida < antes && en.fuerza < JARDIN.cabezas) {
+        en.fuerza += 1;
+        anotar(e, `${en.nombre} usa Cabezas nuevas: le crece otra cabeza (${3 + en.fuerza}), +1 de daño.`);
+      }
     }
     // Cabellera sibilante: las serpientes de la Gorgona muerden a todo el grupo.
     if (en.tipo === 'gorgona' && en.turnos % 4 === 0) {
@@ -967,7 +1016,8 @@
     let blancos = vivos(e.heroes).filter((h) => alAlcance(e, h, ataque.alcanza));
     // Si el grupo es tan chico que no hay nadie en esos puestos, va por el último.
     if (!blancos.length) blancos = vivos(e.heroes).slice(-1);
-    golpear(e, en, elegirBlanco(e, en, blancos), ataque);
+    const objetivo = elegirBlanco(e, en, blancos);
+    for (let i = 0; i < (ataque.golpes || 1); i++) golpear(e, en, objetivo, ataque);
   }
 
   // El pez linterna delata a un héroe: mientras viva, los enemigos lo prefieren.
