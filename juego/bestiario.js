@@ -1,6 +1,6 @@
 // Bestiario: las cifras salen de las reglas, así siempre coinciden con el combate.
 (() => {
-  const { ENEMIGOS, MAZMORRAS, CONTINUOS } = Mazmorra;
+  const { ENEMIGOS, MAZMORRAS: REGLAS, CONTINUOS } = Mazmorra;
   const FICHAS = {
     esqueleto: ['Guerreros que nunca hallaron la salida.', [['No muerto', 'El Tajo consagrado le hace más daño.'], ['Huesos inquietos', 'Desde el 5.º evento surge de los huesos una vez, con la mitad de su vida, salvo que lo remate el Tajo consagrado.']]],
     arana: ['Cazan en la oscuridad y caen sobre los de atrás.', [['Veneno de nidada', 'Envenena el 30 % de las veces; con la Madre araña viva, el 85 %.']]],
@@ -55,7 +55,7 @@
       ['Maremoto', null, 'Al llenarse su barra, a todo el grupo', 'Cada héroe pierde el 20 % de su vida actual.']],
   };
 
-  const dificultad = (tipo) => MAZMORRAS[ENEMIGOS[tipo].mazmorra || 'minotauro'].dificultad;
+  const dificultad = (tipo) => REGLAS[ENEMIGOS[tipo].mazmorra || 'minotauro'].dificultad;
   const dano = (d, tipo) => d.map((x) => Math.round(x * dificultad(tipo))).join('–');
   const puestos = (l) => (l.length === 4 ? 'cualquiera' : l.join(', '));
   const carpeta = (tipo) => ENEMIGOS[tipo].mazmorra || 'minotauro';
