@@ -180,9 +180,9 @@ const Sonido = (() => {
     libro: { archivos: ['libro-1', 'libro-2'], vol: 0.45, reemplaza: true },
     libroAbrir: { archivos: ['libro-abrir'], vol: 0.5, reemplaza: true },
     libroCerrar: { archivos: ['libro-cerrar'], vol: 0.45, reemplaza: true },
-    tajo: { archivos: ['tajo-1', 'tajo-2'], vol: 0.7, reemplaza: true },
-    golpe: { archivos: ['golpe-1', 'golpe-2', 'golpe-3'], vol: 0.85, reemplaza: true },
-    golpeFuerte: { archivos: ['fuerte-1', 'fuerte-2', 'fuerte-3'], vol: 0.8 }, // además del golpe grave generado
+    tajo: { archivos: ['tajo-1', 'tajo-2', 'tajo-3', 'tajo-4', 'tajo-5'], vol: 0.7, reemplaza: true },
+    golpe: { archivos: ['golpe-1', 'golpe-2', 'golpe-3', 'golpe-4'], vol: 0.85, reemplaza: true },
+    golpeFuerte: { archivos: ['fuerte-1', 'fuerte-2', 'fuerte-3', 'fuerte-4'], vol: 0.8 }, // además del golpe grave generado
     metal: { archivos: ['metal-1', 'metal-2', 'metal-3'], vol: 0.55, reemplaza: true },
     fallo: { archivos: ['fallo-1', 'fallo-2'], vol: 0.6, reemplaza: true },
     puerta: {
