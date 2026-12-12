@@ -513,10 +513,10 @@ const Efectos = (() => {
     const linea = (clase, texto) => { const p = document.createElement('p'); p.className = clase; p.textContent = texto; el.append(p); };
     if (!activa) {
       linea('dado', `🎲 Mirada de la Gorgona: ${dado}`);
-      linea('motivo', `${nombre} se salva (hacía falta 10 o más)`);
+      linea('motivo', `${nombre} se salva (salta con 5, 10, 15 o 20)`);
     } else {
       linea('titulo', '👁 ¡LA MIRADA DE LA GORGONA!');
-      linea('dado', `🎲 Dado de 20: ${dado} (con 10 o más salta)`);
+      linea('dado', `🎲 Dado de 20: ${dado} (salta con 5, 10, 15 o 20)`);
       linea('motivo', huye ? `${nombre} huye al último puesto y sigue jugando` : `${nombre} no puede huir: queda PETRIFICADO y pierde el turno`);
     }
     document.getElementById('escena-mazmorra').append(el);

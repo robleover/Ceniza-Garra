@@ -498,7 +498,7 @@ function barraSuper(h) {
 
 // Recordatorio fijo de la mecánica propia de El Jardín Petrificado.
 const notaMirada = () => (partida.mazmorra.mirada
-  ? [crear('p', 'nota-mirada', '👁 Mirada de la Gorgona: al empezar el turno de quien va al frente se tira un d20. Con 10 o más huye al último puesto; si no puede huir (atrapado o solo), queda petrificado y pierde el turno.')]
+  ? [crear('p', 'nota-mirada', '👁 Mirada de la Gorgona: al empezar el turno de quien va al frente se tira un d20. Con 5, 10, 15 o 20 asoma la Gorgona: huye al último puesto; si no puede huir (atrapado o solo), queda petrificado y pierde el turno.')]
   : []);
 
 function panelCombate() {

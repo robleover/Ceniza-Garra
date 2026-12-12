@@ -22,7 +22,7 @@ function turnoDelPrimero(e) {
 const lineas = (e, trozo) => e.registro.filter((l) => l.includes(trozo)).length;
 
 test('la Mirada de la Gorgona espanta al primero al último puesto, y conserva su turno', () => {
-  for (const azar of [0.45, 0.99]) {
+  for (const azar of [0.2, 0.45, 0.7, 0.99]) { // dados 5, 10, 15 y 20
     const e = combate([enemigo('estatua-hoplita', 'h')], azar);
     const primero = e.heroes[0];
     turnoDelPrimero(e);
@@ -34,7 +34,7 @@ test('la Mirada de la Gorgona espanta al primero al último puesto, y conserva s
 });
 
 test('con cualquier otra tirada, o en otra mazmorra, no pasa nada', () => {
-  for (const [azar, mazmorra] of [[0.1, 'jardin'], [0.45, 'minotauro']]) {
+  for (const [azar, mazmorra] of [[0.1, 'jardin'], [0.8, 'jardin'], [0.45, 'minotauro']]) {
     const e = combate([enemigo('estatua-hoplita', 'h')], azar, mazmorra);
     const primero = e.heroes[0];
     turnoDelPrimero(e);

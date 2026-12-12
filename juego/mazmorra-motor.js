@@ -18,8 +18,8 @@
   const ESTELA = [2, 3]; // veneno que deja la medusa al morir: daño y turnos
   const REFUERZO = 5; // desde esta ronda llegan más monstruos, cada 3 rondas
   // Jardín Petrificado. La Mirada de la Gorgona: al empezar el turno de quien va delante se tira un dado de 20 y,
-  // si sale 10 o 20, huye al último puesto; si no puede huir queda petrificado y pierde ese turno.
-  const MIRADA = Object.freeze({ dado: 20, caras: [10, 20], defensa: 9 });
+  // si sale 5, 10, 15 o 20 (una de cada cinco veces), huye al último puesto; si no puede huir queda petrificado y pierde ese turno.
+  const MIRADA = Object.freeze({ dado: 20, caras: [5, 10, 15, 20], defensa: 9 });
   // Entumecer: la velocidad que quita el basilisco. Escultor: daño extra contra quien ya está entumecido o de piedra.
   const JARDIN = Object.freeze({ entumece: 2, escultor: 4, nido: [1, 2], melodia: 15, lamento: 2, cabezas: 4 });
   // Verdugo: daño extra contra encadenados. Tamborilero: daño que suma cada redoble y su tope. Morena: desde cuánto
