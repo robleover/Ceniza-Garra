@@ -498,7 +498,7 @@ function barraSuper(h) {
 
 // Recordatorio fijo de la mecánica propia de El Jardín Petrificado.
 const notaMirada = () => (partida.mazmorra.mirada
-  ? [crear('p', 'nota-mirada', '👁 Mirada de la Gorgona: al empezar el turno de quien va al frente se tira un d20. Con 5, 10, 15 o 20 asoma la Gorgona: huye al último puesto; si no puede huir (atrapado o solo), queda petrificado y pierde el turno.')]
+  ? [crear('p', 'nota-mirada', '👁 Mirada de la Gorgona: al empezar el turno de quien va al frente se tira un d20. Con 5, 10, 15 o 20 asoma la Gorgona: huye al último puesto; si no puede huir (atrapado, anclado o solo), queda petrificado: pierde 3 turnos y es arrojado al último puesto.')]
   : []);
 
 function panelCombate() {
@@ -537,8 +537,8 @@ function panelCombate() {
   };
   const cabecera = crear('div', 'cabecera');
   cabecera.append(titulo,
-    accion('◀ Retroceder', puesto < enPie && !actor.atrapado, () => jugarEnServidor({ tipo: 'mover', heroe: actor.id, paso: 1 })),
-    accion('Avanzar ▶', puesto > 1 && !actor.atrapado, () => jugarEnServidor({ tipo: 'mover', heroe: actor.id, paso: -1 })),
+    accion('◀ Retroceder', puesto < enPie && !actor.atrapado && !actor.anclado, () => jugarEnServidor({ tipo: 'mover', heroe: actor.id, paso: 1 })),
+    accion('Avanzar ▶', puesto > 1 && !actor.atrapado && !actor.anclado, () => jugarEnServidor({ tipo: 'mover', heroe: actor.id, paso: -1 })),
     accion('Esperar', true, () => jugarEnServidor({ tipo: 'pasar' })));
   return [cabecera, ...notaMirada(), barraCordura(actor), barraSuper(actor), lista];
 }
@@ -597,7 +597,7 @@ function ambientar(e, jefe) {
 
 // Color de cada línea del detalle: daño, debilidad o ayuda.
 function tipoDeLinea(t) {
-  if (/de daño por |queda (aturdido|cegado|marcado|envenenado|paralizado|atrapado|deslumbrado|entumecido|petrificado)|petrifica |sufre |pierde|sin aire/.test(t)) return 'debil';
+  if (/de daño por |queda (aturdido|cegado|marcado|envenenado|paralizado|atrapado|anclado|deslumbrado|entumecido|petrificado)|petrifica |sufre |pierde|sin aire/.test(t)) return 'debil';
   if (/recibe \d|hiere a|cae|red de .*de daño|crítico/.test(t)) return 'dano';
   if (/recupera|absorbe|gana|protege|durante|limpia/.test(t)) return 'ayuda';
   return '';

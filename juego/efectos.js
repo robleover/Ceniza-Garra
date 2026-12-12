@@ -517,7 +517,7 @@ const Efectos = (() => {
     } else {
       linea('titulo', '👁 ¡LA MIRADA DE LA GORGONA!');
       linea('dado', `🎲 Dado de 20: ${dado} (salta con 5, 10, 15 o 20)`);
-      linea('motivo', huye ? `${nombre} huye al último puesto y sigue jugando` : `${nombre} no puede huir: queda PETRIFICADO y pierde el turno`);
+      linea('motivo', huye ? `${nombre} huye al último puesto y sigue jugando` : `${nombre} no puede huir: queda PETRIFICADO y es arrojado al fondo por 3 turnos`);
     }
     document.getElementById('escena-mazmorra').append(el);
     const dura = activa ? 3.4 : 1.8;

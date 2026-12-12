@@ -21,7 +21,7 @@ const module = { exports: {} };
   const REFUERZO = 5; // desde esta ronda llegan más monstruos, cada 3 rondas
   // Jardín Petrificado. La Mirada de la Gorgona: al empezar el turno de quien va delante se tira un dado de 20 y,
   // si sale 5, 10, 15 o 20 (una de cada cinco veces), huye al último puesto; si no puede huir queda petrificado y pierde ese turno.
-  const MIRADA = Object.freeze({ dado: 20, caras: [5, 10, 15, 20], defensa: 9 });
+  const MIRADA = Object.freeze({ dado: 20, caras: [5, 10, 15, 20], defensa: 9, piedra: 3 }); // piedra: turnos que dura la estatua
   // Entumecer: la velocidad que quita el basilisco. Escultor: daño extra contra quien ya está entumecido o de piedra.
   const JARDIN = Object.freeze({ entumece: 2, escultor: 4, nido: [1, 2], melodia: 15, lamento: 2, cabezas: 4 });
   // Verdugo: daño extra contra encadenados. Tamborilero: daño que suma cada redoble y su tope. Morena: desde cuánto
@@ -370,7 +370,7 @@ const module = { exports: {} };
     mal.turnos = Math.max(mal.turnos, turnos);
     return mal;
   }
-  const limpio = () => ({ atrapado: 0, presa: false, petrificado: false, porPerder: 0, deslumbrado: false, respirando: 0, mejoras: [], males: [], escudo: 0, protector: null, protege: 0, trampa: 0, provoca: 0, provocaNueva: false, retado: 0, retador: null, aturdido: false, recargas: {} });
+  const limpio = () => ({ atrapado: 0, anclado: 0, presa: false, petrificado: false, porPerder: 0, deslumbrado: false, respirando: 0, mejoras: [], males: [], escudo: 0, protector: null, protege: 0, trampa: 0, provoca: 0, provocaNueva: false, retado: 0, retador: null, aturdido: false, recargas: {} });
 
   // Rabia (hombre lobo): gana hasta "rabia" de daño extra mientras más vida pierde.
   const rabiaDe = (u) => (u.rabia ? Math.floor((1 - Math.max(0, u.vida) / u.max) * u.rabia) : 0);
@@ -577,11 +577,16 @@ const module = { exports: {} };
     });
   }
 
+  // Basilisco en juego: cada héroe que recibe un golpe queda anclado hasta el final de su próximo turno. Un anclado no se
+  // mueve ni lo mueven (ni sus compañeros pasan por delante de él), y tampoco puede huir de la Mirada de la Gorgona.
+  const hayBasilisco = (e) => vivos(e.enemigos).some((x) => x.tipo === 'basilisco');
+
   // Cambia de lugar con el vecino en pie: -1 hacia el frente, +1 hacia atrás.
-  function desplazar(e, u, paso) {
+  function desplazar(e, u, paso, forzar = false) {
     const lista = bando(e, u);
     const otro = vivos(lista)[puesto(e, u) - 1 + paso];
     if (!otro) return false;
+    if (!forzar && e.fase === 'combate' && (u.anclado > 0 || otro.anclado > 0)) return false;
     const i = lista.indexOf(u);
     const j = lista.indexOf(otro);
     [lista[i], lista[j]] = [lista[j], lista[i]];
@@ -593,6 +598,7 @@ const module = { exports: {} };
     const u = unidad(e, id);
     if (!u || u.vida <= 0 || (e.fase === 'combate' && e.turno !== id)) return false;
     if (u.atrapado > 0 && e.fase === 'combate') return false; // los tentáculos no lo sueltan
+    if (u.anclado > 0 && e.fase === 'combate') return false; // el Basilisco lo clavó al suelo
     if (!['combate', 'puertas', 'hallazgo'].includes(e.fase) || !desplazar(e, u, paso)) return false;
     if (e.fase === 'combate') {
       anotar(e, `${u.nombre} ${paso < 0 ? 'avanza' : 'retrocede'} al puesto ${puesto(e, u)}.`);
@@ -668,6 +674,7 @@ const module = { exports: {} };
     else cargarSuper(actor, SUPER.porTurno);
     if (e.enemigos.some((x) => x.jefe)) e.marcas.turnosJefe += 1;
     if (actor.atrapado > 0) actor.atrapado -= 1;
+    if (actor.anclado > 0) actor.anclado -= 1;
     if (!actor.atrapado) actor.presa = false;
     if (actor.retado > 0) actor.retado -= 1;
     Object.keys(actor.recargas).forEach((k) => { actor.recargas[k] -= 1; });
@@ -729,6 +736,7 @@ const module = { exports: {} };
   }
 
   function terminarSiCorresponde(e) {
+    if (!hayBasilisco(e)) e.heroes.forEach((h) => { h.anclado = 0; });
     if (!vivos(e.heroes).length) {
       contar(e);
       e.fase = 'derrota';
@@ -767,9 +775,11 @@ const module = { exports: {} };
     return false;
   }
 
-  // Convertido en estatua: no actúa, pero la piedra lo protege. "porPerder" son los turnos que aún le faltan por perder.
+  // Convertido en estatua: no actúa, pero la piedra lo protege. "porPerder" son los turnos que aún le faltan por perder
+  // (si se petrifica justo al empezar su turno, ese ya cuenta). Petrificarse suelta el anclaje del Basilisco: es lo único que lo rompe.
   function petrificar(h, porPerder) {
     h.petrificado = true;
+    h.anclado = 0;
     h.porPerder = porPerder;
     h.mejoras = h.mejoras.filter((m) => !m.piedra);
     h.mejoras.push({ cambio: { defensa: MIRADA.defensa }, dura: 99, nueva: false, piedra: true });
@@ -779,21 +789,34 @@ const module = { exports: {} };
     h.mejoras = h.mejoras.filter((m) => !m.piedra);
   }
 
+  // La estatua sale despedida al último puesto; ni el anclaje de un compañero lo impide.
+  function arrojarAlFondo(e, h) {
+    const antes = formacion(e);
+    while (desplazar(e, h, 1, true));
+    avisarFormacion(e, antes, h, 'es arrojado al fondo convertido en piedra', `avanza un puesto: ${h.nombre} fue arrojado al fondo hecho piedra`);
+  }
+
   // La Mirada de la Gorgona sobre quien va delante. Devuelve true si lo dejó de piedra y pierde el turno.
   function mirada(e, h) {
     if (!e.mazmorra.mirada || puesto(e, h) !== 1) return false;
     const dado = 1 + Math.floor(e.azar() * MIRADA.dado);
     anotar(e, `Dado de la Mirada (${h.nombre}): ${dado} de ${MIRADA.dado}.`);
     if (!MIRADA.caras.includes(dado)) return false;
-    if (!h.atrapado && vivos(e.heroes).length > 1) {
+    if (!h.atrapado && !h.anclado && vivos(e.heroes).length > 1) {
       const antes = formacion(e);
       while (desplazar(e, h, 1));
-      anotar(e, `La Mirada de la Gorgona asoma tras los enemigos: ${h.nombre} huye para no volverse piedra.`);
-      avisarFormacion(e, antes, h, 'huye de la Mirada de la Gorgona', `avanza un puesto: ${h.nombre} huyó al fondo`);
-      return false;
+      // Un compañero anclado le puede cerrar el paso: huye hasta donde llegue; si ni siquiera deja el frente, es piedra.
+      if (puesto(e, h) !== 1) {
+        const hastaElFondo = puesto(e, h) === vivos(e.heroes).length;
+        anotar(e, `La Mirada de la Gorgona asoma tras los enemigos: ${h.nombre} huye para no volverse piedra${hastaElFondo ? '' : `, pero un compañero anclado le cierra el paso en el puesto ${puesto(e, h)}`}.`);
+        avisarFormacion(e, antes, h, 'huye de la Mirada de la Gorgona', `avanza un puesto: ${h.nombre} huyó hacia el fondo`);
+        return false;
+      }
     }
-    petrificar(h, 0);
-    anotar(e, `La Mirada de la Gorgona alcanza a ${h.nombre}, que no puede huir: queda petrificado y pierde el turno.`);
+    const causa = h.anclado ? 'está anclado por el Basilisco y no puede huir' : h.atrapado ? 'está atrapado y no puede huir' : 'no puede huir';
+    petrificar(h, MIRADA.piedra - 1); // este turno ya lo pierde
+    anotar(e, `La Mirada de la Gorgona alcanza a ${h.nombre}, que ${causa}: queda petrificado: pierde el turno y será piedra ${MIRADA.piedra} turnos.`);
+    arrojarAlFondo(e, h);
     return true;
   }
 
@@ -885,8 +908,9 @@ const module = { exports: {} };
     } else if (en.tipo === 'gorgona') {
       e.especiales.push({ id: en.id, tipo: 'granMirada' });
       const alcanzados = vivos(e.heroes).slice(0, 2);
-      alcanzados.forEach((h) => petrificar(h, 1));
-      anotar(e, `Gran Mirada: la Gorgona petrifica a ${alcanzados.map((h) => h.nombre).join(' y a ')}. Pierden su próximo turno.`);
+      alcanzados.forEach((h) => petrificar(h, MIRADA.piedra));
+      anotar(e, `Gran Mirada: la Gorgona petrifica a ${alcanzados.map((h) => h.nombre).join(' y a ')}. Serán piedra ${MIRADA.piedra} turnos.`);
+      alcanzados.forEach((h) => arrojarAlFondo(e, h));
       return 'granMirada';
     } else {
       e.especiales.push({ id: en.id, tipo: 'maremoto' });
@@ -1240,7 +1264,13 @@ const module = { exports: {} };
       const mal = ponerMal(objetivo, ataque.veneno, ataque.clase);
       anotar(e, `${objetivo.nombre} sufre ${nombreContinuo(mal)}: −${mal.dano} por turno, ${mal.turnos} turnos.`);
     }
-    if (ataque.arrastra && objetivo.vida > 0 && puesto(e, objetivo) > 1) {
+    if (hayBasilisco(e) && objetivo.vida > 0) {
+      if (!objetivo.anclado) anotar(e, `Mirada que ancla: ${objetivo.nombre} queda anclado, no puede cambiar de puesto hasta que termine su próximo turno.`);
+      objetivo.anclado = 1;
+    }
+    if (ataque.arrastra && objetivo.vida > 0 && objetivo.anclado > 0 && puesto(e, objetivo) > 1) {
+      anotar(e, `El anclaje del Basilisco impide arrastrar a ${objetivo.nombre}.`);
+    } else if (ataque.arrastra && objetivo.vida > 0 && puesto(e, objetivo) > 1) {
       const antes = formacion(e);
       while (desplazar(e, objetivo, -1));
       avisarFormacion(e, antes, objetivo, `es arrastrado al frente por ${en.nombre} (${ataque.nombre})`, `retrocede un puesto: ${objetivo.nombre} fue arrastrado delante`);
@@ -1303,11 +1333,12 @@ const module = { exports: {} };
 
     blancos.forEach((b) => aplicar(e, actor, b, fx));
     if (fx.curaGrupo) vivos(e.heroes).forEach((a) => aplicar(e, actor, a, { cura: fx.curaGrupo }));
-    if (fx.avanza) {
+    if ((fx.avanza || fx.alFrente) && actor.anclado > 0) anotar(e, `${actor.nombre} está anclado por el Basilisco: se queda en su puesto.`);
+    if (fx.avanza && !(actor.anclado > 0)) {
       const antes = formacion(e);
       if (desplazar(e, actor, -1)) avisarFormacion(e, antes, actor, `avanza con ${ataque.nombre}`, `cede su puesto: ${actor.nombre} le pasó por delante`);
     }
-    if (fx.alFrente) {
+    if (fx.alFrente && !(actor.anclado > 0)) {
       const antes = formacion(e);
       let movido = false;
       while (desplazar(e, actor, -1)) movido = true;

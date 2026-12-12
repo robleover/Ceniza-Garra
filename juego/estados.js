@@ -19,7 +19,8 @@ const ESTADOS = {
   presa: { icono: '🪓', nombre: 'Presa del verdugo', soloMazmorra: true, texto: 'El carcelero lo dejó listo: el Verdugo va primero por él y le pega +4.' },
   deslumbrado: { icono: '🏮', nombre: 'Deslumbrado', atlantida: true, soloMazmorra: true, texto: 'Los enemigos lo prefieren y le hacen +3 de daño mientras viva el pez linterna.' },
   respirando: { icono: '🫧', nombre: 'Sin aire', numero: 'turnos que quedan', atlantida: true, soloMazmorra: true, texto: 'Sube a tomar aire y pierde esos turnos.' },
-  petrificado: { icono: '🗿', nombre: 'Petrificado', jardin: true, soloMazmorra: true, texto: 'Convertido en piedra: pierde el turno, pero tiene +9 de defensa.' },
+  anclado: { icono: '⚓', nombre: 'Anclado', jardin: true, soloMazmorra: true, texto: 'Un Basilisco lo clavó al suelo: hasta el final de su próximo turno no puede cambiar de puesto ni lo mueven, y no puede huir de la Mirada de la Gorgona. Si el Basilisco muere, se suelta.' },
+  petrificado: { icono: '🗿', nombre: 'Petrificado', jardin: true, soloMazmorra: true, texto: 'Convertido en piedra: la Mirada de la Gorgona lo arroja al último puesto y pierde 3 turnos, pero tiene +9 de defensa. Es lo único que rompe el anclaje del Basilisco.' },
   entumecido: { icono: '🧊', nombre: 'Entumecido', numero: 'turnos que quedan', jardin: true, soloMazmorra: true, texto: 'Pierde 2 de velocidad. El Escultor le pega +4 y la Víbora lo envenena seguro.' },
   enloquecido: { icono: '🌀', nombre: 'Enloquecido', texto: 'Actúa solo y ataca a cualquiera.' },
 };
@@ -57,6 +58,7 @@ function estadosActivos(u, loco) {
   if (u.atrapado > 0) poner('atrapado', u.atrapado);
   if (u.presa && u.atrapado > 0) poner('presa');
   if (u.deslumbrado) poner('deslumbrado');
+  if (u.anclado > 0) poner('anclado');
   if (u.petrificado) poner('petrificado');
   const frio = (u.mejoras || []).find((m) => m.entumece);
   if (frio) poner('entumecido', frio.dura);

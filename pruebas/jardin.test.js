@@ -44,32 +44,44 @@ test('con cualquier otra tirada, o en otra mazmorra, no pasa nada', () => {
   }
 });
 
-test('atrapado no puede huir: queda petrificado, pierde ese turno y se libra en el siguiente', () => {
+test('atrapado no puede huir: queda petrificado, es arrojado al fondo y pierde 3 turnos', () => {
   const e = combate([enemigo('estatua-hoplita', 'h')], 0.45);
   const primero = e.heroes[0];
   primero.atrapado = 2;
-  Object.assign(e, { pendiente: null, turno: e.heroes[3].id, cola: [primero.id, e.heroes[1].id] });
+  Object.assign(e, { pendiente: null, turno: e.heroes[3].id, cola: [primero.id] });
   M.pasar(e);
   assert.strictEqual(primero.petrificado, true);
-  assert.strictEqual(e.heroes[0].id, primero.id);
-  assert.strictEqual(e.turno, e.heroes[1].id);
+  assert.strictEqual(M.puesto(e, primero), 4, 'la estatua sale despedida al último puesto');
+  assert.strictEqual(lineas(e, 'es arrojado al fondo convertido en piedra'), 1);
+  assert.strictEqual(primero.porPerder, 2, 'este turno ya lo perdió y le faltan dos');
   assert.strictEqual(M.valor(primero, 'defensa'), primero.base.defensa + 9);
 
+  // Pierde los dos turnos siguientes y al tercero rompe la piedra.
   e.azar = () => 0.1;
-  turnoDelPrimero(e);
+  for (let i = 0; i < 2; i++) {
+    Object.assign(e, { pendiente: null, turno: e.heroes[0].id, cola: [primero.id] });
+    M.pasar(e);
+    assert.strictEqual(primero.petrificado, true, `sigue de piedra en su turno ${i + 1}`);
+  }
+  assert.strictEqual(lineas(e, 'sigue de piedra y pierde el turno'), 2);
+  Object.assign(e, { pendiente: null, turno: e.heroes[0].id, cola: [primero.id] });
+  M.pasar(e);
   assert.strictEqual(primero.petrificado, false);
   assert.strictEqual(e.turno, primero.id);
   assert.strictEqual(M.valor(primero, 'defensa'), primero.base.defensa);
 });
 
-test('la Gran Mirada petrifica a los dos del frente, que pierden su próximo turno', () => {
+test('la Gran Mirada petrifica a los dos del frente, los arroja al fondo y pierden 3 turnos', () => {
   const e = combate([enemigo('gorgona', 'g', { especial: 100 })], 0.1);
+  const [a, b, c, d] = e.heroes;
   const vidas = e.heroes.map((h) => h.vida);
   M.turnoRival(e);
   assert.deepStrictEqual(e.especiales.map((x) => x.tipo), ['granMirada']);
-  assert.deepStrictEqual(e.heroes.map((h) => h.petrificado), [true, true, false, false]);
-  assert.deepStrictEqual(e.heroes.map((h) => h.vida), vidas); // es la acción del turno: no hay además un golpe
+  assert.deepStrictEqual(e.heroes.map((h) => h.id), [c.id, d.id, a.id, b.id], 'los dos petrificados van al fondo');
+  assert.deepStrictEqual(e.heroes.map((h) => h.petrificado), [false, false, true, true]);
+  assert.deepStrictEqual(e.heroes.map((h) => h.vida), [c, d, a, b].map((h) => vidas[[a, b, c, d].indexOf(h)])); // es la acción del turno: no hay además un golpe
   assert.strictEqual(lineas(e, 'sigue de piedra y pierde el turno'), 1); // al primero ya le tocaba
+  assert.deepStrictEqual([a.porPerder, b.porPerder], [2, 3]);
 });
 
 test('el basilisco entumece sin acumular, y el escultor aprovecha: busca a ese y pega más', () => {
@@ -220,4 +232,100 @@ test('la regla no se aplica fuera del Jardín', () => {
   Object.assign(e, { turno: e.heroes[0].id, pendiente: null, cola: [e.enemigos[0].id] });
   M.pasar(e);
   assert.notStrictEqual(e.fase, 'derrota');
+});
+
+// ---- Basilisco: ancla a quien golpean los enemigos ----
+const heroesIds = (e) => e.heroes.map((h) => h.id);
+
+test('con un basilisco vivo, quien recibe un golpe de cualquier enemigo queda anclado: no se mueve', () => {
+  const e = combate([enemigo('basilisco', 'b'), enemigo('estatua-hoplita', 'h')], 0.1);
+  M.turnoRival(e); // el basilisco golpea
+  const golpeado = e.heroes.find((h) => h.vida < h.max);
+  assert.ok(golpeado, 'alguien recibió el golpe');
+  assert.strictEqual(golpeado.anclado, 1);
+  assert.strictEqual(lineas(e, 'queda anclado'), 1);
+  // un golpe de otro enemigo ancla igual
+  const e2 = combate([enemigo('basilisco', 'b'), enemigo('estatua-hoplita', 'h')], 0.1);
+  Object.assign(e2, { pendiente: 'h', cola: ['h', e2.heroes[0].id] });
+  M.turnoRival(e2);
+  assert.ok(e2.heroes.some((h) => h.anclado === 1), 'el hoplita también ancla mientras viva el basilisco');
+});
+
+test('un anclado no puede moverse ni lo mueve un compañero, hasta que termina su próximo turno', () => {
+  const e = combate([enemigo('basilisco', 'b', { vida: 99 })], 0.1);
+  const [a, b, c] = e.heroes;
+  b.anclado = 1;
+  Object.assign(e, { turno: a.id, pendiente: null, cola: [b.id] });
+  assert.strictEqual(M.mover(e, a.id, 1), false, 'a no puede pasar por detrás de b');
+  assert.deepStrictEqual(heroesIds(e).slice(0, 3), [a.id, b.id, c.id]);
+  e.turno = b.id;
+  assert.strictEqual(M.mover(e, b.id, 1), false, 'b tampoco se mueve solo');
+  M.pasar(e); // b termina su turno
+  assert.strictEqual(b.anclado, 0);
+  e.turno = b.id;
+  assert.strictEqual(M.mover(e, b.id, 1), true, 'ya libre, se mueve');
+});
+
+test('sin basilisco no hay anclaje, y matarlo suelta a todos', () => {
+  const e = combate([enemigo('estatua-hoplita', 'h')], 0.1);
+  M.turnoRival(e);
+  assert.ok(e.heroes.every((h) => !h.anclado));
+  const f = combate([enemigo('basilisco', 'b', { vida: 1 }), enemigo('estatua-hoplita', 'h')], 0.1);
+  f.heroes[0].anclado = 1;
+  f.enemigos[0].vida = 0;
+  Object.assign(f, { turno: f.heroes[1].id, pendiente: null, cola: [f.heroes[1].id] });
+  M.pasar(f);
+  assert.ok(f.heroes.every((h) => !h.anclado), 'sin basilisco se sueltan');
+});
+
+test('un golpe que arrastra no mueve al anclado (y sin basilisco sí arrastra)', () => {
+  const zarcillo = (enemigos) => {
+    const e = combate(enemigos, 0.1);
+    Object.assign(e, { pendiente: 'r', cola: ['r', e.heroes[0].id] });
+    const antes = heroesIds(e);
+    M.turnoRival(e);
+    return { e, antes };
+  };
+  const control = zarcillo([enemigo('raiz-espinosa', 'r')]);
+  assert.notDeepStrictEqual(heroesIds(control.e), control.antes, 'sin basilisco el zarcillo arrastra al golpeado al frente');
+  const con = zarcillo([enemigo('basilisco', 'b'), enemigo('raiz-espinosa', 'r')]);
+  assert.deepStrictEqual(heroesIds(con.e), con.antes, 'con basilisco nadie cambia de puesto');
+  assert.strictEqual(lineas(con.e, 'impide arrastrar'), 1);
+});
+
+test('Mirada: el anclado al frente no puede huir y queda petrificado', () => {
+  const e = combate([enemigo('basilisco', 'b', { vida: 99 })], 0.45); // dado 10: salta la Mirada
+  const primero = e.heroes[0];
+  primero.anclado = 1;
+  turnoDelPrimero(e);
+  assert.strictEqual(primero.petrificado, true);
+  assert.strictEqual(primero.anclado, 0, 'la piedra rompe el anclaje');
+  assert.strictEqual(M.puesto(e, primero), 4, 'y lo arroja al fondo, ancla o no');
+  assert.strictEqual(lineas(e, 'anclado por el Basilisco y no puede huir'), 1);
+});
+
+test('Mirada: si un compañero anclado le cierra el paso, huye hasta donde llega, o es piedra si ni sale del frente', () => {
+  // anclado justo detrás: no puede ni dar el primer paso
+  const e = combate([enemigo('basilisco', 'b', { vida: 99 })], 0.45);
+  const primero = e.heroes[0];
+  e.heroes[1].anclado = 2; // el turno del segundo termina antes (ver turnoDelPrimero) y gasta uno
+  turnoDelPrimero(e);
+  assert.strictEqual(primero.petrificado, true);
+  // anclado en tercer puesto: sale del frente y se queda en el segundo
+  const f = combate([enemigo('basilisco', 'b', { vida: 99 })], 0.45);
+  const p = f.heroes[0];
+  f.heroes[2].anclado = 1;
+  turnoDelPrimero(f);
+  assert.strictEqual(p.petrificado, false);
+  assert.strictEqual(M.puesto(f, p), 2);
+  assert.strictEqual(lineas(f, 'un compañero anclado le cierra el paso'), 1);
+});
+
+test('la petrificación rompe el anclaje: arroja al fondo aunque haya compañeros anclados por el camino', () => {
+  const e = combate([enemigo('basilisco', 'b', { vida: 99 })], 0.45);
+  const [a, b, c, d] = e.heroes;
+  a.anclado = 1; b.anclado = 2; c.anclado = 2; d.anclado = 2;
+  turnoDelPrimero(e);
+  assert.strictEqual(a.petrificado, true);
+  assert.deepStrictEqual(e.heroes.map((h) => h.id), [b.id, c.id, d.id, a.id]);
 });
